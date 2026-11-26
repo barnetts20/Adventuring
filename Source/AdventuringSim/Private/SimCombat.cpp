@@ -8,6 +8,7 @@
 #include "SimContent.h"
 #include "SimFormulas.h"
 #include "SimGrid.h"
+#include "SimIntents.h"
 #include "SimPathfinding.h"
 #include "SimRules.h"
 #include "SimState.h"
@@ -20,7 +21,7 @@ namespace
 	 * Poisoned ticks and Stunned skips the turn. Returns false if the unit
 	 * can't act this turn (down or stunned).
 	 */
-	bool BeginUnitTurn(FSimState& State, int32 UnitId, TArray<FSimEvent>& OutEvents)
+	bool BeginUnitTurn(FSimState& State, const FSimContent& Content, int32 UnitId, TArray<FSimEvent>& OutEvents)
 	{
 		FSimUnit* Unit = State.FindUnit(UnitId);
 		if (!Unit || !Unit->IsAlive())
@@ -42,6 +43,7 @@ namespace
 		}
 		Unit->Guard = 0; // Brace and similar Guard last until the start of your next turn
 
+		++Unit->TurnsTaken;
 		OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::TurnStarted, UnitId));
 
 		if (Unit->ResourcePerTurn > 0)
@@ -64,15 +66,20 @@ namespace
 		if (Unit->HasStatus(ESimStatus::Stunned))
 		{
 			Unit->Budget.bTurnEnded = true;
+			Unit->FreshDraws.Reset();
 			OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::TurnSkipped, UnitId));
+			SimIntents::NoteTurnEnded(State, UnitId, OutEvents);
 			SimRules::TickStatuses(State, UnitId, OutEvents);
 			OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::TurnEnded, UnitId));
 			return false;
 		}
+
+		// A boss's second turn plans again once its first intent of the round is spent.
+		SimIntents::OnTurnStarted(State, Content, UnitId, OutEvents);
 		return true;
 	}
 
-	void BeginRound(FSimState& State, TArray<FSimEvent>& OutEvents)
+	void BeginRound(FSimState& State, const FSimContent& Content, TArray<FSimEvent>& OutEvents)
 	{
 		++State.Round;
 		for (FSimUnit& Unit : State.Units)
@@ -94,13 +101,16 @@ namespace
 				}
 			}
 		}
+
+		// Enemies commit their plans for the round, with this round's hands.
+		SimIntents::CommitIntents(State, Content, OutEvents);
 	}
 
 	/**
 	 * Starts the turn group at or after Start, wrapping into a new round when the
 	 * order runs out. Skips groups where nobody can act (all down or stunned).
 	 */
-	void BeginGroupAt(FSimState& State, int32 Start, TArray<FSimEvent>& OutEvents)
+	void BeginGroupAt(FSimState& State, const FSimContent& Content, int32 Start, TArray<FSimEvent>& OutEvents)
 	{
 		// Bounded: a few passes over the order is enough even if everyone is stunned for a round.
 		const int32 MaxAttempts = 4 * State.InitiativeOrder.Num() + 4;
@@ -108,7 +118,7 @@ namespace
 		{
 			if (Start >= State.InitiativeOrder.Num())
 			{
-				BeginRound(State, OutEvents);
+				BeginRound(State, Content, OutEvents);
 				Start = 0;
 			}
 
@@ -125,7 +135,7 @@ namespace
 			bool bAnyoneActs = false;
 			for (int32 Index = State.GroupStart; Index < State.GroupEnd; ++Index)
 			{
-				bAnyoneActs |= BeginUnitTurn(State, State.InitiativeOrder[Index], OutEvents);
+				bAnyoneActs |= BeginUnitTurn(State, Content, State.InitiativeOrder[Index], OutEvents);
 				if (SimRules::CheckCombatOver(State, OutEvents))
 				{
 					return;
@@ -140,7 +150,7 @@ namespace
 	}
 
 	/** If everyone in the current group is done (or down), move on to the next group. */
-	void AdvanceIfGroupDone(FSimState& State, TArray<FSimEvent>& OutEvents)
+	void AdvanceIfGroupDone(FSimState& State, const FSimContent& Content, TArray<FSimEvent>& OutEvents)
 	{
 		if (State.bCombatOver)
 		{
@@ -154,7 +164,7 @@ namespace
 				return;
 			}
 		}
-		BeginGroupAt(State, State.GroupEnd, OutEvents);
+		BeginGroupAt(State, Content, State.GroupEnd, OutEvents);
 	}
 
 	FSimUnit* GetActiveActor(FSimState& State, int32 ActorId, FString& OutError)
@@ -177,8 +187,13 @@ namespace
 			return nullptr;
 		}
 
-		const int32 OrderIndex = State.InitiativeOrder.IndexOfByKey(ActorId);
-		if (OrderIndex < State.GroupStart || OrderIndex >= State.GroupEnd)
+		// A unit can appear in the order more than once (bosses act twice a round): look in the current group only.
+		bool bInGroup = false;
+		for (int32 Index = State.GroupStart; Index < State.GroupEnd && Index < State.InitiativeOrder.Num(); ++Index)
+		{
+			bInGroup |= State.InitiativeOrder[Index] == ActorId;
+		}
+		if (!bInGroup)
 		{
 			OutError = FString::Printf(TEXT("it isn't %s's turn"), *Actor->Name);
 			return nullptr;
@@ -259,28 +274,42 @@ namespace SimCombat
 {
 	void SortInitiativeOrder(FSimState& State)
 	{
-		State.InitiativeOrder.Reset();
+		// One entry per turn: bosses get a second, later turn each round.
+		struct FOrderEntry
+		{
+			int32 UnitId = INDEX_NONE;
+			int32 Initiative = 0;
+			int32 Agility = 0;
+		};
+		TArray<FOrderEntry> Entries;
 		for (const FSimUnit& Unit : State.Units)
 		{
-			State.InitiativeOrder.Add(Unit.Id);
+			const int32 Agility = Unit.Attributes.Get(ESimAttribute::Agility);
+			Entries.Add({ Unit.Id, Unit.Initiative, Agility });
+			if (Unit.Tier == ESimTier::Boss)
+			{
+				Entries.Add({ Unit.Id, Unit.Initiative - SimFormulas::BossSecondTurnInitiativeOffset, Agility });
+			}
 		}
 
-		State.InitiativeOrder.Sort([&State](int32 A, int32 B)
+		Entries.Sort([](const FOrderEntry& A, const FOrderEntry& B)
 		{
-			const FSimUnit* UnitA = State.FindUnit(A);
-			const FSimUnit* UnitB = State.FindUnit(B);
-			if (UnitA->Initiative != UnitB->Initiative)
+			if (A.Initiative != B.Initiative)
 			{
-				return UnitA->Initiative > UnitB->Initiative;
+				return A.Initiative > B.Initiative;
 			}
-			const int32 AgilityA = UnitA->Attributes.Get(ESimAttribute::Agility);
-			const int32 AgilityB = UnitB->Attributes.Get(ESimAttribute::Agility);
-			if (AgilityA != AgilityB)
+			if (A.Agility != B.Agility)
 			{
-				return AgilityA > AgilityB;
+				return A.Agility > B.Agility;
 			}
-			return A < B;
+			return A.UnitId < B.UnitId;
 		});
+
+		State.InitiativeOrder.Reset();
+		for (const FOrderEntry& Entry : Entries)
+		{
+			State.InitiativeOrder.Add(Entry.UnitId);
+		}
 	}
 
 	int32 FindGroupEnd(const FSimState& State, int32 Start)
@@ -305,12 +334,13 @@ namespace SimCombat
 		return End;
 	}
 
-	void StartCombat(FSimState& State, TArray<FSimEvent>& OutEvents)
+	void StartCombat(FSimState& State, const FSimContent& Content, TArray<FSimEvent>& OutEvents)
 	{
 		State.bCombatStarted = true;
 		State.bCombatOver = false;
 		State.Winner = ESimTeam::Neutral;
 		State.Round = 0;
+		State.Intents.Reset();
 
 		OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::CombatStarted));
 
@@ -320,6 +350,8 @@ namespace SimCombat
 			Unit.Initiative = Natural + Unit.Stats.InitiativeBonus;
 			Unit.Budget = FSimTurnBudget();
 			Unit.Statuses.Reset();
+			Unit.TurnsTaken = 0;
+			Unit.FreshDraws.Reset();
 			Unit.ResourceCurrent = Unit.ResourceStart < 0 ? Unit.ResourceMax : FMath::Clamp(Unit.ResourceStart, 0, Unit.ResourceMax);
 
 			FSimEvent Event = SimRules::MakeEvent(State, ESimEventType::InitiativeRolled, Unit.Id);
@@ -342,7 +374,7 @@ namespace SimCombat
 		{
 			return;
 		}
-		BeginGroupAt(State, State.InitiativeOrder.Num(), OutEvents); // starts round 1 at index 0
+		BeginGroupAt(State, Content, State.InitiativeOrder.Num(), OutEvents); // starts round 1 at index 0
 	}
 
 	void GetActiveUnits(const FSimState& State, TArray<int32>& OutUnitIds)
@@ -362,7 +394,63 @@ namespace SimCombat
 		}
 	}
 
+	/** The command itself, without the decision bookkeeping. Defined below. */
+	bool ApplyCommandNoDecisions(FSimState& State, const FSimContent& Content, const FSimCommand& Command,
+		TArray<FSimEvent>& OutEvents, FString& OutError);
+
+	ESimApplyResult ApplyCommandEx(FSimState& State, const FSimContent& Content, const FSimCommand& Command,
+		TArray<FSimEvent>& OutEvents, FString& OutError, FSimDecision& OutDecision, FSimState* OutDecisionState)
+	{
+		// Resolution can't pause mid-function, so it runs on the live state and rolls back if a
+		// reaction window is unanswered. Deterministic RNG makes the replay identical up to that window.
+		const FSimState Snapshot = State;
+		const int32 EventStart = OutEvents.Num();
+
+		State.ReactionAnswers = Command.ReactionAnswers;
+		State.ReactionCursor = 0;
+		State.bAwaitingDecision = false;
+
+		const bool bApplied = ApplyCommandNoDecisions(State, Content, Command, OutEvents, OutError);
+
+		if (State.bAwaitingDecision)
+		{
+			OutDecision = State.OpenDecision;
+			if (OutDecisionState)
+			{
+				*OutDecisionState = State;
+				OutDecisionState->bAwaitingDecision = false;
+				OutDecisionState->ReactionAnswers.Reset();
+				OutDecisionState->ReactionCursor = 0;
+			}
+			State = Snapshot;
+			OutEvents.SetNum(EventStart);
+			return ESimApplyResult::NeedsDecision;
+		}
+
+		State.ReactionAnswers.Reset();
+		State.ReactionCursor = 0;
+		return bApplied ? ESimApplyResult::Applied : ESimApplyResult::Rejected;
+	}
+
 	bool ApplyCommand(FSimState& State, const FSimContent& Content, const FSimCommand& Command,
+		TArray<FSimEvent>& OutEvents, FString& OutError)
+	{
+		FSimCommand Answered = Command;
+		for (int32 Guard = 0; Guard < 64; ++Guard)
+		{
+			FSimDecision Decision;
+			const ESimApplyResult Result = ApplyCommandEx(State, Content, Answered, OutEvents, OutError, Decision);
+			if (Result != ESimApplyResult::NeedsDecision)
+			{
+				return Result == ESimApplyResult::Applied;
+			}
+			Answered.ReactionAnswers.Add(0);
+		}
+		OutError = TEXT("too many reaction decisions in one command");
+		return false;
+	}
+
+	bool ApplyCommandNoDecisions(FSimState& State, const FSimContent& Content, const FSimCommand& Command,
 		TArray<FSimEvent>& OutEvents, FString& OutError)
 	{
 		FSimUnit* Actor = GetActiveActor(State, Command.ActorId, OutError);
@@ -370,6 +458,7 @@ namespace SimCombat
 		{
 			return false;
 		}
+		const bool bPrimaryUsedBefore = Actor->Budget.bPrimaryUsed;
 
 		switch (Command.Type)
 		{
@@ -409,6 +498,8 @@ namespace SimCombat
 		case ESimCommandType::EndTurn:
 		{
 			Actor->Budget.bTurnEnded = true;
+			Actor->FreshDraws.Reset();
+			SimIntents::NoteTurnEnded(State, Actor->Id, OutEvents);
 			SimRules::TickStatuses(State, Actor->Id, OutEvents);
 			OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::TurnEnded, Command.ActorId));
 			break;
@@ -419,9 +510,14 @@ namespace SimCombat
 			return false;
 		}
 
+		if (State.bAwaitingDecision)
+		{
+			return true; // rolled back by ApplyCommandEx
+		}
+		SimIntents::NoteCommand(State, Content, Command, bPrimaryUsedBefore, OutEvents);
 		if (!SimRules::CheckCombatOver(State, OutEvents))
 		{
-			AdvanceIfGroupDone(State, OutEvents);
+			AdvanceIfGroupDone(State, Content, OutEvents);
 		}
 		return true;
 	}

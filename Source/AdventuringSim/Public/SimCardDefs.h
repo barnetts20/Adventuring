@@ -87,6 +87,9 @@ struct ADVENTURINGSIM_API FSimCardDef
 	/** Equipped gear must carry one of these tags (main or off hand), e.g. Heavy for Cleave, Shield for Shield Wall. */
 	ESimWeaponTags RequiresWeapon = ESimWeaponTags::None;
 
+	/** Reaction cards: which reaction rule the card triggers. Its Attack effect, if any, shapes the shot (Overwatch). */
+	ESimReaction Reaction = ESimReaction::None;
+
 	/** Keyword tags such as "Attack", "Melee", "Defense". The AI and deck tools read these. */
 	TArray<FName> Tags;
 	TArray<FSimCardEffect> Effects;

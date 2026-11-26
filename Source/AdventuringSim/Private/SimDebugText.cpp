@@ -4,6 +4,7 @@
 
 #include "SimCombatTypes.h"
 #include "SimContent.h"
+#include "SimIntents.h"
 #include "SimState.h"
 
 namespace
@@ -178,6 +179,29 @@ namespace SimDebugText
 			return Event.Value >= 0
 				? Prefix + FString::Printf(TEXT("  %d tiles around (%d,%d) change"), Event.Value, Event.To.X, Event.To.Y)
 				: Prefix + FString::Printf(TEXT("  %d changed tiles return to normal"), -Event.Value);
+		case ESimEventType::ReactionUsed:
+			if (Event.Name == FName(TEXT("ProtectiveInstinct")))
+			{
+				return Prefix + FString::Printf(TEXT("%s reacts: Protective Instinct (d20 %d, %d vs %d): %s"),
+					*Source, Event.Roll, Event.Total, Event.Against, Event.bHit ? TEXT("takes the blow") : TEXT("too slow"));
+			}
+			if (Event.Value != 0)
+			{
+				return Prefix + FString::Printf(TEXT("%s reacts: %s (%d) against %s"), *Source, *Event.Name.ToString(), Event.Value, *Target);
+			}
+			return Prefix + FString::Printf(TEXT("%s reacts: %s against %s"), *Source, *Event.Name.ToString(), *Target);
+		case ESimEventType::PathTriggered:
+			return Prefix + FString::Printf(TEXT("  %s: %s, +%d[W]"), *Source, *Event.Name.ToString(), Event.Value);
+		case ESimEventType::IntentCommitted:
+		{
+			const FString What = Event.Name.IsNone() ? FString(TEXT("attack")) : Event.Name.ToString();
+			return Event.TargetId == INDEX_NONE
+				? Prefix + FString::Printf(TEXT("  %s plans %s"), *Source, *What)
+				: Prefix + FString::Printf(TEXT("  %s plans %s on %s"), *Source, *What, *Target);
+		}
+		case ESimEventType::IntentResolved:
+			return Prefix + FString::Printf(TEXT("  %s's plan: %s"), *Source,
+				SimIntents::ToString(static_cast<ESimIntentOutcome>(Event.Value)));
 		case ESimEventType::TurnSkipped:
 			return Prefix + FString::Printf(TEXT("%s is Stunned and loses the turn"), *Source);
 		case ESimEventType::CombatEnded:

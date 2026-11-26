@@ -2,6 +2,7 @@
 
 #include "SimRules.h"
 
+#include "SimCardDefs.h"
 #include "SimCombatMath.h"
 #include "SimContent.h"
 #include "SimFormulas.h"
@@ -18,8 +19,7 @@ namespace
 		OutAttackers.Reset();
 		for (const FSimUnit& Other : State.Units)
 		{
-			if (!Other.IsAlive() || Other.Team == Mover.Team || Other.Team == ESimTeam::Neutral
-				|| Other.Budget.bReactionUsed || Other.HasStatus(ESimStatus::Stunned))
+			if (!Other.CanReact() || Other.Team == Mover.Team || Other.Team == ESimTeam::Neutral)
 			{
 				continue;
 			}
@@ -67,6 +67,111 @@ namespace
 		}
 		return FMath::Max(0, Total);
 	}
+
+	/** A reaction card of this kind in hand that the unit can pay for, or nullptr. */
+	const FSimCardDef* FindReactionCard(const FSimContent& Content, const FSimUnit& Unit, ESimReaction Reaction)
+	{
+		if (Unit.HasStatus(ESimStatus::Silenced))
+		{
+			return nullptr;
+		}
+		for (const FName CardId : Unit.Hand)
+		{
+			const FSimCardDef* Card = Content.FindCard(CardId);
+			if (!Card || Card->Slot != ESimCardSlot::Reaction || Card->Reaction != Reaction)
+			{
+				continue;
+			}
+			const bool bCanPay = Card->Cost <= 0 || (Card->Resource == Unit.Resource && Unit.ResourceCurrent >= Card->Cost);
+			if (bCanPay)
+			{
+				return Card;
+			}
+		}
+		return nullptr;
+	}
+
+	void AddReactionOption(TArray<FSimReactionOption>& Options, ESimReaction Reaction, FName CardId = NAME_None)
+	{
+		FSimReactionOption Option;
+		Option.Reaction = Reaction;
+		Option.CardId = CardId;
+		Options.Add(Option);
+	}
+
+	/** Spends the reaction, and the card (cost and discard) if the option came from one. */
+	void SpendReaction(FSimState& State, const FSimContent& Content, int32 ReactorId, const FSimReactionOption& Option, TArray<FSimEvent>& OutEvents)
+	{
+		FSimUnit* Reactor = State.FindUnit(ReactorId);
+		if (!Reactor)
+		{
+			return;
+		}
+		Reactor->Budget.bReactionUsed = true;
+		if (!Option.CardId.IsNone())
+		{
+			if (const FSimCardDef* Card = Content.FindCard(Option.CardId))
+			{
+				if (Card->Cost > 0)
+				{
+					SimRules::ChangeResource(State, ReactorId, -Card->Cost, OutEvents);
+				}
+			}
+			Reactor = State.FindUnit(ReactorId);
+			Reactor->Hand.RemoveSingle(Option.CardId);
+			Reactor->DiscardPile.Add(Option.CardId);
+		}
+	}
+
+	FSimEvent MakeReactionEvent(const FSimState& State, ESimReaction Reaction, int32 ReactorId, int32 TriggerId)
+	{
+		FSimEvent Event = SimRules::MakeEvent(State, ESimEventType::ReactionUsed, ReactorId, TriggerId);
+		Event.Name = FName(SimEnums::ToString(Reaction));
+		return Event;
+	}
+
+	/**
+	 * Exploit Opening: the target has an opening when one of the attacker's allies is adjacent
+	 * to it, when the attacker was Hidden, or when the target hasn't taken a turn yet this fight.
+	 */
+	bool RulesHasOpening(const FSimState& State, const FSimUnit& Attacker, const FSimUnit& Target, bool bAttackerWasHidden)
+	{
+		if (bAttackerWasHidden || Target.TurnsTaken == 0)
+		{
+			return true;
+		}
+		for (const FSimUnit& Ally : State.Units)
+		{
+			if (Ally.Id != Attacker.Id && Ally.Team == Attacker.Team && Ally.IsAlive() && FSimGrid::Distance(Ally.Position, Target.Position) <= 1)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	FSimAttackMods RulesModsFromCard(const FSimCardDef* Card)
+	{
+		FSimAttackMods Mods;
+		if (!Card)
+		{
+			return Mods;
+		}
+		for (const FSimCardEffect& Effect : Card->Effects)
+		{
+			if (Effect.Type == ESimEffectType::Attack)
+			{
+				Mods.WeaponDice = Effect.WeaponDice;
+				Mods.ExtraDice = Effect.Dice;
+				Mods.Accuracy = Effect.Accuracy;
+				Mods.Piercing = Effect.Piercing;
+				Mods.bAddDamageBonus = Effect.bAddModifier;
+				Mods.bHalfDamage = Effect.bHalfDamage;
+				break;
+			}
+		}
+		return Mods;
+	}
 }
 
 namespace SimRules
@@ -79,6 +184,22 @@ namespace SimRules
 		Event.SourceId = SourceId;
 		Event.TargetId = TargetId;
 		return Event;
+	}
+
+	int32 AskReaction(FSimState& State, const FSimDecision& Decision)
+	{
+		if (Decision.Options.Num() == 0 || State.bAwaitingDecision)
+		{
+			return INDEX_NONE;
+		}
+		if (State.ReactionCursor < State.ReactionAnswers.Num())
+		{
+			const int32 Answer = State.ReactionAnswers[State.ReactionCursor++];
+			return Decision.Options.IsValidIndex(Answer) ? Answer : INDEX_NONE;
+		}
+		State.bAwaitingDecision = true;
+		State.OpenDecision = Decision;
+		return INDEX_NONE;
 	}
 
 	bool CheckCombatOver(FSimState& State, TArray<FSimEvent>& OutEvents)
@@ -130,7 +251,7 @@ namespace SimRules
 		const FSimAttackMods& Mods, TArray<FSimEvent>& OutEvents)
 	{
 		FSimAttackOutcome Outcome;
-		FSimUnit* Attacker = State.FindUnit(AttackerId);
+		const FSimUnit* Attacker = State.FindUnit(AttackerId);
 		FSimUnit* Target = State.FindUnit(TargetId);
 		if (!Attacker || !Target || !Attacker->IsAlive() || !Target->IsAlive())
 		{
@@ -138,9 +259,42 @@ namespace SimRules
 		}
 
 		const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, *Attacker);
+		const bool bMelee = !Profile.bRanged;
+
+		// ---- Window: attack declared (Dodge) ----
+		int32 EvasionBonus = 0;
+		if (Target->CanReact() && Target->HasReaction(ESimReaction::Dodge))
+		{
+			FSimDecision Decision;
+			Decision.Window = ESimReactionWindow::AttackDeclared;
+			Decision.ReactorId = TargetId;
+			Decision.TriggerId = AttackerId;
+			Decision.TargetId = TargetId;
+			Decision.bMeleeAttack = bMelee;
+			AddReactionOption(Decision.Options, ESimReaction::Dodge);
+
+			const int32 Choice = AskReaction(State, Decision);
+			if (State.bAwaitingDecision)
+			{
+				return Outcome;
+			}
+			if (Choice != INDEX_NONE)
+			{
+				SpendReaction(State, Content, TargetId, Decision.Options[Choice], OutEvents);
+				EvasionBonus += SimFormulas::DodgeEvasionBonus;
+				FSimEvent Event = MakeReactionEvent(State, ESimReaction::Dodge, TargetId, AttackerId);
+				Event.Value = SimFormulas::DodgeEvasionBonus;
+				OutEvents.Add(Event);
+			}
+		}
+
+		// ---- The roll ----
+		Attacker = State.FindUnit(AttackerId);
+		Target = State.FindUnit(TargetId);
+		const bool bAttackerWasHidden = Attacker->HasStatus(ESimStatus::Hidden);
 		const int32 Accuracy = AttackAccuracy(State, Content, *Attacker, *Target, Mods);
 		const bool bCover = Profile.bRanged && SimCombatMath::HasCover(State.Grid, Attacker->Position, Target->Position);
-		const int32 Evasion = Target->Stats.Evasion + (bCover ? SimFormulas::HalfCoverEvasionBonus : 0);
+		const int32 Evasion = Target->Stats.Evasion + EvasionBonus + (bCover ? SimFormulas::HalfCoverEvasionBonus : 0);
 
 		const int32 Natural = State.CombatRng.RollDie(20);
 		const FSimAttackRoll Roll = SimCombatMath::ResolveAttackRoll(Natural, Accuracy, Evasion, Profile.CritRangeMin);
@@ -170,22 +324,218 @@ namespace SimRules
 			return Outcome;
 		}
 
-		const int32 Raw = RollAttackDamage(Profile, Mods, Roll.bCrit, State.CombatRng);
-		const int32 HPBefore = Target->HP;
-		DealDamage(State, AttackerId, TargetId, Raw, Profile.Piercing + Mods.Piercing, false, Roll.bCrit, OutEvents);
+		// ---- Window: attack hit (Parry, Protective Instinct, Intercept) ----
+		// The target is asked first, then its adjacent allies in unit order.
+		TArray<int32> Reactors;
+		Reactors.Add(TargetId);
+		for (const FSimUnit& Unit : State.Units)
+		{
+			if (Unit.Id != TargetId && Unit.Team == Target->Team && Unit.IsAlive() && FSimGrid::Distance(Unit.Position, Target->Position) <= 1)
+			{
+				Reactors.Add(Unit.Id);
+			}
+		}
 
-		Target = State.FindUnit(TargetId);
-		Outcome.HPLost = Target ? HPBefore - Target->HP : 0;
-		Outcome.bDowned = Target && !Target->IsAlive();
+		int32 DamageTargetId = TargetId;
+		int32 Reduction = 0;
+		bool bHalf = false;
+		bool bRedirected = false;
+		int32 CounterId = INDEX_NONE;
+		/** Who gets the credit for damage stopped by Parry or Protective Instinct (metrics only). */
+		int32 ProtectorId = INDEX_NONE;
+
+		for (const int32 ReactorId : Reactors)
+		{
+			const FSimUnit* Reactor = State.FindUnit(ReactorId);
+			if (!Reactor || !Reactor->CanReact())
+			{
+				continue;
+			}
+
+			FSimDecision Decision;
+			Decision.Window = ESimReactionWindow::AttackHit;
+			Decision.ReactorId = ReactorId;
+			Decision.TriggerId = AttackerId;
+			Decision.TargetId = TargetId;
+			Decision.AttackTotal = Roll.Total;
+			Decision.Natural = Roll.Natural;
+			Decision.bMeleeAttack = bMelee;
+
+			if (ReactorId == TargetId)
+			{
+				if (bMelee && Reactor->HasReaction(ESimReaction::Parry))
+				{
+					AddReactionOption(Decision.Options, ESimReaction::Parry);
+				}
+				if (Reactor->HasReaction(ESimReaction::ProtectiveInstinct))
+				{
+					AddReactionOption(Decision.Options, ESimReaction::ProtectiveInstinct);
+				}
+			}
+			else if (!bRedirected)
+			{
+				if (Reactor->HasReaction(ESimReaction::ProtectiveInstinct))
+				{
+					AddReactionOption(Decision.Options, ESimReaction::ProtectiveInstinct);
+				}
+				if (const FSimCardDef* Card = FindReactionCard(Content, *Reactor, ESimReaction::Intercept))
+				{
+					AddReactionOption(Decision.Options, ESimReaction::Intercept, Card->Id);
+				}
+			}
+
+			const int32 Choice = AskReaction(State, Decision);
+			if (State.bAwaitingDecision)
+			{
+				return Outcome;
+			}
+			if (Choice == INDEX_NONE)
+			{
+				continue;
+			}
+
+			const FSimReactionOption Option = Decision.Options[Choice];
+			SpendReaction(State, Content, ReactorId, Option, OutEvents);
+			Reactor = State.FindUnit(ReactorId);
+			FSimEvent Event = MakeReactionEvent(State, Option.Reaction, ReactorId, AttackerId);
+
+			switch (Option.Reaction)
+			{
+			case ESimReaction::Parry:
+				Reduction += FMath::Max(1, Reactor->Stats.Proficiency + Reactor->Attributes.Modifier(Reactor->GoverningAttribute));
+				Event.Value = Reduction;
+				OutEvents.Add(Event);
+				ProtectorId = ProtectorId == INDEX_NONE ? ReactorId : ProtectorId;
+				break;
+
+			case ESimReaction::Intercept:
+				DamageTargetId = ReactorId;
+				bRedirected = true;
+				ProtectorId = ReactorId;
+				OutEvents.Add(Event);
+				ApplyStatus(State, AttackerId, ESimStatus::Taunted, 2, ReactorId, 0, OutEvents);
+				break;
+
+			case ESimReaction::ProtectiveInstinct:
+			{
+				// Roll to hit against the attack roll; beat it to take the blow at half damage and counter.
+				const int32 PINatural = State.CombatRng.RollDie(20);
+				const int32 PITotal = PINatural + Reactor->Stats.Accuracy;
+				const bool bWon = PITotal > Roll.Total;
+				Event.Roll = PINatural;
+				Event.Total = PITotal;
+				Event.Against = Roll.Total;
+				Event.bHit = bWon;
+				OutEvents.Add(Event);
+				if (bWon)
+				{
+					DamageTargetId = ReactorId;
+					bHalf = true;
+					bRedirected = true;
+					CounterId = ReactorId;
+					ProtectorId = ReactorId;
+					if (ReactorId != TargetId)
+					{
+						ApplyStatus(State, AttackerId, ESimStatus::Taunted, 1, ReactorId, 0, OutEvents);
+					}
+				}
+				break;
+			}
+
+			default:
+				OutEvents.Add(Event);
+				break;
+			}
+		}
+
+		// ---- Path bonus (Exploit Opening, Steady Aim): once per turn, +1[W] ----
+		FSimAttackMods DamageMods = Mods;
+		if (FSimUnit* PathUser = State.FindUnit(AttackerId))
+		{
+			const FSimUnit* Original = State.FindUnit(TargetId);
+			bool bPathBonus = false;
+			if (!PathUser->Budget.bPathBonusUsed && DamageMods.WeaponDice > 0 && Original)
+			{
+				if (PathUser->Path == ESimPath::ExploitOpening && bMelee)
+				{
+					bPathBonus = RulesHasOpening(State, *PathUser, *Original, bAttackerWasHidden);
+				}
+				else if (PathUser->Path == ESimPath::SteadyAim && !bMelee)
+				{
+					const int32 MyHeight = State.Grid.GetTile(PathUser->Position).Elevation;
+					const int32 TheirHeight = State.Grid.GetTile(Original->Position).Elevation;
+					bPathBonus = !PathUser->Budget.bMovedThisTurn || MyHeight > TheirHeight;
+				}
+			}
+			if (bPathBonus)
+			{
+				PathUser->Budget.bPathBonusUsed = true;
+				DamageMods.WeaponDice += 1;
+				FSimEvent PathEvent = MakeEvent(State, ESimEventType::PathTriggered, AttackerId, TargetId);
+				PathEvent.Name = FName(SimEnums::ToString(PathUser->Path));
+				PathEvent.Value = 1;
+				OutEvents.Add(PathEvent);
+			}
+		}
+
+		// ---- Damage ----
+		const int32 RawRolled = RollAttackDamage(Profile, DamageMods, Roll.bCrit, State.CombatRng);
+		int32 Raw = RawRolled;
+		if (bHalf)
+		{
+			Raw /= 2;
+		}
+		Raw = FMath::Max(0, Raw - Reduction);
+
+		// Metrics: damage stopped (before Armor), and blows taken for an ally (Intercept, Protective Instinct).
+		const bool bTookForAlly = bRedirected && DamageTargetId != TargetId;
+		if (ProtectorId != INDEX_NONE && (RawRolled > Raw || bTookForAlly))
+		{
+			FSimEvent Prevented = MakeEvent(State, ESimEventType::DamagePrevented, ProtectorId, TargetId);
+			Prevented.Value = RawRolled - Raw;
+			Prevented.bHit = bTookForAlly;
+			OutEvents.Add(Prevented);
+		}
+
+		const FSimUnit* Victim = State.FindUnit(DamageTargetId);
+		const int32 HPBefore = Victim ? Victim->HP : 0;
+		const int32 Landed = DealDamage(State, AttackerId, DamageTargetId, Raw, Profile.Piercing + Mods.Piercing, false, Roll.bCrit, OutEvents);
+
+		// Fury: landing melee damage builds the attacker's resource.
+		if (const FSimUnit* Striker = State.FindUnit(AttackerId))
+		{
+			if (bMelee && Landed > 0 && Striker->IsAlive() && Striker->ResourceOnMeleeHit > 0)
+			{
+				ChangeResource(State, AttackerId, Striker->ResourceOnMeleeHit, OutEvents);
+			}
+		}
+
+		Victim = State.FindUnit(DamageTargetId);
+		Outcome.HPLost = Victim ? HPBefore - Victim->HP : 0;
+		Outcome.bDowned = Victim && !Victim->IsAlive();
+
+		// ---- Protective Instinct counter: a basic attack without the damage bonus, if the attacker is in reach ----
+		if (CounterId != INDEX_NONE && !State.bCombatOver)
+		{
+			const FSimUnit* Counter = State.FindUnit(CounterId);
+			Attacker = State.FindUnit(AttackerId);
+			if (Counter && Attacker && Counter->IsAlive() && Attacker->IsAlive()
+				&& SimCombatMath::CanAttackFrom(State, SimCombatMath::GetAttackProfile(Content, *Counter), *Counter, Counter->Position, *Attacker))
+			{
+				FSimAttackMods CounterMods;
+				CounterMods.bAddDamageBonus = false;
+				ResolveAttack(State, Content, CounterId, AttackerId, CounterMods, OutEvents);
+			}
+		}
 		return Outcome;
 	}
 
-	void DealDamage(FSimState& State, int32 SourceId, int32 TargetId, int32 Raw, int32 Piercing, bool bDirect, bool bCrit, TArray<FSimEvent>& OutEvents)
+	int32 DealDamage(FSimState& State, int32 SourceId, int32 TargetId, int32 Raw, int32 Piercing, bool bDirect, bool bCrit, TArray<FSimEvent>& OutEvents)
 	{
 		FSimUnit* Target = State.FindUnit(TargetId);
 		if (!Target || !Target->IsAlive())
 		{
-			return;
+			return 0;
 		}
 
 		FSimDamageResult Damage;
@@ -211,12 +561,18 @@ namespace SimRules
 		Event.bCrit = bCrit;
 		OutEvents.Add(Event);
 
+		const int32 Landed = Damage.HPLost + Damage.AbsorbedByGuard;
 		if (Damage.bDowned)
 		{
 			Target->Statuses.Reset();
 			Target->Guard = 0;
 			OutEvents.Add(MakeEvent(State, ESimEventType::UnitDowned, SourceId, TargetId));
 		}
+		else if (Landed > 0 && Target->ResourceOnDamaged > 0)
+		{
+			ChangeResource(State, TargetId, Target->ResourceOnDamaged, OutEvents);
+		}
+		return Landed;
 	}
 
 	void Heal(FSimState& State, int32 SourceId, int32 TargetId, int32 Amount, TArray<FSimEvent>& OutEvents)
@@ -380,6 +736,7 @@ namespace SimRules
 			else
 			{
 				Unit->Hand.Add(Card);
+				Unit->FreshDraws.Add(Card);
 			}
 
 			FSimEvent Event = MakeEvent(State, bBurned ? ESimEventType::CardBurned : ESimEventType::CardDrawn, UnitId);
@@ -423,35 +780,63 @@ namespace SimRules
 		for (const FIntPoint& Next : Path)
 		{
 			FSimUnit* Mover = State.FindUnit(MoverId);
-			if (!Mover || !Mover->IsAlive())
+			if (!Mover || !Mover->IsAlive() || State.bCombatOver)
 			{
 				break;
 			}
 
+			// ---- Window: leaving reach (opportunity attacks) ----
 			if (bProvoke)
 			{
 				TArray<int32> Attackers;
 				CollectOpportunityAttackers(State, Content, *Mover, Mover->Position, Next, Attackers);
 				for (const int32 AttackerId : Attackers)
 				{
-					FSimUnit* Attacker = State.FindUnit(AttackerId);
+					const FSimUnit* Attacker = State.FindUnit(AttackerId);
 					Mover = State.FindUnit(MoverId);
-					if (!Attacker || !Mover || !Mover->IsAlive())
+					if (!Mover || !Mover->IsAlive())
 					{
 						break;
 					}
-					Attacker->Budget.bReactionUsed = true;
+					if (!Attacker || !Attacker->CanReact())
+					{
+						continue;
+					}
+
+					FSimDecision Decision;
+					Decision.Window = ESimReactionWindow::LeavingReach;
+					Decision.ReactorId = AttackerId;
+					Decision.TriggerId = MoverId;
+					Decision.Tile = Mover->Position;
+					AddReactionOption(Decision.Options, ESimReaction::OpportunityAttack);
+
+					const int32 Choice = AskReaction(State, Decision);
+					if (State.bAwaitingDecision)
+					{
+						return;
+					}
+					if (Choice == INDEX_NONE)
+					{
+						continue;
+					}
+
+					SpendReaction(State, Content, AttackerId, Decision.Options[Choice], OutEvents);
 					OutEvents.Add(MakeEvent(State, ESimEventType::OpportunityAttack, AttackerId, MoverId));
 					ResolveAttack(State, Content, AttackerId, MoverId, FSimAttackMods(), OutEvents);
+					if (State.bAwaitingDecision)
+					{
+						return;
+					}
 				}
 			}
 
 			Mover = State.FindUnit(MoverId);
-			if (!Mover || !Mover->IsAlive())
+			if (!Mover || !Mover->IsAlive() || State.bCombatOver)
 			{
 				break;
 			}
 
+			const FIntPoint Previous = Mover->Position;
 			if (bSpendMovement)
 			{
 				Mover->Budget.MoveLeft -= State.Grid.GetTile(Next).MoveCost();
@@ -459,6 +844,61 @@ namespace SimRules
 			Mover->Budget.bMovedThisTurn = true;
 			Mover->Position = Next;
 			++Steps;
+
+			// ---- Window: entered range (Overwatch) ----
+			for (int32 Index = 0; Index < State.Units.Num(); ++Index)
+			{
+				const FSimUnit& Watcher = State.Units[Index];
+				Mover = State.FindUnit(MoverId);
+				if (!Mover || !Mover->IsAlive())
+				{
+					break;
+				}
+				if (!Watcher.CanReact() || Watcher.Team == Mover->Team || Watcher.Team == ESimTeam::Neutral)
+				{
+					continue;
+				}
+				const FSimCardDef* Card = FindReactionCard(Content, Watcher, ESimReaction::Overwatch);
+				if (!Card)
+				{
+					continue;
+				}
+				const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, Watcher);
+				FSimUnit Before = *Mover;
+				Before.Position = Previous;
+				const bool bInRangeNow = SimCombatMath::CanAttackFrom(State, Profile, Watcher, Watcher.Position, *Mover);
+				const bool bWasInRange = SimCombatMath::CanAttackFrom(State, Profile, Watcher, Watcher.Position, Before);
+				if (!Profile.bRanged || !bInRangeNow || bWasInRange)
+				{
+					continue;
+				}
+
+				const int32 WatcherId = Watcher.Id;
+				FSimDecision Decision;
+				Decision.Window = ESimReactionWindow::EnteredRange;
+				Decision.ReactorId = WatcherId;
+				Decision.TriggerId = MoverId;
+				Decision.Tile = Next;
+				AddReactionOption(Decision.Options, ESimReaction::Overwatch, Card->Id);
+
+				const int32 Choice = AskReaction(State, Decision);
+				if (State.bAwaitingDecision)
+				{
+					return;
+				}
+				if (Choice == INDEX_NONE)
+				{
+					continue;
+				}
+
+				SpendReaction(State, Content, WatcherId, Decision.Options[Choice], OutEvents);
+				OutEvents.Add(MakeReactionEvent(State, ESimReaction::Overwatch, WatcherId, MoverId));
+				ResolveAttack(State, Content, WatcherId, MoverId, RulesModsFromCard(Card), OutEvents);
+				if (State.bAwaitingDecision)
+				{
+					return;
+				}
+			}
 		}
 
 		const FSimUnit* Mover = State.FindUnit(MoverId);

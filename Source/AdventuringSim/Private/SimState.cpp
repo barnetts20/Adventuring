@@ -43,6 +43,16 @@ const FSimUnit* FSimState::FindUnitAt(const FIntPoint& Point) const
 	return Units.FindByPredicate([&Point](const FSimUnit& Unit) { return Unit.IsAlive() && Unit.Position == Point; });
 }
 
+FSimIntent* FSimState::FindIntent(int32 UnitId)
+{
+	return Intents.FindByPredicate([UnitId](const FSimIntent& Intent) { return Intent.UnitId == UnitId; });
+}
+
+const FSimIntent* FSimState::FindIntent(int32 UnitId) const
+{
+	return Intents.FindByPredicate([UnitId](const FSimIntent& Intent) { return Intent.UnitId == UnitId; });
+}
+
 int32 FSimState::CountLiving(ESimTeam Team) const
 {
 	int32 Count = 0;

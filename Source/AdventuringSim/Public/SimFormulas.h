@@ -15,6 +15,8 @@ namespace SimFormulas
 	inline constexpr int32 MinLevel = 1;
 	inline constexpr int32 MaxLevel = 20;
 	inline constexpr int32 BaseEvasion = 10;
+	/** Bosses act twice a round: a second turn at this much lower initiative (design doc, Enemies). */
+	inline constexpr int32 BossSecondTurnInitiativeOffset = 10;
 	inline constexpr int32 BaseCritRange = 20;
 	inline constexpr int32 PointBuyBudget = 27;
 	inline constexpr int32 PointBuyMinScore = 8;
@@ -30,6 +32,8 @@ namespace SimFormulas
 	inline constexpr int32 MarkedAccuracyPenalty = 2;
 	/** Hidden: the attack that breaks stealth gets this accuracy bonus. */
 	inline constexpr int32 HiddenAttackBonus = 2;
+	/** Dodge (Rogue basic reaction): + Evasion against one attack. */
+	inline constexpr int32 DodgeEvasionBonus = 2;
 	/** Poisoned without a magnitude: damage per turn. */
 	inline constexpr int32 DefaultPoisonDamage = 2;
 

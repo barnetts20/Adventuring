@@ -191,6 +191,21 @@
 		},
 
 		{
+			"id": "intercept", "name": "Intercept", "pool": "warrior", "slot": "Reaction", "reaction": "Intercept",
+			"target": "Ally", "tags": ["Defense", "Reaction"],
+			"text": "Reaction, when an adjacent ally is hit: you take the hit instead, and the attacker is Taunted by you for 2 turns.",
+			"effects": []
+		},
+		{
+			"id": "overwatch", "name": "Overwatch", "pool": "rogue", "slot": "Reaction", "reaction": "Overwatch", "resource": "Energy", "cost": 1, "requires": ["Ranged"],
+			"target": "Enemy", "tags": ["Attack", "Ranged", "Reaction"],
+			"text": "Reaction, spend 1 Energy, when an enemy moves into your range and sight: shoot it, 1[W].",
+			"effects": [
+				{ "type": "Attack" }
+			]
+		},
+
+		{
 			"id": "brutal_swing", "name": "Brutal Swing", "pool": "monster", "slot": "Primary",
 			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
 			"text": "2[W] at -2 to hit.",
@@ -221,6 +236,92 @@
 			"text": "Allies within 3 tiles gain 3 Guard.",
 			"effects": [
 				{ "type": "Guard", "who": "AlliesNearSelf", "radius": 3, "dice": 3 }
+			]
+		},
+		{
+			"id": "rusty_blade", "name": "Rusty Blade", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Poison"],
+			"text": "1[W]. On a hit, Poisoned (1 damage a turn) for 2 turns.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Poisoned", "duration": 2, "magnitude": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "pack_tactics", "name": "Pack Tactics", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "1[W] at +2 to hit.",
+			"effects": [
+				{ "type": "Attack", "accuracy": 2 }
+			]
+		},
+		{
+			"id": "skitter", "name": "Skitter", "pool": "monster", "slot": "Quick",
+			"target": "Tile", "tags": ["Movement"],
+			"text": "Move 3 tiles without provoking.",
+			"effects": [
+				{ "type": "Move", "distance": 3, "noProvoke": true }
+			]
+		},
+		{
+			"id": "cheap_shot", "name": "Cheap Shot", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "1[W]. Then 1d6 damage if the target is bloodied.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "Damage", "dice": "1d6", "if": { "type": "TargetBloodied" } }
+			]
+		},
+		{
+			"id": "headbutt", "name": "Headbutt", "pool": "monster", "slot": "Bonus",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Control"],
+			"text": "1d4 + Might damage to an adjacent enemy. On a natural 18+, Stun for 1 turn.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 0, "dice": "1d4", "accuracy": -2 },
+				{ "type": "ApplyStatus", "status": "Stunned", "duration": 1, "if": { "type": "NaturalAtLeast", "value": 18 } }
+			]
+		},
+		{
+			"id": "smash", "name": "Smash", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Control"],
+			"text": "2[W] at -1 to hit. On a hit, push 2.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 2, "accuracy": -1 },
+				{ "type": "Push", "distance": 2, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "ground_slam", "name": "Ground Slam", "pool": "monster", "slot": "Primary",
+			"target": "Self", "tags": ["Attack", "Melee", "Area", "Control"],
+			"text": "1[W] against every adjacent enemy; each one hit is pushed 1.",
+			"effects": [
+				{ "type": "Attack", "who": "EnemiesNearSelf", "radius": 1 },
+				{ "type": "Push", "who": "EnemiesNearSelf", "radius": 1, "distance": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "boulder_toss", "name": "Boulder Toss", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": 6, "tags": ["Attack", "Ranged"],
+			"text": "Throw a rock at an enemy within 6 tiles: 2d6 + Might at -2 to hit.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 0, "dice": "2d6", "accuracy": -2 }
+			]
+		},
+		{
+			"id": "commanding_strike", "name": "Commanding Strike", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Support"],
+			"text": "1[W]. On a hit, allies within 3 tiles gain 2 Guard.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "Guard", "who": "AlliesNearSelf", "radius": 3, "dice": 2, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "rallying_cry", "name": "Rallying Cry", "pool": "monster", "slot": "Quick",
+			"target": "Self", "tags": ["Support", "Heal"],
+			"text": "You and allies within 3 tiles heal 1d6.",
+			"effects": [
+				{ "type": "Heal", "who": "AlliesNearSelf", "radius": 3, "dice": "1d6", "addModifier": false }
 			]
 		}
 	]

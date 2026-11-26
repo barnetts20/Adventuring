@@ -7,9 +7,11 @@
 #include "SimCombatMath.h"
 #include "SimContent.h"
 #include "SimGrid.h"
+#include "SimIntents.h"
 #include "SimPathfinding.h"
 #include "SimState.h"
 #include "SimUnit.h"
+#include "Templates/Function.h"
 
 namespace
 {
@@ -183,12 +185,193 @@ namespace
 	}
 }
 
+namespace
+{
+	/** Cheapest path (within this turn's movement) to a tile where CanActFrom holds. */
+	bool AIIntentPathTo(const FSimState& State, const FSimUnit& Unit, TFunctionRef<bool(const FIntPoint&)> CanActFrom, TArray<FIntPoint>& OutPath)
+	{
+		OutPath.Reset();
+		if (Unit.Budget.MoveLeft <= 0)
+		{
+			return false;
+		}
+		FSimPathMap Map;
+		SimPathfinding::BuildPathMap(State, Unit, Unit.Budget.MoveLeft, Map);
+		TArray<FIntPoint> Tiles;
+		Map.Cost.GenerateKeyArray(Tiles);
+
+		FIntPoint Best(-1, -1);
+		int32 BestCost = MAX_int32;
+		for (const FIntPoint& Tile : Tiles)
+		{
+			if (Tile == Unit.Position || !SimPathfinding::CanEndOn(State, Unit, Tile))
+			{
+				continue;
+			}
+			const int32 Cost = Map.GetCost(Tile);
+			const bool bBetter = Cost < BestCost || (Cost == BestCost && (Tile.Y < Best.Y || (Tile.Y == Best.Y && Tile.X < Best.X)));
+			if (bBetter && Cost <= Unit.Budget.MoveLeft && CanActFrom(Tile))
+			{
+				Best = Tile;
+				BestCost = Cost;
+			}
+		}
+		if (Best.X < 0)
+		{
+			return false;
+		}
+		TArray<FIntPoint> FullPath;
+		if (!Map.GetPath(Best, FullPath))
+		{
+			return false;
+		}
+		TrimPathToBudget(State, Unit, FullPath, OutPath);
+		return OutPath.Num() > 0 && OutPath.Last() == Best;
+	}
+
+	/**
+	 * Plays the unit's committed intent: right away if it can, else walk to a tile it can play it
+	 * from, else retarget the same card at whoever it can reach now. False: fall back to the usual logic.
+	 */
+	bool AIFollowIntent(const FSimState& State, const FSimContent& Content, const FSimUnit& Unit, const FSimIntent& Intent, FSimCommand& OutCommand)
+	{
+		const FSimUnit* Target = State.FindUnit(Intent.TargetId);
+		const bool bTargetAlive = Target && Target->IsAlive();
+		FString Ignored;
+
+		if (Intent.IsBasicAttack())
+		{
+			const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, Unit);
+			if (!Profile.IsValid() || !bTargetAlive)
+			{
+				return false;
+			}
+			// Taunt overrides the plan when the taunter can be hit.
+			const FSimUnit* TauntSource = State.FindUnit(SimCombatMath::GetTauntSourceId(State, Unit));
+			if (TauntSource && TauntSource->Id != Target->Id && SimCombatMath::CanAttackFrom(State, Profile, Unit, Unit.Position, *TauntSource))
+			{
+				return false;
+			}
+			if (SimCombatMath::CanAttackFrom(State, Profile, Unit, Unit.Position, *Target))
+			{
+				OutCommand = FSimCommand::MakeAttack(Unit.Id, Target->Id);
+				return true;
+			}
+			TArray<FIntPoint> Path;
+			if (AIIntentPathTo(State, Unit, [&](const FIntPoint& Tile) { return SimCombatMath::CanAttackFrom(State, Profile, Unit, Tile, *Target); }, Path))
+			{
+				OutCommand = FSimCommand::MakeMove(Unit.Id, Path);
+				return true;
+			}
+			// Can't reach it this turn. If nobody else is in reach either, keep marching on the intended target.
+			if (!PickWeakestTarget(State, Profile, Unit, Unit.Position)
+				&& FindApproachPath(State, Profile, Unit, Path) && !PickWeakestTarget(State, Profile, Unit, Path.Last()))
+			{
+				FSimPathMap Map;
+				SimPathfinding::BuildPathMap(State, Unit, -1, Map);
+				FIntPoint Goal(-1, -1);
+				int32 BestDistance = MAX_int32;
+				TArray<FIntPoint> Tiles;
+				Map.Cost.GenerateKeyArray(Tiles);
+				for (const FIntPoint& Tile : Tiles)
+				{
+					const int32 Distance = FSimGrid::Distance(Tile, Target->Position);
+					if (SimPathfinding::CanEndOn(State, Unit, Tile)
+						&& (Distance < BestDistance || (Distance == BestDistance && (Tile.Y < Goal.Y || (Tile.Y == Goal.Y && Tile.X < Goal.X)))))
+					{
+						BestDistance = Distance;
+						Goal = Tile;
+					}
+				}
+				TArray<FIntPoint> FullPath;
+				if (Goal.X >= 0 && BestDistance < FSimGrid::Distance(Unit.Position, Target->Position) && Map.GetPath(Goal, FullPath))
+				{
+					TrimPathToBudget(State, Unit, FullPath, Path);
+					if (Path.Num() > 0)
+					{
+						OutCommand = FSimCommand::MakeMove(Unit.Id, Path);
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		const FSimCardDef* Card = Content.FindCard(Intent.CardId);
+		if (!Card || !Unit.Hand.Contains(Intent.CardId) || !SimCards::CanPlayNow(State, Content, Unit, *Card, Ignored))
+		{
+			return false;
+		}
+
+		if (Card->Target == ESimCardTarget::Self)
+		{
+			FSimCardTargetOption Option;
+			Option.TargetId = Unit.Id;
+			if (SimCards::EstimateValue(State, Content, Unit, *Card, Option) < AIMinCardValue)
+			{
+				return false; // e.g. Whirlwind with nobody left next to us
+			}
+			OutCommand = FSimCommand::MakePlayCard(Unit.Id, Card->Id, Unit.Id);
+			return true;
+		}
+
+		// As planned, from here.
+		if (bTargetAlive && SimCards::ValidateTarget(State, Content, Unit, *Card, Target->Id, FIntPoint(-1, -1), Ignored))
+		{
+			OutCommand = FSimCommand::MakePlayCard(Unit.Id, Card->Id, Target->Id);
+			return true;
+		}
+
+		// As planned, after walking into range.
+		TArray<FIntPoint> Path;
+		if (bTargetAlive && AIIntentPathTo(State, Unit, [&](const FIntPoint& Tile)
+			{
+				FSimUnit Probe = Unit;
+				Probe.Position = Tile;
+				FString ProbeError;
+				return SimCards::ValidateTarget(State, Content, Probe, *Card, Target->Id, FIntPoint(-1, -1), ProbeError);
+			}, Path))
+		{
+			OutCommand = FSimCommand::MakeMove(Unit.Id, Path);
+			return true;
+		}
+
+		// Same card, someone else in reach right now.
+		TArray<FSimCardTargetOption> Options;
+		SimCards::ListTargets(State, Content, Unit, *Card, Options);
+		double BestValue = AIMinCardValue;
+		bool bFound = false;
+		for (const FSimCardTargetOption& Option : Options)
+		{
+			const double Value = SimCards::EstimateValue(State, Content, Unit, *Card, Option);
+			if (Value > BestValue)
+			{
+				BestValue = Value;
+				OutCommand = FSimCommand::MakePlayCard(Unit.Id, Card->Id, Option.TargetId, Option.Tile);
+				bFound = true;
+			}
+		}
+		return bFound;
+	}
+}
+
 FSimCommand FSimBasicAI::ChooseCommand(const FSimState& State, const FSimContent& Content, int32 UnitId)
 {
 	const FSimUnit* Unit = State.FindUnit(UnitId);
 	if (!Unit || !Unit->IsAlive())
 	{
 		return FSimCommand::MakeEndTurn(UnitId);
+	}
+
+	// 0. Enemies: the intent committed at the start of the round comes first.
+	if (bFollowIntents && !Unit->Budget.bPrimaryUsed)
+	{
+		const FSimIntent* Intent = State.FindIntent(UnitId);
+		FSimCommand IntentCommand;
+		if (Intent && Intent->IsPending() && AIFollowIntent(State, Content, *Unit, *Intent, IntentCommand))
+		{
+			return IntentCommand;
+		}
 	}
 
 	const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, *Unit);
@@ -242,4 +425,44 @@ FSimCommand FSimBasicAI::ChooseCommand(const FSimState& State, const FSimContent
 	}
 
 	return FSimCommand::MakeEndTurn(UnitId);
+}
+
+int32 FSimBasicAI::ChooseReaction(const FSimState& State, const FSimContent& Content, const FSimDecision& Decision)
+{
+	const FSimUnit* Reactor = State.FindUnit(Decision.ReactorId);
+	const FSimUnit* Target = State.FindUnit(Decision.TargetId);
+
+	auto Priority = [&](const FSimReactionOption& Option) -> int32
+	{
+		switch (Option.Reaction)
+		{
+		case ESimReaction::ProtectiveInstinct: return 6;
+		case ESimReaction::Intercept:
+		{
+			// Only step in for someone who needs it more than we do.
+			const bool bWorthIt = Reactor && Target
+				&& (Target->IsBloodied() || Target->Stats.Armor < Reactor->Stats.Armor)
+				&& !Reactor->IsBloodied();
+			return bWorthIt ? 5 : -1;
+		}
+		case ESimReaction::Parry:             return 4;
+		case ESimReaction::Dodge:             return 3;
+		case ESimReaction::Overwatch:         return 2;
+		case ESimReaction::OpportunityAttack: return 1;
+		default:                              return -1;
+		}
+	};
+
+	int32 Best = INDEX_NONE;
+	int32 BestPriority = 0;
+	for (int32 Index = 0; Index < Decision.Options.Num(); ++Index)
+	{
+		const int32 OptionPriority = Priority(Decision.Options[Index]);
+		if (OptionPriority > BestPriority)
+		{
+			BestPriority = OptionPriority;
+			Best = Index;
+		}
+	}
+	return Best;
 }

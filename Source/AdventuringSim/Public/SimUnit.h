@@ -88,6 +88,18 @@ struct ADVENTURINGSIM_API FSimUnit
 
 	TArray<FSimStatusInstance> Statuses;
 
+	/** Built-in reactions (class basics and path features). Opportunity attacks are implied by a melee weapon. */
+	TArray<ESimReaction> Reactions;
+
+	ESimPath Path = ESimPath::None;
+	/** Turns started this fight (Stunned turns included). 0 = hasn't acted yet, which gives an opening. */
+	int32 TurnsTaken = 0;
+	/** Cards drawn since this unit's last turn ended (Reckless Impulse plays these as bonus actions). */
+	TArray<FName> FreshDraws;
+	/** Resource gained on landing melee damage / on taking damage (Fury). */
+	int32 ResourceOnMeleeHit = 0;
+	int32 ResourceOnDamaged = 0;
+
 	bool IsAlive() const { return HP > 0; }
 	bool IsBloodied() const { return HP * 2 <= Stats.MaxHP; }
 
@@ -96,6 +108,9 @@ struct ADVENTURINGSIM_API FSimUnit
 		return Statuses.FindByPredicate([Status](const FSimStatusInstance& Instance) { return Instance.Status == Status; });
 	}
 	bool HasStatus(ESimStatus Status) const { return FindStatus(Status) != nullptr; }
+	bool HasReaction(ESimReaction Reaction) const { return Reactions.Contains(Reaction); }
+	/** Free to react right now: alive, not Stunned, reaction unused this round. */
+	bool CanReact() const { return IsAlive() && !Budget.bReactionUsed && !HasStatus(ESimStatus::Stunned); }
 };
 
 /** Builds runtime units from templates, applying race, class, gear and the formulas in SimFormulas. */

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SimCombatTypes.h"
 #include "SimGrid.h"
 #include "SimRng.h"
 #include "SimUnit.h"
@@ -55,6 +56,18 @@ struct ADVENTURINGSIM_API FSimState
 	int32 MaxHandSize = 7;
 
 	TArray<FSimTerrainChange> TerrainChanges;
+
+	/** This round's committed enemy intents, one per enemy (owned by SimIntents). */
+	TArray<FSimIntent> Intents;
+
+	FSimIntent* FindIntent(int32 UnitId);
+	const FSimIntent* FindIntent(int32 UnitId) const;
+
+	// ---- Decision stack (transient, only meaningful inside SimCombat::ApplyCommandEx) ----
+	TArray<int32> ReactionAnswers;
+	int32 ReactionCursor = 0;
+	bool bAwaitingDecision = false;
+	FSimDecision OpenDecision;
 
 	/**
 	 * Places a unit on the grid and assigns its id.

@@ -20,6 +20,16 @@ public:
 
 	/** Called repeatedly during a unit's turn until it returns EndTurn. */
 	virtual FSimCommand ChooseCommand(const FSimState& State, const FSimContent& Content, int32 UnitId) = 0;
+
+	/**
+	 * A reaction window opened for one of this controller's units (Decision.ReactorId).
+	 * State is the fight at that moment. Return an index into Decision.Options, or INDEX_NONE to pass.
+	 * Default: take the first option.
+	 */
+	virtual int32 ChooseReaction(const FSimState& State, const FSimContent& Content, const FSimDecision& Decision)
+	{
+		return Decision.Options.Num() > 0 ? 0 : INDEX_NONE;
+	}
 };
 
 /**
@@ -35,5 +45,18 @@ public:
 class ADVENTURINGSIM_API FSimBasicAI : public ISimController
 {
 public:
+	/**
+	 * Step 0, before the list above: a unit with a pending committed intent (enemies, see SimIntents)
+	 * plays it, walking into range first if needed, or retargets the same card; only then falls back.
+	 * Off: intents are still committed and scored, but ignored (for A/B runs in the harness).
+	 */
+	bool bFollowIntents = true;
+
 	virtual FSimCommand ChooseCommand(const FSimState& State, const FSimContent& Content, int32 UnitId) override;
+
+	/**
+	 * Reacts whenever it can, preferring Protective Instinct, then Intercept (only for an ally who
+	 * is bloodied or less armored), then Parry, Dodge, Overwatch and opportunity attacks.
+	 */
+	virtual int32 ChooseReaction(const FSimState& State, const FSimContent& Content, const FSimDecision& Decision) override;
 };

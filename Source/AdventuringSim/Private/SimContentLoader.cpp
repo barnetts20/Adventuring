@@ -199,6 +199,24 @@ namespace
 		}
 	};
 
+	void ReadReactionList(FSimJsonReader& R, const FJsonObject& Obj, TArray<ESimReaction>& Out)
+	{
+		TArray<FString> Names;
+		R.StringArray(Obj, TEXT("reactions"), Names);
+		for (const FString& Name : Names)
+		{
+			ESimReaction Reaction = ESimReaction::None;
+			if (SimEnums::Parse(Name, Reaction) && Reaction != ESimReaction::None)
+			{
+				Out.AddUnique(Reaction);
+			}
+			else
+			{
+				R.Error(FString::Printf(TEXT("unknown reaction '%s'"), *Name));
+			}
+		}
+	}
+
 	/** Calls Fn(Reader, EntryObject) for every object in Root[Section]. */
 	template <typename FnType>
 	void ForEachEntry(FSimJsonReader& Reader, const FJsonObject& Root, const TCHAR* Section, FnType&& Fn)
@@ -334,6 +352,9 @@ namespace
 			R.Bool(Obj, TEXT("resourceMaxAddsModifier"), Def.bResourceMaxAddsModifier);
 			R.Int(Obj, TEXT("resourceStart"), Def.ResourceStart, false);
 			R.Int(Obj, TEXT("resourcePerTurn"), Def.ResourcePerTurn, false);
+			R.Int(Obj, TEXT("resourceOnMeleeHit"), Def.ResourceOnMeleeHit, false);
+			R.Int(Obj, TEXT("resourceOnDamaged"), Def.ResourceOnDamaged, false);
+			ReadReactionList(R, Obj, Def.Reactions);
 			if (R.Errors.Num() == Before)
 			{
 				AddDef(R, Content.Classes, MoveTemp(Def));
@@ -444,6 +465,10 @@ namespace
 			R.Int(Obj, TEXT("resourceMax"), Def.ResourceMax, false);
 			R.Int(Obj, TEXT("resourceStart"), Def.ResourceStart, false);
 			R.Int(Obj, TEXT("resourcePerTurn"), Def.ResourcePerTurn, false);
+			R.Int(Obj, TEXT("resourceOnMeleeHit"), Def.ResourceOnMeleeHit, false);
+			R.Int(Obj, TEXT("resourceOnDamaged"), Def.ResourceOnDamaged, false);
+			ReadReactionList(R, Obj, Def.Reactions);
+			R.Enum(Obj, TEXT("path"), Def.Path, false);
 
 			if (R.Errors.Num() == Before)
 			{
@@ -461,6 +486,7 @@ namespace
 			R.Name(Obj, TEXT("id"), Def.Id, true);
 			R.String(Obj, TEXT("name"), Def.Name, false);
 			R.Int(Obj, TEXT("drawInterval"), Def.DrawInterval, false);
+			R.Enum(Obj, TEXT("encounter"), Def.Encounter, false);
 			if (Def.DrawInterval < 1)
 			{
 				R.Error(TEXT("drawInterval must be at least 1"));
@@ -556,6 +582,7 @@ namespace
 			R.Name(Obj, TEXT("resource"), Def.Resource, false);
 			R.Int(Obj, TEXT("cost"), Def.Cost, false);
 			R.Enum(Obj, TEXT("target"), Def.Target, true);
+			R.Enum(Obj, TEXT("reaction"), Def.Reaction, false);
 
 			// "range": "weapon" | "melee" | a number of tiles.
 			if (Obj.HasField(TEXT("range")))
@@ -599,7 +626,8 @@ namespace
 			}
 
 			const FSimJsonArray* Effects = nullptr;
-			if (Obj.TryGetArrayField(TEXT("effects"), Effects) && Effects && Effects->Num() > 0)
+			const bool bHasEffects = Obj.TryGetArrayField(TEXT("effects"), Effects) && Effects && Effects->Num() > 0;
+			if (bHasEffects)
 			{
 				for (const TSharedPtr<FJsonValue>& Value : *Effects)
 				{
@@ -616,9 +644,14 @@ namespace
 					}
 				}
 			}
-			else
+			else if (Def.Reaction == ESimReaction::None)
 			{
 				R.Error(TEXT("missing 'effects' (a non-empty array)"));
+			}
+
+			if (Def.Slot == ESimCardSlot::Reaction && Def.Reaction == ESimReaction::None)
+			{
+				R.Error(TEXT("Reaction cards need a 'reaction' (Intercept, Overwatch ...)"));
 			}
 
 			if (R.Errors.Num() == Before)

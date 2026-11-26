@@ -319,7 +319,7 @@ bool FSimCombatTurnFlowTest::RunTest(const FString& Parameters)
 	}
 
 	TArray<FSimEvent> Events;
-	SimCombat::StartCombat(State, Events);
+	SimCombat::StartCombat(State, Content, Events);
 	TestEqual(TEXT("Round 1"), State.Round, 1);
 	TestEqual(TEXT("Both rolled initiative"), CombatTestCountEvents(Events, ESimEventType::InitiativeRolled), 2);
 
@@ -416,6 +416,8 @@ bool FSimCombatAmbushBatchTest::RunTest(const FString& Parameters)
 	int32 TotalRounds = 0;
 	int32 PartyCards = 0;
 	int32 EnemyCards = 0;
+	int32 Reactions = 0;
+	int32 PartyPrompts = 0;
 	constexpr int32 Fights = 50;
 	for (int32 Seed = 1; Seed <= Fights; ++Seed)
 	{
@@ -443,12 +445,17 @@ bool FSimCombatAmbushBatchTest::RunTest(const FString& Parameters)
 		TotalRounds += Result.Rounds;
 		PartyCards += Result.PartyCardsPlayed;
 		EnemyCards += Result.EnemyCardsPlayed;
+		Reactions += Result.ReactionsUsed;
+		PartyPrompts += Result.PartyReactionPrompts;
 	}
 
 	TestTrue(TEXT("The party AI plays cards"), PartyCards > 0);
 	TestTrue(TEXT("The enemy AI plays cards"), EnemyCards > 0);
+	TestTrue(TEXT("Reactions get used"), Reactions > 0);
 	AddInfo(FString::Printf(TEXT("Ambush: party won %d of %d, average %.1f rounds, %.1f party and %.1f enemy cards a fight"),
 		PartyWins, Fights, static_cast<double>(TotalRounds) / Fights, static_cast<double>(PartyCards) / Fights, static_cast<double>(EnemyCards) / Fights));
+	AddInfo(FString::Printf(TEXT("Ambush: %.1f reactions a fight, %.2f party reaction prompts a round"),
+		static_cast<double>(Reactions) / Fights, TotalRounds > 0 ? static_cast<double>(PartyPrompts) / TotalRounds : 0.0));
 	return true;
 }
 

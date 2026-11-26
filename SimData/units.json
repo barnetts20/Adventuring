@@ -6,7 +6,8 @@
 			"attributes": { "might": 15, "agility": 14, "wits": 10, "spirit": 13, "presence": 11, "luck": 9 },
 			"mainHand": "longsword", "offHand": "shield", "armor": "chain_mail",
 			"tags": ["Archetype.Guardian", "Path.ProtectiveInstinct"],
-			"deck": ["shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "second_wind", "execute", "leap"]
+			"path": "ProtectiveInstinct",
+			"deck": ["shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "second_wind", "execute", "leap", "intercept"]
 		},
 		{
 			"id": "berserker_warrior", "name": "Berserker (Warrior)",
@@ -14,6 +15,7 @@
 			"attributes": { "might": 15, "agility": 14, "wits": 8, "spirit": 12, "presence": 11, "luck": 12 },
 			"mainHand": "greataxe", "armor": "chain_shirt",
 			"tags": ["Archetype.Berserker", "Path.RecklessImpulse"],
+			"path": "RecklessImpulse",
 			"deck": ["reckless_swing", "cleave", "execute", "whirlwind", "sunder", "second_wind", "provoke", "leap"]
 		},
 		{
@@ -22,6 +24,7 @@
 			"attributes": { "might": 12, "agility": 15, "wits": 13, "spirit": 10, "presence": 10, "luck": 13 },
 			"mainHand": "shortsword", "offHand": "dagger", "armor": "leather",
 			"tags": ["Archetype.Assassin", "Path.ExploitOpening"],
+			"path": "ExploitOpening",
 			"deck": ["backstab", "shadowstep", "tumble", "poisoned_blade", "garrote", "hamstring", "vanish"]
 		},
 		{
@@ -30,7 +33,8 @@
 			"attributes": { "might": 12, "agility": 15, "wits": 12, "spirit": 13, "presence": 9, "luck": 12 },
 			"mainHand": "longbow", "armor": "leather",
 			"tags": ["Archetype.Marksman", "Path.SteadyAim"],
-			"deck": ["aimed_shot", "pinning_shot", "volley", "rapid_shot", "hamstring", "vanish", "tumble"]
+			"path": "SteadyAim",
+			"deck": ["aimed_shot", "pinning_shot", "volley", "rapid_shot", "hamstring", "vanish", "tumble", "overwatch"]
 		},
 
 		{
@@ -39,7 +43,8 @@
 			"attributes": { "might": 8, "agility": 14, "wits": 10, "spirit": 8, "presence": 8, "luck": 10 },
 			"mainHand": "shortsword", "armor": "leather",
 			"tags": ["Creature.Goblinoid", "Role.Skirmisher"],
-			"deck": ["dirty_trick"]
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["dirty_trick", "rusty_blade", "pack_tactics", "skitter", "hamstring", "tumble", "backstab", "vanish"]
 		},
 		{
 			"id": "bandit_cutthroat", "name": "Bandit Cutthroat",
@@ -47,7 +52,8 @@
 			"attributes": { "might": 10, "agility": 15, "wits": 10, "spirit": 10, "presence": 10, "luck": 10 },
 			"mainHand": "shortsword", "offHand": "dagger", "armor": "leather",
 			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Flanker"],
-			"deck": ["dirty_trick", "brutal_swing"]
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["dirty_trick", "cheap_shot", "backstab", "poisoned_blade", "garrote", "hamstring", "shadowstep", "tumble", "vanish"]
 		},
 		{
 			"id": "bandit_archer", "name": "Bandit Archer",
@@ -55,7 +61,8 @@
 			"attributes": { "might": 10, "agility": 14, "wits": 10, "spirit": 10, "presence": 10, "luck": 10 },
 			"mainHand": "shortbow", "armor": "leather",
 			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Ranged"],
-			"deck": ["crippling_shot"]
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["crippling_shot", "aimed_shot", "pinning_shot", "rapid_shot", "volley", "overwatch", "tumble", "vanish"]
 		},
 		{
 			"id": "orc_brute", "name": "Orc Brute",
@@ -63,7 +70,8 @@
 			"attributes": { "might": 16, "agility": 10, "wits": 8, "spirit": 10, "presence": 10, "luck": 10 },
 			"mainHand": "greataxe", "armor": "chain_shirt",
 			"tags": ["Creature.Orc", "Role.Bruiser"],
-			"deck": ["brutal_swing"]
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "reckless_swing", "cleave", "sunder", "execute", "second_wind", "leap", "headbutt"]
 		},
 		{
 			"id": "ogre", "name": "Ogre",
@@ -71,7 +79,8 @@
 			"attributes": { "might": 19, "agility": 8, "wits": 6, "spirit": 8, "presence": 8, "luck": 10 },
 			"mainHand": "greatclub", "armor": "unarmored", "armorValue": 2,
 			"tags": ["Creature.Giant", "Role.Bruiser"],
-			"deck": ["brutal_swing"]
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "smash", "ground_slam", "boulder_toss", "cleave", "sunder", "execute", "whirlwind", "second_wind"]
 		},
 		{
 			"id": "bandit_captain", "name": "Bandit Captain",
@@ -79,7 +88,9 @@
 			"attributes": { "might": 16, "agility": 12, "wits": 12, "spirit": 12, "presence": 14, "luck": 12 },
 			"mainHand": "longsword", "offHand": "shield", "armor": "chain_mail",
 			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Leader"],
-			"deck": ["rally", "brutal_swing", "dirty_trick"]
+			"reactions": ["Parry"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["rally", "brutal_swing", "dirty_trick", "shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "commanding_strike", "rallying_cry"]
 		}
 	]
 }

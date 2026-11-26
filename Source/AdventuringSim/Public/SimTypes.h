@@ -83,7 +83,7 @@ enum class ESimCardSlot : uint8
 	Quick,
 	Primary,
 	Bonus,
-	/** Played on other units' turns. Reaction cards resolve once the decision stack lands (step 5). */
+	/** Played on other units' turns, from a reaction window (see ESimReactionWindow). */
 	Reaction,
 };
 
@@ -188,6 +188,51 @@ enum class ESimConditionType : uint8
 	TargetBloodied,
 };
 
+/** Reactions (design doc, Turn structure): one per round, used on other units' turns. */
+enum class ESimReaction : uint8
+{
+	None,
+	/** Everyone with a melee weapon: attack an enemy leaving your reach. */
+	OpportunityAttack,
+	/** Warrior basic reaction: reduce one incoming melee hit by proficiency + Might. */
+	Parry,
+	/** Rogue basic reaction: +2 Evasion against one attack, chosen before the roll. */
+	Dodge,
+	/** Guardian path: roll against an attack on you or an adjacent ally; on a win take it at half damage and counter. */
+	ProtectiveInstinct,
+	/** Card: take a hit meant for an adjacent ally; the attacker is Taunted for 2 turns. */
+	Intercept,
+	/** Card: shoot an enemy that moves into your range and sight, mid-move. */
+	Overwatch,
+};
+
+/** Class paths (design doc, Paths): chosen at creation, each bends one core rule. */
+enum class ESimPath : uint8
+{
+	None,
+	/** Berserker: on the first turn, and with freshly drawn cards, a primary card can be played as a bonus action. */
+	RecklessImpulse,
+	/** Guardian: the Protective Instinct reaction. */
+	ProtectiveInstinct,
+	/** Assassin: once per turn, a melee hit on an enemy with an opening deals +1[W]. */
+	ExploitOpening,
+	/** Marksman: once per turn, a ranged hit deals +1[W] if you haven't moved this turn or stand higher than the target. */
+	SteadyAim,
+};
+
+/** Where in the rules a reaction can be offered. */
+enum class ESimReactionWindow : uint8
+{
+	/** An attack is about to be rolled against the target (Dodge). */
+	AttackDeclared,
+	/** An attack hit and damage is about to be rolled (Parry, Protective Instinct, Intercept). */
+	AttackHit,
+	/** A moving unit is about to leave the reactor's melee reach (opportunity attack). */
+	LeavingReach,
+	/** A moving unit just entered the reactor's range and sight (Overwatch). */
+	EnteredRange,
+};
+
 /** String conversion for enums, used by the JSON loader and debug output. Parsing is case-insensitive. */
 namespace SimEnums
 {
@@ -205,6 +250,9 @@ namespace SimEnums
 	ADVENTURINGSIM_API const TCHAR* ToString(ESimEffectType Value);
 	ADVENTURINGSIM_API const TCHAR* ToString(ESimEffectWho Value);
 	ADVENTURINGSIM_API const TCHAR* ToString(ESimConditionType Value);
+	ADVENTURINGSIM_API const TCHAR* ToString(ESimReaction Value);
+	ADVENTURINGSIM_API const TCHAR* ToString(ESimReactionWindow Value);
+	ADVENTURINGSIM_API const TCHAR* ToString(ESimPath Value);
 
 	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimAttribute& OutValue);
 	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimTeam& OutValue);
@@ -219,6 +267,8 @@ namespace SimEnums
 	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimEffectType& OutValue);
 	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimEffectWho& OutValue);
 	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimConditionType& OutValue);
+	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimReaction& OutValue);
+	ADVENTURINGSIM_API bool Parse(const FString& Text, ESimPath& OutValue);
 	/** Parses a single weapon tag name such as "Finesse" or "TwoHanded". */
 	ADVENTURINGSIM_API bool ParseWeaponTag(const FString& Text, ESimWeaponTags& OutValue);
 }

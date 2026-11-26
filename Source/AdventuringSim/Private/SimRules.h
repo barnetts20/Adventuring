@@ -37,18 +37,33 @@ namespace SimRules
 {
 	FSimEvent MakeEvent(const FSimState& State, ESimEventType Type, int32 SourceId = INDEX_NONE, int32 TargetId = INDEX_NONE);
 
+	/**
+	 * Opens a reaction window. Returns the chosen option index, or INDEX_NONE for "pass".
+	 * If the command carries no answer for this window yet, sets State.bAwaitingDecision
+	 * and State.OpenDecision and returns INDEX_NONE: every caller must then stop and
+	 * return straight away (SimCombat::ApplyCommandEx rolls the command back).
+	 */
+	int32 AskReaction(FSimState& State, const FSimDecision& Decision);
+
 	/** Ends the fight when a side has no one standing. Returns true if it is over. */
 	bool CheckCombatOver(FSimState& State, TArray<FSimEvent>& OutEvents);
 
 	/** Attack total bonus against Target, with engagement, Marked and Hidden applied. */
 	int32 AttackAccuracy(const FSimState& State, const FSimContent& Content, const FSimUnit& Attacker, const FSimUnit& Target, const FSimAttackMods& Mods);
 
-	/** Rolls one weapon attack and applies its damage. Breaks the attacker's Hidden. */
+	/**
+	 * Rolls one weapon attack and applies its damage. Breaks the attacker's Hidden.
+	 * Reaction windows: Dodge before the roll; Parry, Protective Instinct and Intercept after a hit.
+	 * Check State.bAwaitingDecision after calling.
+	 */
 	FSimAttackOutcome ResolveAttack(FSimState& State, const FSimContent& Content, int32 AttackerId, int32 TargetId,
 		const FSimAttackMods& Mods, TArray<FSimEvent>& OutEvents);
 
-	/** Applies damage that has already been rolled. Armor (less Piercing) applies unless bDirect, which also skips Guard. */
-	void DealDamage(FSimState& State, int32 SourceId, int32 TargetId, int32 Raw, int32 Piercing, bool bDirect, bool bCrit, TArray<FSimEvent>& OutEvents);
+	/**
+	 * Applies damage that has already been rolled. Armor (less Piercing) applies unless bDirect, which also skips Guard.
+	 * Returns the damage that landed (HP lost plus Guard absorbed). Grants the target's on-damaged resource (Fury).
+	 */
+	int32 DealDamage(FSimState& State, int32 SourceId, int32 TargetId, int32 Raw, int32 Piercing, bool bDirect, bool bCrit, TArray<FSimEvent>& OutEvents);
 
 	void Heal(FSimState& State, int32 SourceId, int32 TargetId, int32 Amount, TArray<FSimEvent>& OutEvents);
 	void GainGuard(FSimState& State, int32 UnitId, int32 Amount, TArray<FSimEvent>& OutEvents);
@@ -68,9 +83,10 @@ namespace SimRules
 	void ChangeResource(FSimState& State, int32 UnitId, int32 Delta, TArray<FSimEvent>& OutEvents);
 
 	/**
-	 * Walks the unit along Path one step at a time. Leaving a melee enemy's reach provokes
-	 * opportunity attacks when bProvoke. bSpendMovement takes the cost from the turn's movement.
-	 * The path must already be validated. Stops early if the unit goes down.
+	 * Walks the unit along Path one step at a time. Leaving a melee enemy's reach offers it an
+	 * opportunity attack when bProvoke; entering an enemy's range offers Overwatch.
+	 * bSpendMovement takes the cost from the turn's movement. The path must already be
+	 * validated. Stops early if the unit goes down. Check State.bAwaitingDecision after calling.
 	 */
 	void MoveAlongPath(FSimState& State, const FSimContent& Content, int32 MoverId, const TArray<FIntPoint>& Path,
 		bool bSpendMovement, bool bProvoke, TArray<FSimEvent>& OutEvents);

@@ -34,6 +34,10 @@ namespace
 	const TCHAR* const EffectWhoNames[] = { TEXT("Target"), TEXT("Self"), TEXT("EnemiesNearTarget"), TEXT("EnemiesNearSelf"), TEXT("AlliesNearSelf"), TEXT("Arc") };
 	const TCHAR* const ConditionTypeNames[] = { TEXT("Always"), TEXT("OnHit"), TEXT("OnMiss"), TEXT("OnCrit"), TEXT("NaturalAtLeast"),
 		TEXT("TargetHasStatus"), TEXT("TargetLacksStatus"), TEXT("TargetBloodied") };
+	const TCHAR* const ReactionNames[] = { TEXT("None"), TEXT("OpportunityAttack"), TEXT("Parry"), TEXT("Dodge"), TEXT("ProtectiveInstinct"),
+		TEXT("Intercept"), TEXT("Overwatch") };
+	const TCHAR* const PathNames[] = { TEXT("None"), TEXT("RecklessImpulse"), TEXT("ProtectiveInstinct"), TEXT("ExploitOpening"), TEXT("SteadyAim") };
+	const TCHAR* const ReactionWindowNames[] = { TEXT("AttackDeclared"), TEXT("AttackHit"), TEXT("LeavingReach"), TEXT("EnteredRange") };
 
 	struct FWeaponTagName
 	{
@@ -77,6 +81,9 @@ namespace SimEnums
 	const TCHAR* ToString(ESimEffectType Value) { return NameAt(EffectTypeNames, static_cast<int32>(Value)); }
 	const TCHAR* ToString(ESimEffectWho Value) { return NameAt(EffectWhoNames, static_cast<int32>(Value)); }
 	const TCHAR* ToString(ESimConditionType Value) { return NameAt(ConditionTypeNames, static_cast<int32>(Value)); }
+	const TCHAR* ToString(ESimReaction Value) { return NameAt(ReactionNames, static_cast<int32>(Value)); }
+	const TCHAR* ToString(ESimReactionWindow Value) { return NameAt(ReactionWindowNames, static_cast<int32>(Value)); }
+	const TCHAR* ToString(ESimPath Value) { return NameAt(PathNames, static_cast<int32>(Value)); }
 
 	FString ToString(ESimWeaponTags Value)
 	{
@@ -108,6 +115,8 @@ namespace SimEnums
 	bool Parse(const FString& Text, ESimEffectType& OutValue) { return ParseFromTable(Text, EffectTypeNames, OutValue); }
 	bool Parse(const FString& Text, ESimEffectWho& OutValue) { return ParseFromTable(Text, EffectWhoNames, OutValue); }
 	bool Parse(const FString& Text, ESimConditionType& OutValue) { return ParseFromTable(Text, ConditionTypeNames, OutValue); }
+	bool Parse(const FString& Text, ESimReaction& OutValue) { return ParseFromTable(Text, ReactionNames, OutValue); }
+	bool Parse(const FString& Text, ESimPath& OutValue) { return ParseFromTable(Text, PathNames, OutValue); }
 
 	bool ParseWeaponTag(const FString& Text, ESimWeaponTags& OutValue)
 	{

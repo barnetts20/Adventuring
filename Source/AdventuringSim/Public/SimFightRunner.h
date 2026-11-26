@@ -9,6 +9,34 @@ struct FSimContent;
 struct FSimState;
 class ISimController;
 
+/** One unit's numbers for one fight. */
+struct ADVENTURINGSIM_API FSimUnitFightStats
+{
+	int32 UnitId = INDEX_NONE;
+	FString Name;
+	ESimTeam Team = ESimTeam::Neutral;
+	ESimPath Path = ESimPath::None;
+	/** HP lost plus Guard absorbed, dealt to the other side (poison counts for whoever applied it). */
+	int32 DamageDealt = 0;
+	int32 DamageTaken = 0;
+	/** Enemies this unit dropped. */
+	int32 Downs = 0;
+	int32 Turns = 0;
+	int32 CardsPlayed = 0;
+	/** Basic weapon attacks (Strike / Stab), for hand pressure: cards against basic actions. */
+	int32 BasicAttacks = 0;
+	int32 ReactionsUsed = 0;
+	/** Damage this unit's reactions stopped (Parry, Protective Instinct), before Armor. */
+	int32 DamagePrevented = 0;
+	/** Hits this unit took in an ally's place (Intercept, Protective Instinct). */
+	int32 BlowsTakenForAllies = 0;
+	bool bAlive = false;
+
+	/** Snapshots taken as each round begins (index 0 = round 1): resource and hand size. Down units stop recording. */
+	TArray<int32> ResourceByRound;
+	TArray<int32> HandByRound;
+};
+
 struct ADVENTURINGSIM_API FSimFightResult
 {
 	ESimTeam Winner = ESimTeam::Neutral;
@@ -33,9 +61,25 @@ struct ADVENTURINGSIM_API FSimFightResult
 	/** Cards played by each side. */
 	int32 PartyCardsPlayed = 0;
 	int32 EnemyCardsPlayed = 0;
+	/** Reaction decisions offered to each side (doc target: 2 or fewer prompts a round for the party). */
+	int32 PartyReactionPrompts = 0;
+	int32 EnemyReactionPrompts = 0;
+	/** Reactions actually used, opportunity attacks included. */
+	int32 ReactionsUsed = 0;
+
+	/** Enemy intents committed, and how each played out (see SimIntents). Pending ones at the end aren't counted. */
+	int32 IntentsCommitted = 0;
+	int32 IntentsKept = 0;
+	int32 IntentsRetargeted = 0;
+	int32 IntentsFallback = 0;
+	int32 IntentsAbandoned = 0;
+
 	/** Party turns taken, and how many of them played at least one card (doc target: 50 to 70%). */
 	int32 PartyTurns = 0;
 	int32 PartyTurnsWithCard = 0;
+
+	/** Per unit, in unit order. */
+	TArray<FSimUnitFightStats> UnitStats;
 
 	/** Filled only when the runner is asked to keep them. */
 	TArray<FSimEvent> Events;
@@ -49,6 +93,8 @@ struct ADVENTURINGSIM_API FSimFightRunner
 		int32 MaxRounds = 30;
 		/** Safety valve against a controller that never ends its turn. */
 		int32 MaxCommandsPerTurn = 24;
+		/** Safety valve for reaction chains inside one command. */
+		int32 MaxDecisionsPerCommand = 32;
 		bool bKeepEvents = false;
 	};
 

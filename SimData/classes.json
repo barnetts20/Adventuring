@@ -1,11 +1,14 @@
 {
 	"classes": [
 		{ "id": "warrior", "name": "Warrior", "governingAttribute": "Might",   "baseHP": 21, "hpGrowth": 6,
-		  "resource": "Fury",   "resourceMax": 10, "resourceStart": 0, "resourcePerTurn": 0 },
+		  "resource": "Fury",   "resourceMax": 8, "resourceMaxAddsModifier": true, "resourceStart": 0, "resourcePerTurn": 0,
+		  "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+		  "reactions": ["Parry"] },
 		{ "id": "cleric",  "name": "Cleric",  "governingAttribute": "Spirit",  "baseHP": 18, "hpGrowth": 5,
 		  "resource": "Faith",  "resourceMax": 10, "resourceStart": 0, "resourcePerTurn": 0 },
 		{ "id": "rogue",   "name": "Rogue",   "governingAttribute": "Agility", "baseHP": 15, "hpGrowth": 4,
-		  "resource": "Energy", "resourceMax": 3, "resourceMaxAddsModifier": true, "resourceStart": -1, "resourcePerTurn": 2 },
+		  "resource": "Energy", "resourceMax": 3, "resourceMaxAddsModifier": true, "resourceStart": -1, "resourcePerTurn": 2,
+		  "reactions": ["Dodge"] },
 		{ "id": "magus",   "name": "Magus",   "governingAttribute": "Wits",    "baseHP": 13, "hpGrowth": 3,
 		  "resource": "Mana",   "resourceMax": 10, "resourceStart": -1, "resourcePerTurn": 1 }
 	]

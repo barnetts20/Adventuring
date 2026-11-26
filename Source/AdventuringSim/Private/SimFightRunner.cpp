@@ -22,6 +22,84 @@ namespace
 		return Total;
 	}
 
+	void TallyUnits(FSimFightResult& Result, const FSimState& State, const TArray<FSimEvent>& Events)
+	{
+		Result.UnitStats.Reset();
+		TMap<int32, int32> IndexById;
+		for (const FSimUnit& Unit : State.Units)
+		{
+			FSimUnitFightStats Stats;
+			Stats.UnitId = Unit.Id;
+			Stats.Name = Unit.Name;
+			Stats.Team = Unit.Team;
+			Stats.Path = Unit.Path;
+			Stats.bAlive = Unit.IsAlive();
+			IndexById.Add(Unit.Id, Result.UnitStats.Add(Stats));
+		}
+		auto Find = [&Result, &IndexById](int32 UnitId) -> FSimUnitFightStats*
+		{
+			const int32* Index = IndexById.Find(UnitId);
+			return Index ? &Result.UnitStats[*Index] : nullptr;
+		};
+
+		for (const FSimEvent& Event : Events)
+		{
+			FSimUnitFightStats* Source = Find(Event.SourceId);
+			FSimUnitFightStats* Target = Find(Event.TargetId);
+			const bool bOpposed = Source && Target && Source->Team != Target->Team;
+			switch (Event.Type)
+			{
+			case ESimEventType::Damaged:
+			{
+				const int32 Landed = Event.Value + Event.Absorbed;
+				if (bOpposed)
+				{
+					Source->DamageDealt += Landed;
+				}
+				if (Target)
+				{
+					Target->DamageTaken += Landed;
+				}
+				break;
+			}
+			case ESimEventType::UnitDowned:
+				if (bOpposed)
+				{
+					++Source->Downs;
+				}
+				break;
+			case ESimEventType::TurnStarted:
+				if (Source)
+				{
+					++Source->Turns;
+				}
+				break;
+			case ESimEventType::CardPlayed:
+				if (Source)
+				{
+					++Source->CardsPlayed;
+				}
+				break;
+			case ESimEventType::ReactionUsed:
+			case ESimEventType::OpportunityAttack:
+				if (Source)
+				{
+					++Source->ReactionsUsed;
+				}
+				break;
+			case ESimEventType::DamagePrevented:
+				if (Source)
+				{
+					Source->DamagePrevented += Event.Value;
+					Source->BlowsTakenForAllies += Event.bHit ? 1 : 0;
+				}
+				break;
+			default:
+				break;
+			}
+		}
+	}
+
 	void Tally(FSimFightResult& Result, const FSimState& State, const TArray<FSimEvent>& Events)
 	{
 		TSet<int32> PartyTurnsWithCard; // key: round * 1000 + unit id
@@ -38,6 +116,23 @@ namespace
 				break;
 			case ESimEventType::OpportunityAttack:
 				++Result.OpportunityAttacks;
+				++Result.ReactionsUsed;
+				break;
+			case ESimEventType::ReactionUsed:
+				++Result.ReactionsUsed;
+				break;
+			case ESimEventType::IntentCommitted:
+				++Result.IntentsCommitted;
+				break;
+			case ESimEventType::IntentResolved:
+				switch (static_cast<ESimIntentOutcome>(Event.Value))
+				{
+				case ESimIntentOutcome::Kept:       ++Result.IntentsKept; break;
+				case ESimIntentOutcome::Retargeted: ++Result.IntentsRetargeted; break;
+				case ESimIntentOutcome::Fallback:   ++Result.IntentsFallback; break;
+				case ESimIntentOutcome::Abandoned:  ++Result.IntentsAbandoned; break;
+				default: break;
+				}
 				break;
 			case ESimEventType::TurnStarted:
 				Result.PartyTurns += bParty ? 1 : 0;
@@ -68,7 +163,24 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 	Result.PartyHPStart = SumPartyHP(State);
 
 	TArray<FSimEvent> Events;
-	SimCombat::StartCombat(State, Events);
+	SimCombat::StartCombat(State, Content, Events);
+
+	// Per-unit extras the events don't carry: basic attacks and round-by-round snapshots.
+	TMap<int32, int32> BasicAttacks;
+	TMap<int32, TArray<int32>> ResourceByRound;
+	TMap<int32, TArray<int32>> HandByRound;
+	auto Snapshot = [&State, &ResourceByRound, &HandByRound]()
+	{
+		for (const FSimUnit& Unit : State.Units)
+		{
+			if (Unit.IsAlive())
+			{
+				ResourceByRound.FindOrAdd(Unit.Id).Add(Unit.ResourceCurrent);
+				HandByRound.FindOrAdd(Unit.Id).Add(Unit.Hand.Num());
+			}
+		}
+	};
+	Snapshot();
 
 	TMap<int32, int32> CommandsThisTurn;
 	int32 LastRound = State.Round;
@@ -84,6 +196,7 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 		{
 			CommandsThisTurn.Reset();
 			LastRound = State.Round;
+			Snapshot();
 		}
 
 		TArray<int32> Active;
@@ -108,7 +221,34 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 
 		FString Error;
 		const int32 EventStart = Events.Num();
-		if (!SimCombat::ApplyCommand(State, Content, Command, Events, Error))
+
+		// Decision stack: ask the reacting unit's controller, resubmit with the answer, repeat.
+		ESimApplyResult Applied = ESimApplyResult::Rejected;
+		for (int32 Answers = 0; Answers <= Options.MaxDecisionsPerCommand; ++Answers)
+		{
+			FSimDecision Decision;
+			FSimState DecisionState;
+			Applied = SimCombat::ApplyCommandEx(State, Content, Command, Events, Error, Decision, &DecisionState);
+			if (Applied != ESimApplyResult::NeedsDecision)
+			{
+				break;
+			}
+			const FSimUnit* Reactor = DecisionState.FindUnit(Decision.ReactorId);
+			const bool bPartyReactor = Reactor && Reactor->Team == ESimTeam::Party;
+			(bPartyReactor ? Result.PartyReactionPrompts : Result.EnemyReactionPrompts) += 1;
+			ISimController& Reacting = bPartyReactor ? PartyController : EnemyController;
+			Command.ReactionAnswers.Add(Reacting.ChooseReaction(DecisionState, Content, Decision));
+		}
+		if (Applied == ESimApplyResult::NeedsDecision)
+		{
+			Error = TEXT("too many reaction decisions");
+		}
+
+		if (Applied == ESimApplyResult::Applied && Command.Type == ESimCommandType::Attack)
+		{
+			++BasicAttacks.FindOrAdd(UnitId);
+		}
+		if (Applied != ESimApplyResult::Applied)
 		{
 			++Result.RejectedCommands;
 			if (Result.FirstRejection.IsEmpty())
@@ -135,6 +275,19 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 	Result.PartyAlive = State.CountLiving(ESimTeam::Party);
 	Result.EnemyAlive = State.CountLiving(ESimTeam::Enemy);
 	Tally(Result, State, Events);
+	TallyUnits(Result, State, Events);
+	for (FSimUnitFightStats& Stats : Result.UnitStats)
+	{
+		Stats.BasicAttacks = BasicAttacks.FindRef(Stats.UnitId);
+		if (const TArray<int32>* Resource = ResourceByRound.Find(Stats.UnitId))
+		{
+			Stats.ResourceByRound = *Resource;
+		}
+		if (const TArray<int32>* Hand = HandByRound.Find(Stats.UnitId))
+		{
+			Stats.HandByRound = *Hand;
+		}
+	}
 
 	if (Options.bKeepEvents)
 	{

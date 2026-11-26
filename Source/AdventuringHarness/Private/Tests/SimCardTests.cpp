@@ -181,7 +181,7 @@ bool FSimCardContentTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Energy starts full"), Rogue.ResourceCurrent, Rogue.ResourceMax);
 	TestEqual(TEXT("Rogue deck"), Rogue.Deck.Num(), 7);
 	TestEqual(TEXT("Fury starts at 0"), State.FindUnit(Guardian)->ResourceCurrent, 0);
-	TestEqual(TEXT("Fury cap"), State.FindUnit(Guardian)->ResourceMax, 10);
+	TestEqual(TEXT("Fury cap"), State.FindUnit(Guardian)->ResourceMax, 8 + State.FindUnit(Guardian)->Attributes.Modifier(ESimAttribute::Might));
 	return true;
 }
 
@@ -238,10 +238,10 @@ bool FSimCardDrawRhythmTest::RunTest(const FString& Parameters)
 	}
 
 	TArray<FSimEvent> Events;
-	SimCombat::StartCombat(State, Events);
+	SimCombat::StartCombat(State, Content, Events);
 	TestEqual(TEXT("Opening hand of 3"), State.FindUnit(Guardian)->Hand.Num(), 3);
 	TestEqual(TEXT("Rest in the draw pile"), State.FindUnit(Guardian)->DrawPile.Num(), 5);
-	TestEqual(TEXT("A 1-card deck draws 1"), State.FindUnit(Brute)->Hand.Num(), 1);
+	TestEqual(TEXT("Monster deck opening hand of 3"), State.FindUnit(Brute)->Hand.Num(), 3);
 
 	// End turns until round 4 starts: that's the first rhythm draw (every 3 rounds).
 	FString Error;
@@ -257,7 +257,7 @@ bool FSimCardDrawRhythmTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Round 4"), State.Round, 4);
 	TestEqual(TEXT("Drew 1 at round 4"), State.FindUnit(Guardian)->Hand.Num(), 4);
-	TestEqual(TEXT("Empty deck draws nothing"), State.FindUnit(Brute)->Hand.Num(), 1);
+	TestEqual(TEXT("Monsters draw on the same rhythm"), State.FindUnit(Brute)->Hand.Num(), 4);
 
 	// Same seed, same opening hand.
 	FSimState Again;
@@ -265,13 +265,13 @@ bool FSimCardDrawRhythmTest::RunTest(const FString& Parameters)
 	CardTestPlace(*this, Content, Again, TEXT("guardian_warrior"), ESimTeam::Party, FIntPoint(0, 0));
 	CardTestPlace(*this, Content, Again, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(11, 0));
 	TArray<FSimEvent> AgainEvents;
-	SimCombat::StartCombat(Again, AgainEvents);
+	SimCombat::StartCombat(Again, Content, AgainEvents);
 	FSimState Fresh;
 	CardTestMakeState(*this, { TEXT("............") }, 5, Fresh);
 	CardTestPlace(*this, Content, Fresh, TEXT("guardian_warrior"), ESimTeam::Party, FIntPoint(0, 0));
 	CardTestPlace(*this, Content, Fresh, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(11, 0));
 	TArray<FSimEvent> FreshEvents;
-	SimCombat::StartCombat(Fresh, FreshEvents);
+	SimCombat::StartCombat(Fresh, Content, FreshEvents);
 	TestTrue(TEXT("Shuffles are seeded"), Again.FindUnit(Guardian)->Hand == Fresh.FindUnit(Guardian)->Hand);
 	return true;
 }
@@ -319,7 +319,10 @@ bool FSimCardPlayTest::RunTest(const FString& Parameters)
 	if (Attack && B.IsAlive())
 	{
 		TestTrue(TEXT("Pushed 1 on a hit, not on a miss"), B.Position == (Attack->bHit ? FIntPoint(4, 1) : FIntPoint(3, 1)));
-		TestEqual(TEXT("Fury on a hit"), G.ResourceCurrent, Attack->bHit ? 1 : 0);
+		// The card's own +1 on a hit, plus the Warrior's 2 for landing melee damage (step 6).
+		const FSimEvent* Damage = Events.FindByPredicate([](const FSimEvent& Event) { return Event.Type == ESimEventType::Damaged; });
+		const bool bLanded = Damage && (Damage->Value + Damage->Absorbed) > 0;
+		TestEqual(TEXT("Fury on a hit"), G.ResourceCurrent, Attack->bHit ? 1 + (bLanded ? 2 : 0) : 0);
 	}
 
 	TestFalse(TEXT("Can't play a card twice"), CardTestPlay(State, Content, Guardian, TEXT("shield_bash"), Brute, FIntPoint(-1, -1), Events, Error));
@@ -429,7 +432,7 @@ bool FSimCardStunPoisonTest::RunTest(const FString& Parameters)
 	}
 
 	TArray<FSimEvent> Events;
-	SimCombat::StartCombat(State, Events);
+	SimCombat::StartCombat(State, Content, Events);
 	TArray<int32> Active;
 	SimCombat::GetActiveUnits(State, Active);
 	if (!TestEqual(TEXT("One unit acts first"), Active.Num(), 1))

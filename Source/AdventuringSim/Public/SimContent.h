@@ -62,6 +62,12 @@ struct ADVENTURINGSIM_API FSimClassDef
 	int32 ResourceStart = 0;
 	/** Regained at the start of each of the unit's turns, up to the cap. */
 	int32 ResourcePerTurn = 0;
+	/** Gained when the unit lands melee damage (Fury). */
+	int32 ResourceOnMeleeHit = 0;
+	/** Gained when the unit takes damage, Guard included (Fury). */
+	int32 ResourceOnDamaged = 0;
+	/** Basic reactions every member of the class has (Warrior: Parry, Rogue: Dodge). */
+	TArray<ESimReaction> Reactions;
 };
 
 struct ADVENTURINGSIM_API FSimRaceDef
@@ -117,11 +123,20 @@ struct ADVENTURINGSIM_API FSimUnitTemplate
 	/** Combat deck: card ids, one copy each (singleton rule). */
 	TArray<FName> Deck;
 
+	/** Extra built-in reactions: monster tricks. Path reactions come from Path. */
+	TArray<ESimReaction> Reactions;
+
+	/** Heroes: the class path chosen at creation. */
+	ESimPath Path = ESimPath::None;
+
 	/** Monsters only: a resource pool for monster cards that cost something. Heroes use their class's. */
 	FName Resource;
 	int32 ResourceMax = 0;
 	int32 ResourceStart = 0;
 	int32 ResourcePerTurn = 0;
+	/** Monster Fury: gained on landing melee damage / on taking damage, like the warrior's. */
+	int32 ResourceOnMeleeHit = 0;
+	int32 ResourceOnDamaged = 0;
 
 	bool IsHero() const { return !Class.IsNone(); }
 };
@@ -144,6 +159,8 @@ struct ADVENTURINGSIM_API FSimScenarioDef
 	TArray<FSimPlacementDef> Placements;
 	/** Draw rhythm: everyone draws 1 combat card every this many rounds (Cold makes it 4). */
 	int32 DrawInterval = 3;
+	/** Encounter difficulty, for the harness's targets (design doc, Metrics): Standard, Elite or Boss. */
+	ESimTier Encounter = ESimTier::Standard;
 };
 
 /** Everything loaded from SimData. Lookups return nullptr when an id is unknown. */

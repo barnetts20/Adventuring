@@ -30,6 +30,15 @@ struct ADVENTURINGSIM_API FSimCardTargetOption
  */
 namespace SimCards
 {
+	/**
+	 * Reckless Impulse: a primary card the unit may play as a bonus action (on its first turn of the
+	 * fight, or a card drawn since its last turn). Doesn't check whether the bonus slot is free.
+	 */
+	ADVENTURINGSIM_API bool CanPlayAsBonus(const FSimUnit& Actor, const FSimCardDef& Card);
+
+	/** How far the card reaches for this unit, in tiles (weapon reach or range, melee reach, or the card's fixed range). */
+	ADVENTURINGSIM_API int32 GetReach(const FSimContent& Content, const FSimUnit& Actor, const FSimCardDef& Card);
+
 	/** Target-independent checks: in hand, not Silenced, slot free, cost affordable, gear requirement met. */
 	ADVENTURINGSIM_API bool CanPlayNow(const FSimState& State, const FSimContent& Content, const FSimUnit& Actor,
 		const FSimCardDef& Card, FString& OutError);

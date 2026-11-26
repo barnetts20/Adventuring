@@ -254,6 +254,12 @@ namespace
 
 namespace SimCards
 {
+	bool CanPlayAsBonus(const FSimUnit& Actor, const FSimCardDef& Card)
+	{
+		return Actor.Path == ESimPath::RecklessImpulse && Card.Slot == ESimCardSlot::Primary
+			&& (Actor.TurnsTaken <= 1 || Actor.FreshDraws.Contains(Card.Id));
+	}
+
 	bool CanPlayNow(const FSimState& State, const FSimContent& Content, const FSimUnit& Actor, const FSimCardDef& Card, FString& OutError)
 	{
 		if (!Actor.Hand.Contains(Card.Id))
@@ -273,14 +279,18 @@ namespace SimCards
 			if (Actor.Budget.bQuickUsed) { OutError = TEXT("quick action already used"); return false; }
 			break;
 		case ESimCardSlot::Primary:
-			if (Actor.Budget.bPrimaryUsed) { OutError = TEXT("primary action already used"); return false; }
+			if (Actor.Budget.bPrimaryUsed && !(SimCards::CanPlayAsBonus(Actor, Card) && !Actor.Budget.bBonusUsed))
+			{
+				OutError = TEXT("primary action already used");
+				return false;
+			}
 			break;
 		case ESimCardSlot::Bonus:
 			if (Actor.Budget.bBonusUsed) { OutError = TEXT("bonus action already used"); return false; }
 			break;
 		case ESimCardSlot::Reaction:
 		default:
-			OutError = TEXT("reaction cards are played from reaction windows, which arrive with the decision stack");
+			OutError = TEXT("reaction cards are played from reaction windows, not on your turn");
 			return false;
 		}
 
@@ -384,6 +394,11 @@ namespace SimCards
 			}
 		}
 		return true;
+	}
+
+	int32 GetReach(const FSimContent& Content, const FSimUnit& Actor, const FSimCardDef& Card)
+	{
+		return CardReach(Content, Actor, Card);
 	}
 
 	void ListTargets(const FSimState& State, const FSimContent& Content, const FSimUnit& Actor, const FSimCardDef& Card,
@@ -540,7 +555,17 @@ namespace SimCards
 		switch (Card.Slot)
 		{
 		case ESimCardSlot::Quick:   Actor->Budget.bQuickUsed = true; break;
-		case ESimCardSlot::Primary: Actor->Budget.bPrimaryUsed = true; break;
+		case ESimCardSlot::Primary:
+			// Reckless Impulse: with the primary slot gone, an eligible primary card takes the bonus slot.
+			if (Actor->Budget.bPrimaryUsed && CanPlayAsBonus(*Actor, Card))
+			{
+				Actor->Budget.bBonusUsed = true;
+			}
+			else
+			{
+				Actor->Budget.bPrimaryUsed = true;
+			}
+			break;
 		case ESimCardSlot::Bonus:   Actor->Budget.bBonusUsed = true; break;
 		default: break;
 		}
@@ -559,7 +584,7 @@ namespace SimCards
 		for (const FSimCardEffect& Effect : Card.Effects)
 		{
 			Actor = State.FindUnit(ActorId);
-			if (!Actor || !Actor->IsAlive() || State.bCombatOver)
+			if (!Actor || !Actor->IsAlive() || State.bCombatOver || State.bAwaitingDecision)
 			{
 				break;
 			}
@@ -582,6 +607,10 @@ namespace SimCards
 					if (Map.GetPath(Tile, Path))
 					{
 						SimRules::MoveAlongPath(State, Content, ActorId, Path, false, !Effect.bNoProvoke, OutEvents);
+						if (State.bAwaitingDecision)
+						{
+							return;
+						}
 					}
 				}
 				continue;
@@ -620,6 +649,10 @@ namespace SimCards
 				case ESimEffectType::Attack:
 				{
 					const FSimAttackOutcome Outcome = SimRules::ResolveAttack(State, Content, ActorId, UnitId, CardAttackMods(Effect), OutEvents);
+					if (State.bAwaitingDecision)
+					{
+						return;
+					}
 					FSimCardHitContext& Result = PerTarget.FindOrAdd(UnitId);
 					Result.bAttacked = true;
 					Result.bHit = Outcome.bHit;

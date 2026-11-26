@@ -198,6 +198,8 @@ bool FSimUnitFactory::Build(const FSimContent& Content, const FSimUnitTemplate& 
 		Unit.ResourceMax = FMath::Max(0, ClassDef->ResourceMax + (ClassDef->bResourceMaxAddsModifier ? GoverningMod : 0));
 		Unit.ResourceStart = ClassDef->ResourceStart;
 		Unit.ResourcePerTurn = ClassDef->ResourcePerTurn;
+		Unit.ResourceOnMeleeHit = ClassDef->ResourceOnMeleeHit;
+		Unit.ResourceOnDamaged = ClassDef->ResourceOnDamaged;
 	}
 	else
 	{
@@ -205,7 +207,27 @@ bool FSimUnitFactory::Build(const FSimContent& Content, const FSimUnitTemplate& 
 		Unit.ResourceMax = FMath::Max(0, Template.ResourceMax);
 		Unit.ResourceStart = Template.ResourceStart;
 		Unit.ResourcePerTurn = Template.ResourcePerTurn;
+		Unit.ResourceOnMeleeHit = Template.ResourceOnMeleeHit;
+		Unit.ResourceOnDamaged = Template.ResourceOnDamaged;
 	}
+	if (ClassDef)
+	{
+		for (const ESimReaction Reaction : ClassDef->Reactions)
+		{
+			Unit.Reactions.AddUnique(Reaction);
+		}
+	}
+	for (const ESimReaction Reaction : Template.Reactions)
+	{
+		Unit.Reactions.AddUnique(Reaction);
+	}
+
+	Unit.Path = Template.Path;
+	if (Unit.Path == ESimPath::ProtectiveInstinct)
+	{
+		Unit.Reactions.AddUnique(ESimReaction::ProtectiveInstinct);
+	}
+
 	Unit.ResourceCurrent = Unit.ResourceStart < 0 ? Unit.ResourceMax : FMath::Clamp(Unit.ResourceStart, 0, Unit.ResourceMax);
 
 	OutUnit = MoveTemp(Unit);
