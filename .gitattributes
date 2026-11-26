@@ -1,0 +1,10 @@
+# Normalise text files; Git converts to CRLF on Windows checkouts.
+* text=auto
+
+*.cpp      text
+*.h        text
+*.cs       text
+*.ini      text
+*.json     text
+*.uproject text
+*.md       text

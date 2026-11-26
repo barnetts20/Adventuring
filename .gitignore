@@ -1,0 +1,59 @@
+# ---- Unreal generated ----
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# ---- Assets are not source controlled ----
+# Only code, config and sim data live in git. Unreal assets and source art
+# are kept (and backed up) outside the repo.
+Content/
+*.uasset
+*.umap
+*.fbx
+*.abc
+*.blend
+*.psd
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.exr
+*.hdr
+*.wav
+*.mp3
+*.ogg
+*.mp4
+*.ttf
+*.otf
+
+# ---- IDEs ----
+.vs/
+.idea/
+.vscode/
+*.code-workspace
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# ---- Build products that sometimes leak out ----
+*.pdb
+*.dll
+*.exe
+*.lib
+*.obj
+*.ilk
+*.exp
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
