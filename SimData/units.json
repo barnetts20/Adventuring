@@ -1,0 +1,85 @@
+{
+	"units": [
+		{
+			"id": "guardian_warrior", "name": "Guardian (Warrior)",
+			"class": "warrior", "race": "orc", "level": 1,
+			"attributes": { "might": 15, "agility": 14, "wits": 10, "spirit": 13, "presence": 11, "luck": 9 },
+			"mainHand": "longsword", "offHand": "shield", "armor": "chain_mail",
+			"tags": ["Archetype.Guardian", "Path.ProtectiveInstinct"],
+			"deck": ["shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "second_wind", "execute", "leap"]
+		},
+		{
+			"id": "berserker_warrior", "name": "Berserker (Warrior)",
+			"class": "warrior", "race": "human", "racePlusTwo": "Might", "racePlusOne": "Agility", "level": 1,
+			"attributes": { "might": 15, "agility": 14, "wits": 8, "spirit": 12, "presence": 11, "luck": 12 },
+			"mainHand": "greataxe", "armor": "chain_shirt",
+			"tags": ["Archetype.Berserker", "Path.RecklessImpulse"],
+			"deck": ["reckless_swing", "cleave", "execute", "whirlwind", "sunder", "second_wind", "provoke", "leap"]
+		},
+		{
+			"id": "assassin_rogue", "name": "Assassin (Rogue)",
+			"class": "rogue", "race": "halfling", "level": 1,
+			"attributes": { "might": 12, "agility": 15, "wits": 13, "spirit": 10, "presence": 10, "luck": 13 },
+			"mainHand": "shortsword", "offHand": "dagger", "armor": "leather",
+			"tags": ["Archetype.Assassin", "Path.ExploitOpening"],
+			"deck": ["backstab", "shadowstep", "tumble", "poisoned_blade", "garrote", "hamstring", "vanish"]
+		},
+		{
+			"id": "marksman_rogue", "name": "Marksman (Rogue)",
+			"class": "rogue", "race": "elf", "level": 1,
+			"attributes": { "might": 12, "agility": 15, "wits": 12, "spirit": 13, "presence": 9, "luck": 12 },
+			"mainHand": "longbow", "armor": "leather",
+			"tags": ["Archetype.Marksman", "Path.SteadyAim"],
+			"deck": ["aimed_shot", "pinning_shot", "volley", "rapid_shot", "hamstring", "vanish", "tumble"]
+		},
+
+		{
+			"id": "goblin_skirmisher", "name": "Goblin Skirmisher",
+			"tier": "Minion", "governingAttribute": "Agility", "size": "Small", "level": 1,
+			"attributes": { "might": 8, "agility": 14, "wits": 10, "spirit": 8, "presence": 8, "luck": 10 },
+			"mainHand": "shortsword", "armor": "leather",
+			"tags": ["Creature.Goblinoid", "Role.Skirmisher"],
+			"deck": ["dirty_trick"]
+		},
+		{
+			"id": "bandit_cutthroat", "name": "Bandit Cutthroat",
+			"tier": "Standard", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 10, "agility": 15, "wits": 10, "spirit": 10, "presence": 10, "luck": 10 },
+			"mainHand": "shortsword", "offHand": "dagger", "armor": "leather",
+			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Flanker"],
+			"deck": ["dirty_trick", "brutal_swing"]
+		},
+		{
+			"id": "bandit_archer", "name": "Bandit Archer",
+			"tier": "Standard", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 10, "agility": 14, "wits": 10, "spirit": 10, "presence": 10, "luck": 10 },
+			"mainHand": "shortbow", "armor": "leather",
+			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Ranged"],
+			"deck": ["crippling_shot"]
+		},
+		{
+			"id": "orc_brute", "name": "Orc Brute",
+			"tier": "Standard", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 16, "agility": 10, "wits": 8, "spirit": 10, "presence": 10, "luck": 10 },
+			"mainHand": "greataxe", "armor": "chain_shirt",
+			"tags": ["Creature.Orc", "Role.Bruiser"],
+			"deck": ["brutal_swing"]
+		},
+		{
+			"id": "ogre", "name": "Ogre",
+			"tier": "Elite", "governingAttribute": "Might", "size": "Large", "level": 1,
+			"attributes": { "might": 19, "agility": 8, "wits": 6, "spirit": 8, "presence": 8, "luck": 10 },
+			"mainHand": "greatclub", "armor": "unarmored", "armorValue": 2,
+			"tags": ["Creature.Giant", "Role.Bruiser"],
+			"deck": ["brutal_swing"]
+		},
+		{
+			"id": "bandit_captain", "name": "Bandit Captain",
+			"tier": "Boss", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 16, "agility": 12, "wits": 12, "spirit": 12, "presence": 14, "luck": 12 },
+			"mainHand": "longsword", "offHand": "shield", "armor": "chain_mail",
+			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Leader"],
+			"deck": ["rally", "brutal_swing", "dirty_trick"]
+		}
+	]
+}

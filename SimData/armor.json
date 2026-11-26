@@ -1,0 +1,10 @@
+{
+	"armor": [
+		{ "id": "unarmored",   "name": "No armor",    "category": "None",   "armor": 0, "evasionAdjust": 2 },
+		{ "id": "leather",     "name": "Leather",     "category": "Light",  "armor": 1, "evasionAdjust": 1 },
+		{ "id": "chain_shirt", "name": "Chain shirt", "category": "Medium", "armor": 2, "evasionAdjust": 0, "initiativePenalty": 1 },
+		{ "id": "scale_mail",  "name": "Scale mail",  "category": "Medium", "armor": 3, "evasionAdjust": 0, "initiativePenalty": 1 },
+		{ "id": "chain_mail",  "name": "Chain mail",  "category": "Heavy",  "armor": 4, "evasionAdjust": -2, "initiativePenalty": 2, "movePenalty": 1 },
+		{ "id": "plate",       "name": "Plate",       "category": "Heavy",  "armor": 5, "evasionAdjust": -2, "initiativePenalty": 2, "movePenalty": 1 }
+	]
+}

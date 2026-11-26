@@ -1,0 +1,49 @@
+{
+	"scenarios": [
+		{
+			"id": "bandit_ambush_l1",
+			"name": "Bandit ambush (level 1)",
+			"map": [
+				"............",
+				"....c.......",
+				"............",
+				"..##....^^..",
+				"..##....^^..",
+				"............",
+				"......~~....",
+				"...c..~~..c.",
+				"............",
+				"............",
+				"............",
+				"............"
+			],
+			"placements": [
+				{ "unit": "guardian_warrior",  "team": "Party", "at": [5, 10] },
+				{ "unit": "berserker_warrior", "team": "Party", "at": [6, 10] },
+				{ "unit": "assassin_rogue",    "team": "Party", "at": [4, 11] },
+				{ "unit": "marksman_rogue",    "team": "Party", "at": [7, 11] },
+
+				{ "unit": "bandit_cutthroat",  "team": "Enemy", "at": [3, 1] },
+				{ "unit": "bandit_cutthroat",  "team": "Enemy", "at": [6, 1] },
+				{ "unit": "bandit_archer",     "team": "Enemy", "at": [8, 3] },
+				{ "unit": "goblin_skirmisher", "team": "Enemy", "at": [1, 0] },
+				{ "unit": "goblin_skirmisher", "team": "Enemy", "at": [2, 0] },
+				{ "unit": "goblin_skirmisher", "team": "Enemy", "at": [10, 1] }
+			]
+		},
+		{
+			"id": "duel_guardian_vs_brute",
+			"name": "Duel: Guardian vs Orc Brute",
+			"map": [
+				"......",
+				"......",
+				"......",
+				"......"
+			],
+			"placements": [
+				{ "unit": "guardian_warrior", "team": "Party", "at": [1, 2] },
+				{ "unit": "orc_brute",        "team": "Enemy", "at": [4, 1] }
+			]
+		}
+	]
+}

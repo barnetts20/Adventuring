@@ -8,8 +8,10 @@ public class AdventuringSim : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		// The sim is deliberately UObject-free: Core only. Anything that needs
-		// CoreUObject or Engine belongs in Adventuring or AdventuringHarness.
+		// The sim is deliberately UObject-free: Core, plus Json (which only
+		// depends on Core) for loading SimData. Anything that needs CoreUObject
+		// or Engine belongs in Adventuring or AdventuringHarness.
 		PublicDependencyModuleNames.AddRange(new string[] { "Core" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Json" });
 	}
 }

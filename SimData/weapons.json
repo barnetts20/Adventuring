@@ -1,0 +1,17 @@
+{
+	"weapons": [
+		{ "id": "dagger",        "name": "Dagger",        "damage": "1d4",  "tags": ["Light", "Finesse", "Thrown"], "range": 1 },
+		{ "id": "shortsword",    "name": "Shortsword",    "damage": "1d6",  "tags": ["Light", "Finesse"] },
+		{ "id": "longsword",     "name": "Longsword",     "damage": "1d8",  "twoHandedDamage": "1d10", "tags": ["Versatile"] },
+		{ "id": "spear",         "name": "Spear",         "damage": "1d8",  "tags": ["Reach", "Thrown"] },
+		{ "id": "warhammer",     "name": "Warhammer",     "damage": "1d8",  "piercing": 1 },
+		{ "id": "greataxe",      "name": "Greataxe",      "damage": "1d12", "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "greatsword",    "name": "Greatsword",    "damage": "2d6",  "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "greatclub",     "name": "Greatclub",     "damage": "2d8",  "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "shield",        "name": "Shield",        "damage": "1d4",  "tags": ["Shield"], "armorBonus": 1 },
+		{ "id": "shortbow",      "name": "Shortbow",      "damage": "1d6",  "tags": ["Ranged", "TwoHanded"], "range": 8 },
+		{ "id": "longbow",       "name": "Longbow",       "damage": "1d8",  "tags": ["Ranged", "TwoHanded", "Heavy"], "range": 12 },
+		{ "id": "hand_crossbow", "name": "Hand crossbow", "damage": "1d6",  "tags": ["Ranged", "Light", "Loading"], "range": 6 },
+		{ "id": "crossbow",      "name": "Crossbow",      "damage": "1d8",  "tags": ["Ranged", "TwoHanded", "Loading"], "range": 10 }
+	]
+}

@@ -1,0 +1,227 @@
+{
+	"cards": [
+		{
+			"id": "reckless_swing", "name": "Reckless Swing", "pool": "warrior", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "2[W] at -2 to hit. On a hit, gain 1 Fury.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 2, "accuracy": -2 },
+				{ "type": "GainResource", "who": "Self", "amount": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "shield_bash", "name": "Shield Bash", "pool": "warrior", "slot": "Primary", "requires": ["Shield"],
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Control"],
+			"text": "1[W]. On a hit, push 1 and gain 1 Fury. On a natural 17+, Stun for 1 turn.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "Push", "distance": 1, "if": { "type": "OnHit" } },
+				{ "type": "ApplyStatus", "status": "Stunned", "duration": 1, "if": { "type": "NaturalAtLeast", "value": 17 } },
+				{ "type": "GainResource", "who": "Self", "amount": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "shield_wall", "name": "Shield Wall", "pool": "warrior", "slot": "Primary", "requires": ["Shield"],
+			"target": "Self", "tags": ["Defense"],
+			"text": "You and adjacent allies gain 1d4 + 2 Guard.",
+			"effects": [
+				{ "type": "Guard", "who": "AlliesNearSelf", "radius": 1, "dice": "1d4+2" }
+			]
+		},
+		{
+			"id": "provoke", "name": "Provoke", "pool": "warrior", "slot": "Bonus",
+			"target": "Enemy", "range": 3, "tags": ["Control", "Tank"],
+			"text": "An enemy within 3 tiles is Taunted for 1 turn: it must attack you if it can.",
+			"effects": [
+				{ "type": "ApplyStatus", "status": "Taunted", "duration": 1 }
+			]
+		},
+		{
+			"id": "rallying_challenge", "name": "Rallying Challenge", "pool": "warrior", "slot": "Bonus",
+			"target": "Self", "tags": ["Control", "Tank"],
+			"text": "Mark every enemy within 2 tiles for 2 turns: they take -2 to hit anyone but you.",
+			"effects": [
+				{ "type": "ApplyStatus", "who": "EnemiesNearSelf", "radius": 2, "status": "Marked", "duration": 2 }
+			]
+		},
+		{
+			"id": "cleave", "name": "Cleave", "pool": "warrior", "slot": "Primary", "requires": ["Heavy"],
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Area"],
+			"text": "1[W] against the target and every enemy next to both of you. Gain 1 Fury if anything is hit.",
+			"effects": [
+				{ "type": "Attack", "who": "Arc" },
+				{ "type": "GainResource", "who": "Self", "amount": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "execute", "name": "Execute", "pool": "warrior", "slot": "Primary", "resource": "Fury", "cost": 3,
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Finisher"],
+			"text": "Spend 3 Fury: 3[W] against a bloodied enemy (half HP or less). Does nothing to a healthy one.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 3, "if": { "type": "TargetBloodied" } }
+			]
+		},
+		{
+			"id": "whirlwind", "name": "Whirlwind", "pool": "warrior", "slot": "Primary", "resource": "Fury", "cost": 4,
+			"target": "Self", "tags": ["Attack", "Melee", "Area"],
+			"text": "Spend 4 Fury: 1[W] against every adjacent enemy.",
+			"effects": [
+				{ "type": "Attack", "who": "EnemiesNearSelf", "radius": 1 }
+			]
+		},
+		{
+			"id": "sunder", "name": "Sunder", "pool": "warrior", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "1[W], ignoring 3 Armor. On a hit, gain 1 Fury.",
+			"effects": [
+				{ "type": "Attack", "piercing": 3 },
+				{ "type": "GainResource", "who": "Self", "amount": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "second_wind", "name": "Second Wind", "pool": "warrior", "slot": "Bonus", "resource": "Fury", "cost": 2,
+			"target": "Self", "tags": ["Heal"],
+			"text": "Spend 2 Fury: heal 1d10 + Might.",
+			"effects": [
+				{ "type": "Heal", "dice": "1d10", "addModifier": true }
+			]
+		},
+		{
+			"id": "leap", "name": "Leap", "pool": "warrior", "slot": "Quick",
+			"target": "Tile", "tags": ["Movement"],
+			"text": "Jump up to 3 tiles, over obstacles and enemies.",
+			"effects": [
+				{ "type": "Move", "distance": 3, "jump": true }
+			]
+		},
+
+		{
+			"id": "backstab", "name": "Backstab", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 2, "requires": ["Light", "Finesse"],
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "Spend 2 Energy: 1[W] + 2d6. (Openings arrive with the Assassin path.)",
+			"effects": [
+				{ "type": "Attack", "dice": "2d6" }
+			]
+		},
+		{
+			"id": "shadowstep", "name": "Shadowstep", "pool": "rogue", "slot": "Quick", "resource": "Energy", "cost": 1,
+			"target": "Tile", "tags": ["Movement", "Stealth"],
+			"text": "Spend 1 Energy: move up to 4 tiles without provoking, then become Hidden.",
+			"effects": [
+				{ "type": "Move", "distance": 4, "noProvoke": true },
+				{ "type": "ApplyStatus", "who": "Self", "status": "Hidden" }
+			]
+		},
+		{
+			"id": "tumble", "name": "Tumble", "pool": "rogue", "slot": "Bonus", "resource": "Energy", "cost": 1,
+			"target": "Tile", "tags": ["Movement"],
+			"text": "Spend 1 Energy: move 2 tiles through enemy spaces without provoking.",
+			"effects": [
+				{ "type": "Move", "distance": 2, "jump": true }
+			]
+		},
+		{
+			"id": "poisoned_blade", "name": "Poisoned Blade", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 1,
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Poison"],
+			"text": "Spend 1 Energy: 1[W]. On a hit, Poisoned (2 damage a turn) for 3 turns.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Poisoned", "duration": 3, "magnitude": 2, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "garrote", "name": "Garrote", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 2,
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee", "Control"],
+			"text": "Spend 2 Energy: 1[W]. On a hit, Silenced for 2 turns.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Silenced", "duration": 2, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "hamstring", "name": "Hamstring", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 1,
+			"target": "Enemy", "tags": ["Attack", "Control"],
+			"text": "Spend 1 Energy: 1[W], melee or ranged. On a hit, Slowed for 2 turns.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Slowed", "duration": 2, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "vanish", "name": "Vanish", "pool": "rogue", "slot": "Bonus", "resource": "Energy", "cost": 2,
+			"target": "Self", "tags": ["Stealth"],
+			"text": "Spend 2 Energy: become Hidden, even in plain sight.",
+			"effects": [
+				{ "type": "ApplyStatus", "status": "Hidden" }
+			]
+		},
+		{
+			"id": "aimed_shot", "name": "Aimed Shot", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 1, "requires": ["Ranged"],
+			"target": "Enemy", "tags": ["Attack", "Ranged"],
+			"text": "Spend 1 Energy: 2[W] at +4 to hit. You can't move for the rest of the turn.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 2, "accuracy": 4 },
+				{ "type": "ApplyStatus", "who": "Self", "status": "Rooted", "duration": 1 }
+			]
+		},
+		{
+			"id": "pinning_shot", "name": "Pinning Shot", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 1, "requires": ["Ranged"],
+			"target": "Enemy", "tags": ["Attack", "Ranged", "Control"],
+			"text": "Spend 1 Energy: 1[W]. On a hit, Rooted for 1 turn.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Rooted", "duration": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "volley", "name": "Volley", "pool": "rogue", "slot": "Primary", "resource": "Energy", "cost": 2, "requires": ["Ranged"],
+			"target": "Tile", "range": "weapon", "tags": ["Attack", "Ranged", "Area"],
+			"text": "Spend 2 Energy: half damage against every enemy within 2 tiles of a point in range.",
+			"effects": [
+				{ "type": "Attack", "who": "EnemiesNearTarget", "radius": 2, "halfDamage": true }
+			]
+		},
+		{
+			"id": "rapid_shot", "name": "Rapid Shot", "pool": "rogue", "slot": "Bonus", "resource": "Energy", "cost": 2, "requires": ["Ranged"],
+			"target": "Enemy", "tags": ["Attack", "Ranged"],
+			"text": "Spend 2 Energy: one extra shot, without your Agility bonus to damage.",
+			"effects": [
+				{ "type": "Attack", "addModifier": false }
+			]
+		},
+
+		{
+			"id": "brutal_swing", "name": "Brutal Swing", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "range": "melee", "tags": ["Attack", "Melee"],
+			"text": "2[W] at -2 to hit.",
+			"effects": [
+				{ "type": "Attack", "weaponDice": 2, "accuracy": -2 }
+			]
+		},
+		{
+			"id": "crippling_shot", "name": "Crippling Shot", "pool": "monster", "slot": "Primary",
+			"target": "Enemy", "tags": ["Attack", "Ranged", "Control"],
+			"text": "1[W]. On a hit, Slowed for 1 turn.",
+			"effects": [
+				{ "type": "Attack" },
+				{ "type": "ApplyStatus", "status": "Slowed", "duration": 1, "if": { "type": "OnHit" } }
+			]
+		},
+		{
+			"id": "dirty_trick", "name": "Dirty Trick", "pool": "monster", "slot": "Bonus",
+			"target": "Enemy", "range": "melee", "tags": ["Control"],
+			"text": "An adjacent enemy is Marked by you for 1 turn.",
+			"effects": [
+				{ "type": "ApplyStatus", "status": "Marked", "duration": 1 }
+			]
+		},
+		{
+			"id": "rally", "name": "Rally", "pool": "monster", "slot": "Bonus",
+			"target": "Self", "tags": ["Support"],
+			"text": "Allies within 3 tiles gain 3 Guard.",
+			"effects": [
+				{ "type": "Guard", "who": "AlliesNearSelf", "radius": 3, "dice": 3 }
+			]
+		}
+	]
+}

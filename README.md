@@ -27,16 +27,30 @@ are ignored on purpose, so a fresh clone opens with an empty Content folder.
 
 ## Running the sim harness
 
-Batch runs (results go to `Saved/SimRuns/`):
+Commands are for PowerShell; adjust the engine path if UE 5.7 is installed elsewhere.
+
+Inspect a scenario (loads SimData, prints the grid and every unit's derived stats):
 
 ```
-"<UE_5.7>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -run=CombatSim -Runs=10000 -Seed=42 -unattended -nopause -nosplash -nullrhi -stdout
+& "D:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -run=CombatSim -Scenario=bandit_ambush_l1 -unattended -nopause -nosplash -nullrhi -stdout
+```
+
+Play a scenario many times with the basic AI on both sides (win rate, fight length, HP left, hit and crit rates; one CSV row per fight in `Saved/SimRuns/`). Add `-Verbose` to print the full combat log of the first fight:
+
+```
+& "D:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -run=CombatSim -Mode=Run -Scenario=bandit_ambush_l1 -Runs=1000 -Seed=1 -unattended -nopause -nosplash -nullrhi -stdout
+```
+
+Dice distribution check (results go to `Saved/SimRuns/`):
+
+```
+& "D:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -run=CombatSim -Mode=Dice -Runs=10000 -Seed=42 -unattended -nopause -nosplash -nullrhi -stdout
 ```
 
 Automation tests:
 
 ```
-"<UE_5.7>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -ExecCmds="Automation RunTests Adventuring; Quit" -unattended -nopause -nosplash -nullrhi -stdout
+& "D:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Projects\Adventuring\Adventuring.uproject" -ExecCmds="Automation RunTests Adventuring; Quit" -unattended -nopause -nosplash -nullrhi -stdout
 ```
 
 Or in the editor: **Tools > Session Frontend > Automation**, filter on `Adventuring`.
