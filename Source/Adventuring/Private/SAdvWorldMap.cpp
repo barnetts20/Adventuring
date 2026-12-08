@@ -319,7 +319,7 @@ int32 SAdvWorldMapCanvas::OnPaint(const FPaintArgs& Args, const FGeometry& Allot
 		FString Tip = FString::Printf(TEXT("%s (%s)"), *Zone.Name, *Zone.Kind.ToString());
 		if (Known->IsVisited(HoverZone))
 		{
-			Tip += FString::Printf(TEXT("\nDanger %d, area level %d"), Zone.Danger, Campaign->Rules.LevelFor(Zone.Danger));
+			Tip += FString::Printf(TEXT("\nDanger %d, area level %d"), Zone.Danger, Campaign->ZoneLevel(Zone.Index));
 			if (const FSimZoneState* State = Campaign->ZoneStates.Find(HoverZone))
 			{
 				Tip += State->bDungeonDone ? TEXT("\nDungeon cleared") : TEXT("");
@@ -600,7 +600,8 @@ void SAdvWorldMap::RebuildJournal(FSimWorldCampaign& World, AAdvCombatDirector& 
 			Profile = ProfileSave->GetProfile();
 		}
 	}
-	const TArray<FSimJournalLine> Lines = SimJournalView::Lines(JournalTab, World, Owner.HasParty() ? &Owner.GetParty() : nullptr, bProfile ? &Profile : nullptr);
+	const TArray<FSimJournalLine> Lines = SimJournalView::Lines(JournalTab, World, Owner.HasParty() ? &Owner.GetParty() : nullptr, bProfile ? &Profile : nullptr,
+		Owner.GetSaga());
 	for (const FSimJournalLine& Line : Lines)
 	{
 		switch (Line.Style)
@@ -612,6 +613,23 @@ void SAdvWorldMap::RebuildJournal(FSimWorldCampaign& World, AAdvCombatDirector& 
 		case ESimJournalStyle::Gold: AddText(Line.Text, AdvWorldUI::Gold, 10, false, Line.Indent); break;
 		default: AddText(Line.Text, AdvWorldUI::TextColor, 10, false, Line.Indent); break;
 		}
+	}
+	if (JournalTab == ESimJournalTab::Quests && World.IsEpiloguePending())
+	{
+		// The epilogue's choice, also on AdvEpilogue: play on (below the level cap) or close the campaign.
+		TWeakObjectPtr<AAdvCombatDirector> WeakOwner(&Owner);
+		const auto Choose = [this, WeakOwner](bool bContinue)
+		{
+			FString Message;
+			if (AAdvCombatDirector* Live = WeakOwner.Get())
+			{
+				Live->ChooseAfterEpilogue(bContinue, Message);
+				Live->ShowToast(Message, 5.f);
+			}
+			LastRevision = -1;
+		};
+		AddButton(TEXT("Play on"), [Choose]() { Choose(true); }, Owner.CanPlayOnAfterEpilogue(), TEXT("Keep adventuring in this world"));
+		AddButton(TEXT("Close the campaign"), [Choose]() { Choose(false); }, true, TEXT("End here; the party is kept in your profile"));
 	}
 	AddButton(TEXT("Back to the map (J / Esc)"), [this]() { ToggleJournal(); });
 }

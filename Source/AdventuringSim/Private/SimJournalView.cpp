@@ -4,6 +4,7 @@
 
 #include "SimCampaign.h"
 #include "SimNpc.h"
+#include "SimSaga.h"
 #include "SimSave.h"
 #include "SimStory.h"
 #include "SimWorldCampaign.h"
@@ -39,7 +40,11 @@ namespace
 			Title += FString::Printf(TEXT(", %s"), SimStory::ToString(Quest.Status));
 		}
 		Title += TEXT(")");
-		Page.Add(Title, TitleStyle);
+		Page.Add(Title, Quest.Kind == ESimQuestKind::Personal ? ESimJournalStyle::Gold : TitleStyle);
+		if (!Quest.Hero.IsEmpty())
+		{
+			Page.Add(FString::Printf(TEXT("%s's own"), *Quest.Hero), ESimJournalStyle::Dim, 1);
+		}
 		if (!bOpen)
 		{
 			if (!Quest.OutcomeText.IsEmpty())
@@ -100,7 +105,8 @@ namespace SimJournalView
 		return Out + TEXT("]");
 	}
 
-	TArray<FSimJournalLine> Lines(ESimJournalTab Tab, const FSimWorldCampaign& Campaign, const FSimPartyState* Party, const FSimProfile* Profile)
+	TArray<FSimJournalLine> Lines(ESimJournalTab Tab, const FSimWorldCampaign& Campaign, const FSimPartyState* Party, const FSimProfile* Profile,
+		const FSimSagaBible* Saga)
 	{
 		FJournalPage Page;
 		const int32 Today = Campaign.Clock.Day;
@@ -109,6 +115,42 @@ namespace SimJournalView
 		case ESimJournalTab::Quests:
 		{
 			const FSimJournal Journal = SimStory::BuildJournal(Campaign);
+			// How it ended, first: the epilogue, and the choice it waits on.
+			if (Journal.Ending != ESimCampaignEnding::None)
+			{
+				const bool bWon = Journal.Ending == ESimCampaignEnding::Victory;
+				Page.Add(bWon ? FString::Printf(TEXT("The vow is kept (day %d)"), Journal.EndingDay) : FString::Printf(TEXT("Doom (day %d)"), Journal.EndingDay),
+					ESimJournalStyle::Header);
+				if (!Journal.Epilogue.IsEmpty())
+				{
+					Page.Add(Journal.Epilogue, bWon ? ESimJournalStyle::Good : ESimJournalStyle::Bad);
+				}
+				if (Journal.bEpiloguePending)
+				{
+					Page.Add(TEXT("The tale waits on you: play on, or close it."), ESimJournalStyle::Gold);
+				}
+				else if (Journal.bContinued)
+				{
+					Page.Add(TEXT("The company played on."), ESimJournalStyle::Dim);
+				}
+			}
+			// A generated story's frame: what this tale is about, and what the party swore.
+			if (Saga && (!Saga->Premise.IsEmpty() || !Saga->Vow.IsEmpty()))
+			{
+				Page.Add(TEXT("The tale"), ESimJournalStyle::Header);
+				if (!Saga->Premise.IsEmpty())
+				{
+					Page.Add(Saga->Premise, ESimJournalStyle::Body);
+				}
+				if (!Saga->Question.IsEmpty())
+				{
+					Page.Add(Saga->Question, ESimJournalStyle::Dim);
+				}
+				if (!Saga->Vow.IsEmpty())
+				{
+					Page.Add(FString::Printf(TEXT("Our vow: %s"), *Saga->Vow), ESimJournalStyle::Gold);
+				}
+			}
 			Page.Add(TEXT("Open"), ESimJournalStyle::Header);
 			if (Journal.Active.Num() == 0)
 			{
@@ -203,6 +245,14 @@ namespace SimJournalView
 				const bool bBad = Event.Type == ESimStoryEventType::Doom || Event.Type == ESimStoryEventType::FightLost
 					|| Event.Type == ESimStoryEventType::QuestFailed || Event.Type == ESimStoryEventType::HeroNearDeath;
 				Page.Add(FString::Printf(TEXT("%02d:%02d  %s"), Hour, Minute, *Text), bBad ? ESimJournalStyle::Bad : ESimJournalStyle::Body, 1);
+			}
+			if (Journal.HookEpilogues.Num() > 0)
+			{
+				Page.Add(TEXT("Threads left behind"), ESimJournalStyle::Header);
+				for (const FString& Line : Journal.HookEpilogues)
+				{
+					Page.Add(Line, ESimJournalStyle::Dim);
+				}
 			}
 			break;
 		}

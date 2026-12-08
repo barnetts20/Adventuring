@@ -237,6 +237,10 @@ public:
 	/** Each zone on the party's map: its danger (distance and warning signs, then with campaign progress) and fight level. */
 	TArray<FString> DangerSummary() const;
 	bool HasGeneratedStory() const { return bHasWorld && bHasSaga; }
+	/** The generated story's bible (premise, vow; the journal shows them), or null for a hand-written story. */
+	const FSimSagaBible* GetSaga() const { return HasGeneratedStory() ? &Saga : nullptr; }
+	/** After the epilogue: whether the party may play on (below the level cap) or can only close the campaign. */
+	bool CanPlayOnAfterEpilogue() const { return bHasWorld && WorldCampaign.CanContinueAfterEpilogue(PartyLevel); }
 	bool HasWorldCampaign() const { return bHasWorld; }
 	/** Plays the campaign's pending fight on the board (the map closes first). */
 	bool StartWorldFight();

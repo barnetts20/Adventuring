@@ -8,6 +8,7 @@
 #include "SimContentLoader.h"
 #include "SimJournalView.h"
 #include "SimNpc.h"
+#include "SimSaga.h"
 #include "SimSave.h"
 #include "SimStory.h"
 #include "SimWorld.h"
@@ -115,6 +116,30 @@ bool FSimJournalViewTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the newest event first"), Newest > 0 && (Older == INDEX_NONE || Newest < Older));
 	TestTrue(TEXT("under its day"), JournalHas(History, FString::Printf(TEXT("Day %d"), Campaign.Clock.Day)));
 	TestEqual(TEXT("events sit under the day"), Newest >= 0 ? History[Newest].Indent : -1, 1);
+
+	// A generated story's frame on the Quests page; none without one.
+	FSimSagaBible Bible;
+	Bible.Premise = TEXT("The river towns are drowning in debt to a smiling stranger.");
+	Bible.Vow = TEXT("Break the stranger's hold.");
+	const TArray<FSimJournalLine> Framed = SimJournalView::Lines(ESimJournalTab::Quests, Campaign, &Party, nullptr, &Bible);
+	TestTrue(TEXT("the premise"), JournalHas(Framed, Bible.Premise) && JournalHas(Framed, TEXT("The tale")));
+	ESimJournalStyle VowStyle = ESimJournalStyle::Body;
+	TestTrue(TEXT("the vow, in gold"), JournalHas(Framed, TEXT("Our vow: Break"), &VowStyle) && VowStyle == ESimJournalStyle::Gold);
+	TestFalse(TEXT("no frame for a hand-written story"), JournalHas(Quests, TEXT("The tale")));
+
+	// The ending: the epilogue and its choice lead the Quests page; closed hooks are kept on the History page.
+	Campaign.Story.Ending = ESimCampaignEnding::Victory;
+	Campaign.Story.EndingDay = Campaign.Clock.Day;
+	Campaign.Story.Epilogue = TEXT("The stranger's ledgers burn in the square.");
+	Campaign.Story.bEpiloguePending = true;
+	Campaign.Story.HookEpilogues.Add(TEXT("Nobody went back for the soldier's old banner."));
+	const TArray<FSimJournalLine> Ended = SimJournalView::Lines(ESimJournalTab::Quests, Campaign, &Party, nullptr);
+	TestTrue(TEXT("the vow kept, first"), Ended.Num() > 0 && Ended[0].Text.StartsWith(TEXT("The vow is kept")));
+	TestTrue(TEXT("the epilogue"), JournalHas(Ended, Campaign.Story.Epilogue));
+	TestTrue(TEXT("the choice it waits on"), JournalHas(Ended, TEXT("play on, or close it")));
+	TestTrue(TEXT("threads left behind"), JournalHas(SimJournalView::Lines(ESimJournalTab::History, Campaign, &Party, nullptr), TEXT("old banner")));
+	Campaign.Story.Ending = ESimCampaignEnding::None;
+	Campaign.Story.bEpiloguePending = false;
 
 	// Party: each hero with their background, their traits and the fallen marked.
 	Party.Heroes[1].bDead = true;
