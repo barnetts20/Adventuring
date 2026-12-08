@@ -1,0 +1,974 @@
+{
+  "_comment": "Fronts of politics, war, trade, crime and the mundane (sieges, turncoats, smugglers, famine, ransom, tolls, fixed contests, plague ships, deserters, swindlers, forged deeds, border escorts). Same schema as tropes.json. Every number is a placeholder until tuning.",
+  "tropes": [
+    {
+      "id": "long_siege", "name": "The Long Siege", "uses": ["front"], "family": "siege",
+      "spines": ["hold_the_line", "race_the_doom", "succession"], "weight": 10,
+      "tone": { "grim": [-1, 3], "weird": [-3, 0], "scale": "regional" }, "themes": ["war", "endurance"], "content": ["war", "siege", "hunger"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["martial"] },
+      "llmBrief": "The besiegers are tired, unpaid men, not monsters; the warden is stubborn and decent; hunger is the real enemy on both sides of the wall.",
+      "pitch": "a hired host has dug in at {siege_camp} and cut every road into {walls}, and {warden} does not know how long the stores will last.",
+      "villain": "siege_camp",
+      "roles": {
+        "warden": { "kind": "npc", "archetypes": ["guard"], "zoneOf": "walls", "location": "keep", "titles": ["castellan", "warden of the walls"], "giveTags": ["long_siege_defenders"],
+          "greeting": "If you came in past their pickets, you can tell me how many of them there are." },
+        "walls": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "quartermaster": { "kind": "npc", "archetypes": ["merchant", "innkeeper"], "zoneOf": "walls", "location": "market", "titles": ["quartermaster", "keeper of the granary"],
+          "greeting": "Forty days of bread if nobody eats. Do sit down." },
+        "siege_camp": { "kind": "zone", "zoneKinds": ["camp", "wilds"] },
+        "paymaster": { "kind": "npc", "archetypes": ["mercenary"], "personality": { "greed": [1, 3] }, "zoneOf": "siege_camp", "location": "firepit", "titles": ["paymaster of the host", "herald of the besiegers"],
+          "giveTags": ["long_siege_host"], "fight": "bandit_captain", "greeting": "Come to surrender, or come to sell us something?" }
+      },
+      "factions": [
+        { "id": "long_siege_defenders", "name": "The Defenders of {walls}", "members": { "roles": ["warden", "quartermaster"], "tags": ["long_siege_defenders"] }, "rivals": ["long_siege_host"], "start": 0 },
+        { "id": "long_siege_host", "name": "The Host at {siege_camp}", "members": { "roles": ["paymaster"], "tags": ["long_siege_host"] }, "rivals": ["long_siege_defenders"], "start": -30 }
+      ],
+      "clock": {
+        "id": "siege_tightens", "name": "The siege of {walls} tightens", "faction": "long_siege_host", "segments": 6,
+        "roles": ["warden", "walls", "siege_camp"],
+        "tick": { "everyRests": 2, "onFlee": 1, "dailyPercent": 8 },
+        "portents": [
+          { "at": 2, "text": "The roads into {walls} are cut; bread and arrows cost what silver used to.", "changes": [ { "prices": 50, "role": "walls" } ] },
+          { "at": 4, "text": "Fire arrows fall on {walls} at night, and the inn quarters soldiers, not travellers.", "changes": [ { "closeService": "room", "role": "walls" }, { "danger": 1, "role": "walls" } ] }
+        ],
+        "doom": { "text": "The gate of {walls} gives way, battered down or opened by hungry hands. The host takes its price from every house.",
+          "changes": [ { "danger": 1, "role": "walls" }, { "attitude": -30, "role": "walls" }, { "flag": "walls_fallen" } ] },
+        "revealedBy": { "clues": ["long_siege_cut_roads", "long_siege_deserters"], "rumor": "walls", "scout": "siege_camp" }
+      },
+      "quest": {
+        "id": "long_siege", "title": "The Long Siege", "summary": "{warden} must hold {walls} until the host camped at {siege_camp} breaks or goes home.",
+        "kind": "faction", "rank": "formidable", "roles": ["warden", "walls", "quartermaster", "siege_camp", "paymaster"],
+        "steps": [
+          { "id": "long_siege_scout", "text": "Learn what keeps the host at {siege_camp} in the field. {quartermaster} counts what {walls} has left; {paymaster} counts what the host is owed.", "mode": "any",
+            "objectives": [ { "learn": "long_siege_weakness", "count": 2, "text": "Learn what holds the host together" }, { "reach": "siege_camp", "text": "Slip out to {siege_camp}" } ],
+            "next": "long_siege_break" },
+          { "id": "long_siege_break", "text": "Break the siege: storm the camp at {siege_camp}, burn its last stores, or buy off {paymaster}.", "flags": ["long_siege_scouted"],
+            "objectives": [ { "clear": "siege_camp", "text": "Break the camp at {siege_camp}" } ], "next": "long_siege_lifted" }
+        ],
+        "conclusions": [
+          { "id": "long_siege_weakness", "text": "The host at {siege_camp} is unpaid and nearly as hungry as {walls}; its captains stay only for the promise of {walls}'s treasury.",
+            "clues": [
+              { "id": "long_siege_tally", "text": "{quartermaster} has watched the besiegers' foragers from the walls: they come back with less every day." },
+              { "id": "long_siege_cut_roads", "text": "In {walls} they say the besiegers' own supply wagons stopped coming a week ago.", "rumor": "walls" },
+              { "id": "long_siege_pay_chest", "text": "In {paymaster}'s tent: an empty pay chest and a stack of promissory notes drawn on {walls}'s treasury.", "search": { "role": "paymaster" } },
+              { "id": "long_siege_deserters", "text": "Outside {siege_camp}: fresh graves, and the tracks of men slipping away by night.", "flag": "long_siege_scouted" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "long_siege_lifted", "text": "You broke the camp at {siege_camp}. The host scatters into the hills, and {walls} opens its gates.", "reward": { "coin": 120, "rank": true },
+            "clocks": { "siege_tightens": -6 }, "reputation": { "long_siege_defenders": 25, "long_siege_host": -30 } },
+          { "id": "long_siege_bought_off", "text": "You paid {paymaster} what the captains were owed, and the host struck its tents and marched away.", "reward": { "coin": 20 },
+            "clocks": { "siege_tightens": -6 }, "reputation": { "long_siege_host": 20, "long_siege_defenders": 10 } },
+          { "id": "long_siege_starved_out", "text": "You burned the host's last stores. Hungry men do not storm walls, and the besiegers begin to drift away.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "siege_tightens": -4 }, "reputation": { "long_siege_defenders": 15, "long_siege_host": -20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "warden",
+        "clues": [ { "clue": "long_siege_tally", "role": "quartermaster", "ask": "How long can the stores last?" } ],
+        "offer": "There is a host camped at {siege_camp}, and {walls} cannot outlast it alone. Find me a way to break them."
+      },
+      "resolutions": [
+        { "outcome": "long_siege_lifted", "via": "fight" },
+        { "outcome": "long_siege_bought_off", "via": "bargain", "role": "paymaster", "step": "long_siege_break", "cost": 80, "option": "Here are 80 silver of your back pay. Take the rest from someone else's town." },
+        { "outcome": "long_siege_starved_out", "via": "sabotage", "role": "quartermaster", "step": "long_siege_break", "clues": 2, "option": "Their stores are nearly gone. Help us burn what is left." }
+      ],
+      "variations": [
+        { "id": "bandit_lord_siege", "weight": 1, "roles": { "paymaster": { "archetypes": ["outlaw"], "titles": ["bandit lord's steward", "quartermaster of the free band"] } } },
+        { "id": "reeve_holds_the_walls", "weight": 1, "roles": { "warden": { "archetypes": ["official"], "location": "guildhall", "titles": ["reeve", "alderman"] } } }
+      ],
+      "subversions": [
+        { "id": "besiegers_were_never_paid", "weight": 1, "budgetCost": 1,
+          "conclusion": "The host at {siege_camp} is unpaid because {walls} hired it last summer and never paid; it has come for its wages, not for blood.",
+          "outcomes": [ { "id": "long_siege_debt_settled", "text": "You made {warden} own the debt. {walls} paid its old soldiers, and the siege ended with handshakes at the gate.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "siege_tightens": -6 }, "reputation": { "long_siege_host": 30, "long_siege_defenders": -5 } } ],
+          "resolutions": [ { "outcome": "long_siege_debt_settled", "via": "social", "role": "warden", "step": "long_siege_break", "clues": 3, "option": "They are your own hired swords, unpaid. Pay them and they go home." } ] }
+      ]
+    },
+    {
+      "id": "turncoat_company", "name": "The Turncoat Company", "uses": ["front"], "family": "mutiny",
+      "spines": ["hold_the_line", "mystery", "succession"], "weight": 10,
+      "tone": { "grim": [-1, 2], "weird": [-3, -1], "scale": "local" }, "themes": ["loyalty", "greed"], "content": ["war", "betrayal"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["martial"] },
+      "llmBrief": "The captain is charming and practical, never a ranting traitor; the sergeant is loyal to the men, not the captain; the council is cheap, which is half the trouble.",
+      "pitch": "{seat} hired {captain}'s company to guard its walls, and now the company counts the town's silver more closely than its enemies.",
+      "villain": "captain",
+      "roles": {
+        "alderman": { "kind": "npc", "archetypes": ["official", "merchant"], "zoneOf": "seat", "location": "square", "titles": ["alderman", "speaker of the council"], "giveTags": ["turncoat_company_council"],
+          "greeting": "We paid for protection. I'd like to know what we bought." },
+        "seat": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "captain": { "kind": "npc", "archetypes": ["mercenary"], "personality": { "honesty": [-3, -1], "warmth": [1, 3] }, "zoneOf": "seat", "location": "inn", "titles": ["free captain of the Red Lanterns", "company captain"],
+          "giveTags": ["turncoat_company_lanterns"], "fight": "bandit_captain", "greeting": "Friends! Sit. The company is buying, which means the town is." },
+        "sergeant": { "kind": "npc", "archetypes": ["mercenary", "guard"], "personality": { "honesty": [1, 3] }, "zoneOf": "seat", "location": "square", "titles": ["company sergeant", "old sergeant"],
+          "greeting": "I keep the lads in line. Who keeps the captain in line, that's another question." }
+      },
+      "factions": [
+        { "id": "turncoat_company_council", "name": "The Council of {seat}", "members": { "roles": ["alderman"], "tags": ["turncoat_company_council"] }, "rivals": [], "start": 0 },
+        { "id": "turncoat_company_lanterns", "name": "The Red Lanterns", "members": { "roles": ["captain"], "tags": ["turncoat_company_lanterns"] }, "rivals": ["turncoat_company_council"], "start": 0 }
+      ],
+      "clock": {
+        "id": "company_turns", "name": "{captain}'s company makes ready to turn", "faction": "turncoat_company_lanterns", "segments": 6,
+        "roles": ["captain", "seat"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "The company drills in {seat}'s square and tells the town watch to go home.", "changes": [ { "attitude": -10, "role": "seat" } ] },
+          { "at": 4, "text": "Company men hold {seat}'s gate and take a cut of everything that passes through it.", "changes": [ { "prices": 25, "role": "seat" }, { "danger": 1, "role": "seat" } ] }
+        ],
+        "doom": { "text": "On pay night {captain}'s company opens the gates of {seat} to the highest bidder, and sacks what the buyer leaves.",
+          "changes": [ { "danger": 1, "role": "seat" }, { "attitude": -30, "role": "seat" }, { "closeService": "room", "role": "seat" }, { "flag": "seat_sacked" } ] },
+        "revealedBy": { "clues": ["turncoat_company_horses", "turncoat_company_letters"], "rumor": "seat" }
+      },
+      "quest": {
+        "id": "turncoat_company", "title": "The Turncoat Company", "summary": "{alderman} fears the company hired to guard {seat} means to sell it.",
+        "kind": "faction", "rank": "formidable", "roles": ["alderman", "seat", "captain", "sergeant"],
+        "steps": [
+          { "id": "turncoat_company_watch", "text": "Watch {captain}'s company and learn whether the whispers are true. {sergeant} drinks alone and talks more than he should.",
+            "objectives": [ { "learn": "turncoat_company_plot", "count": 2, "text": "Learn what the captain plans" } ], "next": "turncoat_company_choose" },
+          { "id": "turncoat_company_choose", "text": "The company means to turn. Break {captain} before the gates open, turn the company against its captain, or outbid the buyer." },
+          { "id": "turncoat_company_duel", "text": "Face {captain} and break the company's nerve.", "objectives": [ { "defeat": "captain", "text": "Defeat {captain}" } ], "next": "turncoat_company_broken" }
+        ],
+        "conclusions": [
+          { "id": "turncoat_company_plot", "text": "{captain} has sold {seat} to a rival lord, and will open the gates on the next pay night.",
+            "clues": [
+              { "id": "turncoat_company_sergeant_talk", "text": "{sergeant} says the captain rides out at night to meet horsemen who wear no colours." },
+              { "id": "turncoat_company_letters", "text": "In {captain}'s room at the inn: letters from a rival lord, and a plan of {seat} with the gates circled in red.", "search": { "role": "captain" } },
+              { "id": "turncoat_company_horses", "text": "In {seat} they say the company's men have been buying horses and saddlebags, as if they meant to leave with a load.", "rumor": "seat" },
+              { "id": "turncoat_company_arrears", "text": "In {alderman}'s ledger: the company has not been paid in two months, and the council has voted to pay it less.", "search": { "role": "alderman" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "turncoat_company_broken", "text": "You beat {captain} before the company could move. Without its captain, the company takes its back pay and goes.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "company_turns": -6 }, "reputation": { "turncoat_company_council": 20, "turncoat_company_lanterns": -30 } },
+          { "id": "turncoat_company_mutiny", "text": "You showed the rank and file the letters: their captain was selling them too. {sergeant} leads the company now, and keeps the contract.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "company_turns": -6 }, "reputation": { "turncoat_company_council": 15, "turncoat_company_lanterns": 20 } },
+          { "id": "turncoat_company_outbid", "text": "{seat} paid the company more than the buyer offered. The Red Lanterns stay loyal, for as long as the money does.", "reward": { "coin": 10 },
+            "clocks": { "company_turns": -3 }, "reputation": { "turncoat_company_lanterns": 15 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "alderman",
+        "clues": [ { "clue": "turncoat_company_sergeant_talk", "role": "sergeant", "ask": "Where does the captain ride at night?" } ],
+        "offer": "We hired {captain}'s company to keep {seat} safe. Now I wonder who keeps us safe from them. Find out what they plan."
+      },
+      "resolutions": [
+        { "outcome": "turncoat_company_broken", "via": "fight", "role": "alderman", "step": "turncoat_company_choose", "then": "step:turncoat_company_duel", "option": "We'll deal with {captain} ourselves." },
+        { "outcome": "turncoat_company_mutiny", "via": "social", "role": "sergeant", "step": "turncoat_company_choose", "clues": 2, "option": "Your captain sold the town, and the company with it. Read these letters to the lads." },
+        { "outcome": "turncoat_company_outbid", "via": "bargain", "role": "alderman", "step": "turncoat_company_choose", "cost": 80, "option": "Put 80 silver toward the company's arrears. Outbid the buyer." }
+      ],
+      "variations": [
+        { "id": "manor_hired_them", "weight": 1, "roles": { "alderman": { "archetypes": ["noble"], "location": "keep", "titles": ["lady of the manor", "dowager"] } } },
+        { "id": "watch_sergeant", "weight": 1, "roles": { "sergeant": { "archetypes": ["guard"], "titles": ["sergeant of the town watch"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "smugglers_town", "name": "The Town the Smugglers Bought", "uses": ["front", "situation"], "family": "smuggling",
+      "spines": ["succession", "mystery", "redemption"], "weight": 10,
+      "tone": { "grim": [-2, 1], "weird": [-3, -1], "scale": "local" }, "themes": ["greed", "community"], "content": ["crime", "smuggling", "debt"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["roguish"] },
+      "llmBrief": "The smuggler is generous, popular and patient, and never threatens anyone outright; the folk who took the smuggler's coin are ashamed, not wicked.",
+      "pitch": "{smuggler} has bought up {town}'s debts one kindness at a time, and now the whole village looks away when the boats come in.",
+      "villain": "smuggler",
+      "roles": {
+        "reeve": { "kind": "npc", "archetypes": ["local", "official"], "zoneOf": "town", "location": "homes", "titles": ["headwoman", "village reeve"], "giveTags": ["smugglers_town_folk"],
+          "greeting": "Half my neighbours won't meet my eye any more. I'd like to know why." },
+        "town": { "kind": "zone", "zoneKinds": ["village", "town"] },
+        "smuggler": { "kind": "npc", "archetypes": ["outlaw"], "personality": { "warmth": [1, 3] }, "zoneOf": "town", "location": "inn", "titles": ["free trader", "smuggler"],
+          "giveTags": ["smugglers_town_ring"], "fight": "bandit_ambush", "greeting": "Everyone here owes me a kindness. You could too." },
+        "debtor": { "kind": "npc", "archetypes": ["local"], "zoneOf": "town", "location": "homes", "titles": ["miller", "fisher's widow"],
+          "greeting": "I've paid what I owe. Mostly. Leave it." },
+        "landing": { "kind": "zone", "zoneKinds": ["wilds", "cave", "ruins"] }
+      },
+      "factions": [
+        { "id": "smugglers_town_folk", "name": "The Folk of {town}", "members": { "roles": ["reeve", "debtor"], "tags": ["smugglers_town_folk"] }, "rivals": [], "start": 0 },
+        { "id": "smugglers_town_ring", "name": "The Night Traders", "members": { "roles": ["smuggler"], "tags": ["smugglers_town_ring"] }, "rivals": [], "start": 10 }
+      ],
+      "clock": {
+        "id": "smugglers_own_the_town", "name": "{smuggler} buys {town}", "faction": "smugglers_town_ring", "segments": 6,
+        "roles": ["smuggler", "town", "landing"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Shops in {town} take the smugglers' coin gladly and charge strangers double.", "changes": [ { "prices": 25, "role": "town" } ] },
+          { "at": 4, "text": "Strangers in {town} are watched from every window, and the night traders stop them on the lane.", "changes": [ { "attitude": -20, "role": "town" }, { "danger": 1, "role": "landing" } ] }
+        ],
+        "doom": { "text": "{smuggler} owns every roof in {town}. The reeve's chair sits empty, and the law no longer comes up the lane.",
+          "changes": [ { "attitude": -30, "role": "town" }, { "danger": 1, "role": "town" }, { "flag": "town_bought" } ] },
+        "revealedBy": { "clues": ["smugglers_town_lights", "smugglers_town_bought_debts"], "rumor": "town", "scout": "landing" }
+      },
+      "quest": {
+        "id": "smugglers_town", "title": "The Town the Smugglers Bought", "summary": "{reeve} wants to know how {smuggler} came to own half of {town}.",
+        "kind": "side", "rank": "dangerous", "roles": ["reeve", "town", "smuggler", "debtor", "landing"],
+        "steps": [
+          { "id": "smugglers_town_ask", "text": "Find out how {smuggler} came to own half of {town}, and what moves through {landing} on moonless nights.", "mode": "any",
+            "objectives": [ { "learn": "smugglers_town_hold", "count": 2, "text": "Learn how the smuggler holds the village" }, { "reach": "landing", "text": "Find the cache at {landing}" } ],
+            "next": "smugglers_town_choose" },
+          { "id": "smugglers_town_choose", "text": "Break {smuggler}'s hold on {town}: raid the cache at {landing}, show the village what it has been paying for, or take a share yourselves.", "flags": ["smugglers_town_landing_found"],
+            "objectives": [ { "clear": "landing", "text": "Clear the cache at {landing}" } ], "next": "smugglers_town_raided" }
+        ],
+        "conclusions": [
+          { "id": "smugglers_town_hold", "text": "{smuggler} buys {town}'s debts one by one, and calls them in as favours: a blind eye, a cellar, a vote.",
+            "clues": [
+              { "id": "smugglers_town_debtor_tale", "text": "{debtor} owes {smuggler} for last winter's seed, and pays it off by leaving a cellar door unlocked at night." },
+              { "id": "smugglers_town_bought_debts", "text": "In {smuggler}'s room at the inn: a strongbox of bought debts, half the names in {town} among them.", "search": { "role": "smuggler" } },
+              { "id": "smugglers_town_lights", "text": "Lights move at {landing} on moonless nights, folk in {town} say, and nobody asks why.", "rumor": "town" },
+              { "id": "smugglers_town_cache", "text": "At {landing}: barrels stamped for a city two borders away, and a tally of which house in {town} hid which.", "flag": "smugglers_town_landing_found" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "smugglers_town_raided", "text": "You cleared the cache at {landing}. Without the goods, {smuggler}'s coin runs dry, and so do the favours.", "reward": { "coin": 80 },
+            "clocks": { "smugglers_own_the_town": -4 }, "reputation": { "smugglers_town_ring": -30, "smugglers_town_folk": 10 } },
+          { "id": "smugglers_town_debts_burned", "text": "You laid the bought debts before {town}, and the village burned them in the lane. {smuggler} rode out before morning.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "smugglers_own_the_town": -6 }, "reputation": { "smugglers_town_folk": 25, "smugglers_town_ring": -40 } },
+          { "id": "smugglers_town_cut_in", "text": "You took a share and looked the other way. {town} belongs to {smuggler} now, and pays you a little for it.", "reward": { "coin": 100 },
+            "clocks": { "smugglers_own_the_town": 1 }, "reputation": { "smugglers_town_ring": 30, "smugglers_town_folk": -20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "reeve",
+        "clues": [ { "clue": "smugglers_town_debtor_tale", "role": "debtor", "ask": "What do you owe, and to whom?" } ],
+        "offer": "{smuggler} has been kind to half of {town}, and now half of {town} won't speak to me. Find out what that kindness cost."
+      },
+      "resolutions": [
+        { "outcome": "smugglers_town_raided", "via": "fight" },
+        { "outcome": "smugglers_town_debts_burned", "via": "expose", "role": "reeve", "step": "smugglers_town_choose", "clues": 2, "option": "Call the village together. We have the smuggler's strongbox of debts." },
+        { "outcome": "smugglers_town_cut_in", "via": "bargain", "role": "smuggler", "step": "smugglers_town_choose", "option": "We could be useful to you. For a share." }
+      ],
+      "variations": [
+        { "id": "market_town", "weight": 1, "roles": { "town": { "zoneKinds": ["town"] }, "reeve": { "location": "square", "titles": ["town reeve", "harbour master"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "grain_hoard", "name": "The Grain Hoard", "uses": ["front"], "family": "famine",
+      "spines": ["hold_the_line", "recovery", "race_the_doom"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [-3, -1], "scale": "local" }, "themes": ["greed", "charity"], "content": ["famine", "hunger", "crime"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["social"] },
+      "llmBrief": "The factor broke no law buying the harvest and says so, calmly; the almoner is tired and angry; the hungry are people, not a crowd.",
+      "pitch": "the harvest was fair, yet bread in {famine_town} costs a day's wage, and {factor} is the only one not hungry.",
+      "villain": "factor",
+      "roles": {
+        "almoner": { "kind": "npc", "archetypes": ["priest"], "zoneOf": "famine_town", "location": "temple", "titles": ["almoner", "keeper of the poor box"], "giveTags": ["grain_hoard_hungry"],
+          "greeting": "There's soup, if you've a bowl. There won't be tomorrow." },
+        "famine_town": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "factor": { "kind": "npc", "archetypes": ["merchant"], "personality": { "greed": [2, 3], "warmth": [-2, 0] }, "zoneOf": "famine_town", "location": "market", "titles": ["corn factor", "grain merchant"],
+          "giveTags": ["grain_hoard_factors"], "fight": "bandit_ambush", "greeting": "I buy and I sell. If you want charity, the temple is that way." },
+        "miller": { "kind": "npc", "archetypes": ["local"], "zoneKinds": ["village"], "location": "homes", "titles": ["miller", "tenant farmer"],
+          "greeting": "Sold the crop green, I did. Seemed a good price at the time." },
+        "granary": { "kind": "zone", "zoneKinds": ["ruins", "cave", "tower"] }
+      },
+      "factions": [
+        { "id": "grain_hoard_hungry", "name": "The Hungry of {famine_town}", "members": { "roles": ["almoner"], "tags": ["grain_hoard_hungry"] }, "rivals": ["grain_hoard_factors"], "start": 0 },
+        { "id": "grain_hoard_factors", "name": "The Corn Exchange", "members": { "roles": ["factor"], "tags": ["grain_hoard_factors"] }, "rivals": ["grain_hoard_hungry"], "start": -10 }
+      ],
+      "clock": {
+        "id": "famine_bites", "name": "Hunger grips {famine_town}", "faction": "grain_hoard_factors", "segments": 6,
+        "roles": ["almoner", "famine_town", "granary"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "Bread in {famine_town} costs three times what it did, and the queues start before dawn.", "changes": [ { "prices": 50, "role": "famine_town" } ] },
+          { "at": 4, "text": "Hungry folk riot in {famine_town}'s market, and the inn has nothing left to serve.", "changes": [ { "closeService": "room", "role": "famine_town" }, { "attitude": -15, "role": "famine_town" } ] }
+        ],
+        "doom": { "text": "{famine_town} starves through the winter. Those who live remember who had bread, and who did not.",
+          "changes": [ { "attitude": -30, "role": "famine_town" }, { "danger": 1, "role": "famine_town" }, { "flag": "famine_winter" } ] },
+        "revealedBy": { "clues": ["grain_hoard_carters", "grain_hoard_bills"], "rumor": "famine_town" }
+      },
+      "quest": {
+        "id": "grain_hoard", "title": "The Grain Hoard", "summary": "{almoner} wants to know where {famine_town}'s harvest went, and to get it back.",
+        "kind": "faction", "rank": "formidable", "roles": ["almoner", "famine_town", "factor", "miller", "granary"],
+        "steps": [
+          { "id": "grain_hoard_trace", "text": "Find where the grain went. The harvest was fair, and the carts left the farms full; {miller} sold to someone.", "mode": "any",
+            "objectives": [ { "learn": "grain_hoard_where", "count": 2, "text": "Learn who holds the harvest" }, { "reach": "granary", "text": "Find the hoard at {granary}" } ],
+            "next": "grain_hoard_open" },
+          { "id": "grain_hoard_open", "text": "Open the hoard at {granary}: seize it by force, shame {factor} into selling, or buy enough to see {famine_town} to spring.", "flags": ["grain_hoard_found"],
+            "objectives": [ { "clear": "granary", "text": "Seize the hoard at {granary}" } ], "next": "grain_hoard_seized" }
+        ],
+        "conclusions": [
+          { "id": "grain_hoard_where", "text": "{factor} bought the whole harvest at a fair price, and holds it at {granary} until the price is ruinous.",
+            "clues": [
+              { "id": "grain_hoard_carters", "text": "Carters in {famine_town} were paid double to haul grain by night, and told to forget the road.", "rumor": "famine_town" },
+              { "id": "grain_hoard_bills", "text": "In {factor}'s counting room: bills of sale for every farm's harvest, all dated the same week.", "search": { "role": "factor" } },
+              { "id": "grain_hoard_miller_tale", "text": "{miller} sold the whole crop to {factor} before it was cut, and has watched the price of bread climb ever since." },
+              { "id": "grain_hoard_sacks", "text": "At {granary}: sacks stacked to the rafters, and hired swords sleeping on them.", "flag": "grain_hoard_found" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "grain_hoard_seized", "text": "You broke open the hoard at {granary} and carted the grain to {famine_town}'s temple steps.", "reward": { "coin": 80, "rank": true },
+            "clocks": { "famine_bites": -6 }, "reputation": { "grain_hoard_hungry": 25, "grain_hoard_factors": -40 } },
+          { "id": "grain_hoard_shamed", "text": "You read {factor}'s bills of sale aloud in the market. {factor} opened the granary at the old price before the crowd could open it for them.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "famine_bites": -6 }, "reputation": { "grain_hoard_hungry": 20, "grain_hoard_factors": -20 } },
+          { "id": "grain_hoard_bought", "text": "You paid {factor}'s price for enough grain to see {famine_town} to spring. {factor} thanks you warmly.", "reward": { "coin": 10 },
+            "clocks": { "famine_bites": -3 }, "reputation": { "grain_hoard_hungry": 10, "grain_hoard_factors": 10 } },
+          { "id": "grain_hoard_starved", "text": "Winter came before the grain did.", "failed": true }
+        ],
+        "deadline": { "days": 16, "outcome": "grain_hoard_starved" }
+      },
+      "dialogue": {
+        "giver": "almoner",
+        "clues": [ { "clue": "grain_hoard_miller_tale", "role": "miller", "ask": "Who bought your harvest?" } ],
+        "offer": "The fields gave a fair crop and the people of {famine_town} are starving. Find out where the grain went."
+      },
+      "resolutions": [
+        { "outcome": "grain_hoard_seized", "via": "fight" },
+        { "outcome": "grain_hoard_shamed", "via": "expose", "role": "almoner", "step": "grain_hoard_open", "clues": 2, "option": "Ring the bell and fill the market. We'll read {factor}'s bills aloud." },
+        { "outcome": "grain_hoard_bought", "via": "bargain", "role": "factor", "step": "grain_hoard_open", "cost": 80, "option": "Here are 80 silver. Sell us grain for the temple." },
+        { "outcome": "grain_hoard_starved", "via": "ignore" }
+      ],
+      "variations": [
+        { "id": "innkeeper_witness", "weight": 1, "roles": { "miller": { "archetypes": ["innkeeper"], "location": "inn", "titles": ["innkeeper", "alewife"] } } },
+        { "id": "magistrate_almoner", "weight": 1, "roles": { "almoner": { "archetypes": ["official"], "location": "square", "titles": ["town magistrate", "keeper of the market"] } } }
+      ],
+      "subversions": [
+        { "id": "factor_is_a_front", "weight": 1, "budgetCost": 1,
+          "conclusion": "{factor} holds the harvest at {granary}, but the coin behind it belongs to a lord who means to buy {famine_town}'s fields cheap once it starves.",
+          "outcomes": [ { "id": "grain_hoard_factor_turned", "text": "{factor} turned on the lord behind the hoard, opened the granary, and named the buyer in the market.", "reward": { "coin": 70, "pick": 3, "band": "uncommon" },
+            "clocks": { "famine_bites": -6 }, "reputation": { "grain_hoard_hungry": 20, "grain_hoard_factors": 10 } } ],
+          "resolutions": [ { "outcome": "grain_hoard_factor_turned", "via": "social", "role": "factor", "step": "grain_hoard_open", "clues": 3, "option": "You're a tool, and tools get thrown away. Open the granary and name who paid you." } ] }
+      ]
+    },
+    {
+      "id": "ransomed_heir", "name": "The Ransomed Heir", "uses": ["front"], "family": "ransom",
+      "spines": ["recovery", "succession", "hunt", "journey"], "weight": 10,
+      "tone": { "grim": [-1, 2], "weird": [-3, -1], "scale": "regional" }, "themes": ["family", "ambition"], "content": ["kidnapping", "politics"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["noble"] },
+      "llmBrief": "The kinsman grieves beautifully in public and never slips in front of witnesses; the kidnappers are hired hands who want the job over.",
+      "pitch": "the heir of {house} has been taken, and {kinsman}, next in line, is in no hurry to pay the ransom.",
+      "villain": "kinsman",
+      "roles": {
+        "steward": { "kind": "npc", "archetypes": ["official", "guard"], "zoneOf": "house", "location": "keep", "titles": ["steward of the house", "captain of the household"], "giveTags": ["ransomed_heir_household"],
+          "greeting": "Every day the ransom goes unpaid, the price goes up. Every day, someone here finds a reason to wait." },
+        "house": { "kind": "zone", "zoneKinds": ["city", "town"] },
+        "kinsman": { "kind": "npc", "archetypes": ["noble"], "personality": { "warmth": [-2, 0], "greed": [1, 3] }, "zoneOf": "house", "location": "keep", "titles": ["uncle of the heir", "aunt of the heir"],
+          "giveTags": ["ransomed_heir_kinsman"], "fight": "bandit_captain", "greeting": "A dreadful business. We must not reward these people, you understand." },
+        "kidnapper": { "kind": "npc", "archetypes": ["outlaw"], "zoneKinds": ["camp", "wilds", "village"], "location": "firepit", "titles": ["go-between", "kidnapper"], "fight": "bandit_ambush",
+          "greeting": "You've got the coin, or you've got questions. Questions cost more." },
+        "hold": { "kind": "zone", "zoneKinds": ["ruins", "cave", "tower"] }
+      },
+      "factions": [
+        { "id": "ransomed_heir_household", "name": "The Household of {house}", "members": { "roles": ["steward"], "tags": ["ransomed_heir_household"] }, "rivals": [], "start": 0 },
+        { "id": "ransomed_heir_kinsman", "name": "{kinsman}'s Faction", "members": { "roles": ["kinsman"], "tags": ["ransomed_heir_kinsman"] }, "rivals": ["ransomed_heir_household"], "start": 0 }
+      ],
+      "clock": {
+        "id": "ransom_runs_out", "name": "The ransom for {house}'s heir runs out", "faction": "ransomed_heir_kinsman", "segments": 6,
+        "roles": ["kinsman", "house", "hold"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "A ring of the heir's is left at {house}'s gate, with a higher price.", "changes": [ { "attitude": -10, "role": "house" } ] },
+          { "at": 4, "text": "{kinsman} speaks of a 'sad necessity' and calls the house's sworn swords to the hall.", "changes": [ { "danger": 1, "role": "house" }, { "prices": 25, "role": "house" } ] }
+        ],
+        "doom": { "text": "The ransom goes unpaid and the heir is not seen again. {kinsman} is named heir of {house}, and wears black very well.",
+          "changes": [ { "attitude": -20, "role": "house" }, { "danger": 1, "role": "hold" }, { "flag": "heir_lost" } ] },
+        "revealedBy": { "clues": ["ransomed_heir_servants", "ransomed_heir_purse"], "rumor": "house", "scout": "hold" }
+      },
+      "quest": {
+        "id": "ransomed_heir", "title": "The Ransomed Heir", "summary": "{steward} needs the heir of {house} brought home, ransom or no ransom.",
+        "kind": "faction", "rank": "formidable", "roles": ["steward", "house", "kinsman", "kidnapper", "hold"],
+        "steps": [
+          { "id": "ransomed_heir_trail", "text": "Find where the heir is held. {kidnapper} carries the ransom notes, and someone in {house} tells the kidnappers far too much.", "mode": "any",
+            "objectives": [ { "learn": "ransomed_heir_who", "count": 2, "text": "Learn who arranged the kidnapping" }, { "reach": "hold", "text": "Find the hold at {hold}" } ],
+            "next": "ransomed_heir_choose" },
+          { "id": "ransomed_heir_choose", "text": "Bring the heir home from {hold} by force, pay {kidnapper}, or name the one who arranged it before {house}.", "flags": ["ransomed_heir_hold_found"],
+            "objectives": [ { "clear": "hold", "text": "Free the heir from {hold}" } ], "next": "ransomed_heir_rescued" }
+        ],
+        "conclusions": [
+          { "id": "ransomed_heir_who", "text": "{kinsman} arranged the kidnapping, and means the ransom never to be paid.",
+            "clues": [
+              { "id": "ransomed_heir_notes", "text": "{kidnapper} admits the ransom notes are written for them by someone who knows {house}'s back stair and stable hours." },
+              { "id": "ransomed_heir_purse", "text": "In {kinsman}'s chambers: a purse of the kidnappers' coin, and a draft of the next ransom note in a familiar hand.", "search": { "role": "kinsman" } },
+              { "id": "ransomed_heir_servants", "text": "Servants at {house} say {kinsman} sent the heir's guards away the night it happened.", "rumor": "house" },
+              { "id": "ransomed_heir_cell", "text": "At {hold}: the heir, alive, and a guard wearing {kinsman}'s colours under his cloak.", "flag": "ransomed_heir_hold_found" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "ransomed_heir_rescued", "text": "You brought the heir home from {hold}, and {house} rang every bell it had.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "ransom_runs_out": -6 }, "reputation": { "ransomed_heir_household": 25, "ransomed_heir_kinsman": -20 } },
+          { "id": "ransomed_heir_unmasked", "text": "You named {kinsman} before {house}. Unpaid and unprotected, the kidnappers let the heir walk out of {hold}.", "reward": { "coin": 80, "pick": 3, "band": "uncommon" },
+            "clocks": { "ransom_runs_out": -6 }, "reputation": { "ransomed_heir_household": 30, "ransomed_heir_kinsman": -40 } },
+          { "id": "ransomed_heir_paid", "text": "You paid {kidnapper} and brought the heir back. {kinsman} smiles at the homecoming, and starts planning again.", "reward": { "coin": 20 },
+            "clocks": { "ransom_runs_out": -3 }, "reputation": { "ransomed_heir_household": 10 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "steward",
+        "clues": [ { "clue": "ransomed_heir_notes", "role": "kidnapper", "ask": "Who writes your notes for you?" } ],
+        "offer": "The heir of {house} was taken a week ago. The family argues about the price. I would rather you simply brought the child home."
+      },
+      "resolutions": [
+        { "outcome": "ransomed_heir_rescued", "via": "fight" },
+        { "outcome": "ransomed_heir_unmasked", "via": "expose", "role": "steward", "step": "ransomed_heir_choose", "clues": 2, "option": "Gather the household. {kinsman} arranged this, and we can prove it." },
+        { "outcome": "ransomed_heir_paid", "via": "bargain", "role": "kidnapper", "step": "ransomed_heir_choose", "cost": 100, "option": "Here is the ransom. Bring the heir to the crossroads." }
+      ],
+      "variations": [
+        { "id": "abbey_ward", "weight": 1, "roles": { "steward": { "archetypes": ["priest"], "location": "temple", "titles": ["abbot", "tutor of the heir"] } } }
+      ],
+      "subversions": [
+        { "id": "heir_went_willingly", "weight": 1, "budgetCost": 1,
+          "conclusion": "{kinsman} paid the kidnappers, but the heir went willingly, to escape the marriage {kinsman} arranged for them.",
+          "outcomes": [ { "id": "ransomed_heir_new_life", "text": "You let the heir go free, and brought {house} a letter instead. {kinsman}'s match dies with no one to marry.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "ransom_runs_out": -6 }, "reputation": { "ransomed_heir_kinsman": -20 } } ],
+          "resolutions": [ { "outcome": "ransomed_heir_new_life", "via": "social", "role": "kidnapper", "step": "ransomed_heir_choose", "clues": 3, "option": "Let us speak with the heir. Not to bring them back: to ask what they want." } ] }
+      ]
+    },
+    {
+      "id": "toll_bridge_war", "name": "The Toll Bridge War", "uses": ["front", "situation"], "family": "toll",
+      "spines": ["journey", "race_the_doom"], "weight": 8,
+      "tone": { "grim": [-3, 1], "weird": [-3, -1], "scale": "local" }, "themes": ["greed", "law"], "content": ["crime", "trade"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["social"] },
+      "llmBrief": "The tollmaster is officious, not cruel, and quotes the writ at length; the drovers exaggerate; the comedy curdles only when someone gets beaten.",
+      "pitch": "{tollmaster} doubles the toll at {bridge} every week, and the caravans bound for {far_side} are turning back.",
+      "villain": "tollmaster",
+      "roles": {
+        "drover": { "kind": "npc", "archetypes": ["merchant"], "zoneKinds": ["town", "village"], "location": "inn", "titles": ["caravan master", "head drover"], "giveTags": ["toll_bridge_war_drovers"],
+          "greeting": "Twelve wagons and nine of them empty, because I can't afford to fill them and cross." },
+        "far_side": { "kind": "zone", "zoneOf": "drover" },
+        "bridge": { "kind": "zone", "zoneKinds": ["camp", "village"] },
+        "tollmaster": { "kind": "npc", "archetypes": ["guard"], "personality": { "greed": [1, 3], "honesty": [-2, 0] }, "zoneOf": "bridge", "location": "firepit", "titles": ["keeper of the bridge", "toll captain"],
+          "giveTags": ["toll_bridge_war_tollmen"], "fight": "bandit_ambush", "greeting": "Toll's posted. Read it, pay it, cross. Or don't." },
+        "ferryman": { "kind": "npc", "archetypes": ["local"], "zoneKinds": ["wilds", "camp"], "location": "hut", "titles": ["old ferryman", "river hermit"],
+          "greeting": "Bridge or boat, you're paying someone. My price hasn't changed in thirty years." }
+      },
+      "factions": [
+        { "id": "toll_bridge_war_drovers", "name": "The Drovers' Road", "members": { "roles": ["drover"], "tags": ["toll_bridge_war_drovers"] }, "rivals": ["toll_bridge_war_tollmen"], "start": 0 },
+        { "id": "toll_bridge_war_tollmen", "name": "The Bridge Tollmen", "members": { "roles": ["tollmaster"], "tags": ["toll_bridge_war_tollmen"] }, "rivals": ["toll_bridge_war_drovers"], "start": -10 }
+      ],
+      "clock": {
+        "id": "tolls_strangle_the_road", "name": "The tolls at {bridge} strangle the road", "faction": "toll_bridge_war_tollmen", "segments": 6,
+        "roles": ["tollmaster", "bridge", "far_side"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "The toll at {bridge} doubles, then doubles again; {far_side}'s market goes thin.", "changes": [ { "prices": 50, "role": "far_side" } ] },
+          { "at": 4, "text": "Tollmen at {bridge} turn back anyone who will not pay, and beat those who argue.", "changes": [ { "danger": 1, "role": "bridge" }, { "attitude": -15, "role": "far_side" } ] }
+        ],
+        "doom": { "text": "{tollmaster} closes {bridge} outright. {far_side} withers at the end of a road nobody can afford to use.",
+          "changes": [ { "attitude": -20, "role": "far_side" }, { "closeService": "room", "role": "far_side" }, { "flag": "bridge_closed" } ] },
+        "revealedBy": { "clues": ["toll_bridge_war_drovers_talk", "toll_bridge_war_old_board"], "rumor": "far_side", "scout": "bridge" }
+      },
+      "quest": {
+        "id": "toll_bridge_war", "title": "The Toll Bridge War", "summary": "{drover} wants the road over {bridge} open again at a fair toll.",
+        "kind": "side", "rank": "dangerous", "roles": ["drover", "far_side", "bridge", "tollmaster", "ferryman"],
+        "steps": [
+          { "id": "toll_bridge_war_learn", "text": "Find out whose writ {tollmaster} collects under, and where the money goes. {ferryman} has watched the bridge for longer than anyone.",
+            "objectives": [ { "learn": "toll_bridge_war_writ", "count": 2, "text": "Learn where the toll money goes" } ], "next": "toll_bridge_war_choose" },
+          { "id": "toll_bridge_war_choose", "text": "Open {bridge}: throw {tollmaster} off it, show the road that the writ is dead, or pay the caravans' way across." },
+          { "id": "toll_bridge_war_brawl", "text": "Take {bridge} from {tollmaster} and the tollmen.", "objectives": [ { "defeat": "tollmaster", "text": "Defeat {tollmaster}" } ], "next": "toll_bridge_war_thrown_off" }
+        ],
+        "conclusions": [
+          { "id": "toll_bridge_war_writ", "text": "{tollmaster}'s writ is years out of date: the lord who granted it is dead, and the tolls go into {tollmaster}'s own purse.",
+            "clues": [
+              { "id": "toll_bridge_war_ferryman_tale", "text": "{ferryman} remembers when the toll was a copper, paid to a lord who has been six years in his grave." },
+              { "id": "toll_bridge_war_strongbox", "text": "In {tollmaster}'s strongbox: the writ, its seal cracked, and a dead lord's name at the foot of it.", "search": { "role": "tollmaster" } },
+              { "id": "toll_bridge_war_drovers_talk", "text": "Drovers in {far_side} say the toll money goes downriver to buy land, not upriver to any lord.", "rumor": "far_side" },
+              { "id": "toll_bridge_war_old_board", "text": "At {bridge}, the old toll board is nailed over with a new one, and the old prices show through the paint.", "rumor": "bridge" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "toll_bridge_war_thrown_off", "text": "You threw {tollmaster} off {bridge}. The tollmen scattered, and the road runs free.", "reward": { "coin": 80 },
+            "clocks": { "tolls_strangle_the_road": -6 }, "reputation": { "toll_bridge_war_drovers": 20, "toll_bridge_war_tollmen": -30 } },
+          { "id": "toll_bridge_war_writ_voided", "text": "You read the dead lord's name off the writ at {bridge}, in front of every drover waiting to cross. The tollmen melted away, and {tollmaster} with them.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "tolls_strangle_the_road": -6 }, "reputation": { "toll_bridge_war_drovers": 25, "toll_bridge_war_tollmen": -20 } },
+          { "id": "toll_bridge_war_paid_passage", "text": "You paid the caravans' way across. {tollmaster} counted the coin, and raised the toll.", "reward": { "coin": 10 },
+            "clocks": { "tolls_strangle_the_road": -2 }, "reputation": { "toll_bridge_war_drovers": 10, "toll_bridge_war_tollmen": 10 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "drover",
+        "clues": [ { "clue": "toll_bridge_war_ferryman_tale", "role": "ferryman", "ask": "Who did the bridge toll used to go to?" } ],
+        "offer": "{tollmaster} is bleeding the road over {bridge} dry. Get it open again and every drover on this road will drink to you."
+      },
+      "resolutions": [
+        { "outcome": "toll_bridge_war_thrown_off", "via": "fight", "role": "drover", "step": "toll_bridge_war_choose", "then": "step:toll_bridge_war_brawl", "option": "We'll take the bridge." },
+        { "outcome": "toll_bridge_war_writ_voided", "via": "expose", "role": "drover", "step": "toll_bridge_war_choose", "clues": 2, "option": "Gather the drovers at the bridge. The writ is signed by a dead man." },
+        { "outcome": "toll_bridge_war_paid_passage", "via": "bargain", "role": "tollmaster", "step": "toll_bridge_war_choose", "cost": 50, "option": "Here are 50 silver. Let the caravans cross." }
+      ],
+      "variations": [
+        { "id": "sellsword_tollmen", "weight": 1, "roles": { "tollmaster": { "archetypes": ["mercenary"], "titles": ["bridge captain", "hired toll-sergeant"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "rigged_tourney", "name": "The Rigged Tourney", "uses": ["front", "situation"], "family": "fixed_contest",
+      "spines": ["mystery", "redemption"], "weight": 8,
+      "tone": { "grim": [-3, 1], "weird": [-3, -1], "scale": "local" }, "themes": ["honour", "greed"], "content": ["crime", "gambling"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["martial", "social"] },
+      "llmBrief": "Bright banners and cheap ale over something rotten; the bookmaker is everyone's favourite host; the champion is not a villain, only a man who has stopped asking questions.",
+      "pitch": "the tourney at {lists} is fixed by {bookmaker}'s betting book, and when a fighter died who would not lose, it was strangers who took the blame.",
+      "villain": "bookmaker",
+      "roles": {
+        "marshal": { "kind": "npc", "archetypes": ["guard", "official"], "zoneOf": "lists", "location": "square", "titles": ["marshal of the lists", "herald of the tourney"], "giveTags": ["rigged_tourney_heralds"],
+          "greeting": "A man died in my lists. Someone will hang for it, and I'd rather it was the right someone." },
+        "lists": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "bookmaker": { "kind": "npc", "archetypes": ["innkeeper"], "personality": { "honesty": [-3, -1], "warmth": [1, 3] }, "zoneOf": "lists", "location": "inn", "titles": ["innkeeper", "keeper of the betting book"],
+          "giveTags": ["rigged_tourney_book"], "greeting": "Fancy a wager? Odds are chalked by the door. The ale is honest, at least." },
+        "champion": { "kind": "npc", "archetypes": ["mercenary"], "personality": { "courage": [1, 3] }, "zoneOf": "lists", "location": "square", "titles": ["champion of the lists", "undefeated lance"],
+          "fight": "bandit_captain", "greeting": "Another challenger. Good. The crowd gets bored." },
+        "squire": { "kind": "npc", "archetypes": ["local"], "zoneOf": "lists", "location": "homes", "titles": ["squire", "stable hand"],
+          "greeting": "I just muck out the stalls. I don't see anything. I don't." }
+      },
+      "factions": [
+        { "id": "rigged_tourney_heralds", "name": "The Heralds of the Lists", "members": { "roles": ["marshal"], "tags": ["rigged_tourney_heralds"] }, "rivals": [], "start": -10 },
+        { "id": "rigged_tourney_book", "name": "{bookmaker}'s Book", "members": { "roles": ["bookmaker"], "tags": ["rigged_tourney_book"] }, "rivals": ["rigged_tourney_heralds"], "start": 0 }
+      ],
+      "clock": {
+        "id": "the_fix_holds", "name": "{bookmaker}'s fix runs the tourney at {lists}", "faction": "rigged_tourney_book", "segments": 6,
+        "roles": ["bookmaker", "lists", "champion"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Every wager in {lists} runs through {bookmaker}'s book, and the book never loses.", "changes": [ { "prices": 25, "role": "lists" } ] },
+          { "at": 4, "text": "A fighter who would not throw his bout is found beaten in an alley of {lists}, and folk look at you sideways.", "changes": [ { "attitude": -15, "role": "lists" }, { "danger": 1, "role": "lists" } ] }
+        ],
+        "doom": { "text": "{champion} wins the final bout and {bookmaker} takes half the coin in {lists}. Your names stay on the warrant for the fighter who died.",
+          "changes": [ { "attitude": -30, "role": "lists" }, { "closeService": "room", "role": "lists" }, { "flag": "tourney_fixed" } ] },
+        "revealedBy": { "clues": ["rigged_tourney_odds"], "rumor": "lists" }
+      },
+      "quest": {
+        "id": "rigged_tourney", "title": "The Rigged Tourney", "summary": "{marshal} wants to know who fixed the lists at {lists}, and who killed the fighter who would not lose.",
+        "kind": "side", "rank": "dangerous", "roles": ["marshal", "lists", "bookmaker", "champion", "squire"],
+        "steps": [
+          { "id": "rigged_tourney_dig", "text": "Find out how the bouts at {lists} are fixed, and who pays for it. {squire} saw something in the stables and is too scared to say what.",
+            "objectives": [ { "learn": "rigged_tourney_fix", "count": 2, "text": "Learn how the bouts are fixed" } ], "next": "rigged_tourney_final" },
+          { "id": "rigged_tourney_final", "text": "Before the final bout: lay the fix before {marshal}, beat {champion} fairly in the lists, or take {bookmaker}'s silver to lose." },
+          { "id": "rigged_tourney_bout", "text": "Enter the final bout and beat {champion} in front of the whole town.", "objectives": [ { "defeat": "champion", "text": "Beat {champion}" } ], "next": "rigged_tourney_fair_win" }
+        ],
+        "conclusions": [
+          { "id": "rigged_tourney_fix", "text": "{bookmaker} pays {champion}'s opponents to lose, and has the stubborn ones hurt.",
+            "clues": [
+              { "id": "rigged_tourney_squire_tale", "text": "{squire} saw {bookmaker}'s potboy in the stables the night before the dead fighter's horse went lame." },
+              { "id": "rigged_tourney_true_book", "text": "{bookmaker}'s true betting book: every bout's winner written in before it was fought.", "search": { "role": "bookmaker" } },
+              { "id": "rigged_tourney_odds", "text": "In {lists} they say nobody has won a wager against {champion} all season, except {bookmaker}'s friends.", "rumor": "lists" },
+              { "id": "rigged_tourney_purse", "text": "In {champion}'s saddlebag: a purse sealed with {bookmaker}'s mark, too heavy for a winner's share.", "search": { "role": "champion" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "rigged_tourney_fair_win", "text": "You beat {champion} in the lists in front of everyone. {bookmaker}'s book is ruined, and the crowd carries you to the inn.", "reward": { "coin": 80 },
+            "clocks": { "the_fix_holds": -4 }, "reputation": { "rigged_tourney_heralds": 15, "rigged_tourney_book": -30 } },
+          { "id": "rigged_tourney_unmasked", "text": "You laid {bookmaker}'s true book before {marshal}. The fix is broken, the warrant is torn up, and your names are clean.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_fix_holds": -6 }, "reputation": { "rigged_tourney_heralds": 30, "rigged_tourney_book": -40 } },
+          { "id": "rigged_tourney_took_the_dive", "text": "You took {bookmaker}'s silver and lost. The fix holds, and so does the warrant.", "reward": { "coin": 120 },
+            "clocks": { "the_fix_holds": 2 }, "reputation": { "rigged_tourney_book": 30, "rigged_tourney_heralds": -20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "marshal",
+        "clues": [ { "clue": "rigged_tourney_squire_tale", "role": "squire", "ask": "What did you see in the stables that night?" } ],
+        "offer": "A fighter died in my lists, and folk say strangers did it. Prove them wrong: find who fixed the bouts."
+      },
+      "resolutions": [
+        { "outcome": "rigged_tourney_fair_win", "via": "fight", "role": "marshal", "step": "rigged_tourney_final", "then": "step:rigged_tourney_bout", "option": "Put our names down for the final bout." },
+        { "outcome": "rigged_tourney_unmasked", "via": "expose", "role": "marshal", "step": "rigged_tourney_final", "clues": 2, "option": "Here is how the lists were fixed, and by whom." },
+        { "outcome": "rigged_tourney_took_the_dive", "via": "bargain", "role": "bookmaker", "step": "rigged_tourney_final", "option": "How much to lose the final?" }
+      ],
+      "variations": [
+        { "id": "moneylender_book", "weight": 1, "roles": { "bookmaker": { "archetypes": ["merchant"], "location": "market", "titles": ["moneylender", "keeper of the wager stall"] } } },
+        { "id": "farrier_witness", "weight": 1, "roles": { "squire": { "archetypes": ["merchant"], "location": "smithy", "titles": ["farrier", "smith's apprentice"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "plague_ship", "name": "The Plague Ship", "uses": ["front"], "family": "quarantine",
+      "spines": ["hold_the_line", "race_the_doom", "mystery"], "weight": 10,
+      "tone": { "grim": [1, 3], "weird": [-3, -1], "scale": "local" }, "themes": ["greed", "duty"], "content": ["plague", "trade"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["cleansing"] },
+      "llmBrief": "The fever is an ordinary sickness carried by fleas and fear, not a curse; the shipowner is a businessman who did arithmetic with lives; the physician is overworked and blunt.",
+      "pitch": "a fever spreads along {port}'s waterfront, and {shipowner} swears no sick ship ever docked.",
+      "villain": "shipowner",
+      "roles": {
+        "physician": { "kind": "npc", "archetypes": ["scholar"], "zoneOf": "port", "location": "temple", "titles": ["harbour physician", "fever doctor"], "giveTags": ["plague_ship_healers"],
+          "greeting": "Don't touch anything. Don't touch anyone. What do you want?" },
+        "port": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "shipowner": { "kind": "npc", "archetypes": ["merchant"], "personality": { "greed": [1, 3], "honesty": [-3, 0] }, "zoneOf": "port", "location": "market", "titles": ["shipowner", "factor of the Grey Gull"],
+          "giveTags": ["plague_ship_owners"], "fight": "blight_brood", "greeting": "Terrible business, this fever. Nothing to do with shipping, of course." },
+        "sailor": { "kind": "npc", "archetypes": ["local"], "zoneOf": "port", "location": "inn", "titles": ["deckhand", "ship's boy"],
+          "greeting": "I'm not sick. I'm not. I just don't sleep much." },
+        "cargo_store": { "kind": "zone", "zoneKinds": ["ruins", "cave", "camp"] }
+      },
+      "factions": [
+        { "id": "plague_ship_healers", "name": "The Fever Wards of {port}", "members": { "roles": ["physician"], "tags": ["plague_ship_healers"] }, "rivals": [], "start": 0 },
+        { "id": "plague_ship_owners", "name": "The Grey Gull Company", "members": { "roles": ["shipowner"], "tags": ["plague_ship_owners"] }, "rivals": ["plague_ship_healers"], "start": 0 }
+      ],
+      "clock": {
+        "id": "fever_from_the_ship", "name": "The ship's fever spreads through {port}", "faction": "plague_ship_owners", "segments": 6,
+        "roles": ["physician", "port", "cargo_store"],
+        "tick": { "everyRests": 2, "onFlee": 0, "dailyPercent": 8 },
+        "portents": [
+          { "at": 2, "text": "Fever spreads along {port}'s waterfront, and there is a queue at {physician}'s door from dawn.", "changes": [ { "prices": 25, "role": "port" }, { "attitude": -10, "role": "port" } ] },
+          { "at": 4, "text": "{port} turns strangers away at the gate, and the inn shuts its doors.", "changes": [ { "closeService": "room", "role": "port" }, { "danger": 1, "role": "port" } ] }
+        ],
+        "doom": { "text": "The fever runs through {port}. When it burns out, {shipowner} buys the empty houses cheap.",
+          "changes": [ { "closeService": "healing", "role": "port" }, { "attitude": -30, "role": "port" }, { "flag": "port_fever" } ] },
+        "revealedBy": { "clues": ["plague_ship_waterfront", "plague_ship_true_log"], "rumor": "port" }
+      },
+      "quest": {
+        "id": "plague_ship", "title": "The Plague Ship", "summary": "{physician} needs to know where the fever came ashore, before it takes {port}.",
+        "kind": "faction", "rank": "formidable", "roles": ["physician", "port", "shipowner", "sailor", "cargo_store"],
+        "steps": [
+          { "id": "plague_ship_trace", "text": "Find where the fever came ashore. {physician} is sure it came off a ship, but the harbour log says no sick ship docked.", "mode": "any",
+            "objectives": [ { "learn": "plague_ship_source", "count": 2, "text": "Learn where the fever came from" }, { "reach": "cargo_store", "text": "Find the hidden cargo at {cargo_store}" } ],
+            "next": "plague_ship_choose" },
+          { "id": "plague_ship_choose", "text": "Burn the fever cargo at {cargo_store}, make {shipowner} answer for it before {port}, or pay for a quarantine camp.", "flags": ["plague_ship_cargo_found"],
+            "objectives": [ { "clear": "cargo_store", "text": "Burn the cargo at {cargo_store}" } ], "next": "plague_ship_burned" }
+        ],
+        "conclusions": [
+          { "id": "plague_ship_source", "text": "{shipowner}'s ship came in with fever aboard; the owner had the sick rowed ashore by night and the cargo hidden at {cargo_store} to save the sale.",
+            "clues": [
+              { "id": "plague_ship_sailor_tale", "text": "{sailor} was told to row the sick ashore after dark, and to keep quiet if they wanted paying." },
+              { "id": "plague_ship_true_log", "text": "In {shipowner}'s strongbox: the true ship's log, with three crew dead of fever before landfall.", "search": { "role": "shipowner" } },
+              { "id": "plague_ship_waterfront", "text": "The first sick in {port} all worked the night the Grey Gull unloaded, the dockhands say.", "rumor": "port" },
+              { "id": "plague_ship_bales", "text": "At {cargo_store}: bales of cloth crawling with fleas, and the crew's sick-blankets thrown on top.", "flag": "plague_ship_cargo_found" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "plague_ship_burned", "text": "You burned the fever cargo at {cargo_store}. The sickness has nowhere left to come from, and {port} begins to mend.", "reward": { "coin": 80, "rank": true },
+            "clocks": { "fever_from_the_ship": -6 }, "reputation": { "plague_ship_healers": 20, "plague_ship_owners": -20 } },
+          { "id": "plague_ship_charged", "text": "You laid the true log before {port}. {shipowner} pays for the physicians and the burning, and the harbour closes in time.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "fever_from_the_ship": -6 }, "reputation": { "plague_ship_healers": 30, "plague_ship_owners": -40 } },
+          { "id": "plague_ship_quarantine", "text": "You paid for a quarantine camp outside {port}. Fewer die than might have.", "reward": { "coin": 20 },
+            "clocks": { "fever_from_the_ship": -3 }, "reputation": { "plague_ship_healers": 15 } },
+          { "id": "plague_ship_lost", "text": "The fever outran you.", "failed": true }
+        ],
+        "deadline": { "days": 14, "outcome": "plague_ship_lost" }
+      },
+      "dialogue": {
+        "giver": "physician",
+        "clues": [ { "clue": "plague_ship_sailor_tale", "role": "sailor", "ask": "What happened the night your ship came in?" } ],
+        "offer": "This fever came off a ship. I'd stake my licence on it. Find which one, and what they did with the sick."
+      },
+      "resolutions": [
+        { "outcome": "plague_ship_burned", "via": "fight" },
+        { "outcome": "plague_ship_charged", "via": "expose", "role": "physician", "step": "plague_ship_choose", "clues": 2, "option": "Here is the true log of the Grey Gull. Call the harbour court." },
+        { "outcome": "plague_ship_quarantine", "via": "bargain", "role": "physician", "step": "plague_ship_choose", "cost": 60, "option": "Here are 60 silver. Build a fever camp outside the walls." },
+        { "outcome": "plague_ship_lost", "via": "ignore" }
+      ],
+      "variations": [
+        { "id": "sister_of_mercy", "weight": 1, "roles": { "physician": { "archetypes": ["priest"], "titles": ["sister of mercy", "fever nun"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "deserter_host", "name": "The Deserter Host", "uses": ["front"], "family": "desertion",
+      "spines": ["hunt", "redemption", "hold_the_line"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [-3, -1], "scale": "regional" }, "themes": ["betrayal", "mercy"], "content": ["war", "raids"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["martial"] },
+      "llmBrief": "The deserters were betrayed and are dangerous because they have nothing to lose; the recruiting sergeant believes in the warrants until shown otherwise.",
+      "pitch": "soldiers who ran from a lost war have dug in at {fort}, and every farm round {garrison_town} feeds them or burns.",
+      "villain": "fort",
+      "roles": {
+        "recruiter": { "kind": "npc", "archetypes": ["guard"], "zoneKinds": ["town", "city"], "location": "keep", "titles": ["recruiting sergeant", "marshal's officer"], "giveTags": ["deserter_host_crown"],
+          "greeting": "Every man up at that fort swore an oath. I've a warrant for each of them." },
+        "garrison_town": { "kind": "zone", "zoneOf": "recruiter" },
+        "fort": { "kind": "zone", "zoneKinds": ["ruins", "tower", "camp"] },
+        "runaway": { "kind": "npc", "archetypes": ["outlaw"], "zoneKinds": ["village", "camp"], "location": "homes", "titles": ["deserter", "runaway soldier"], "fight": "bandit_ambush", "giveTags": ["deserter_host_band"],
+          "greeting": "If you're bounty men, be quick about it. If not, sit down and listen." }
+      },
+      "factions": [
+        { "id": "deserter_host_crown", "name": "The Crown's Recruiters", "members": { "roles": ["recruiter"], "tags": ["deserter_host_crown"] }, "rivals": ["deserter_host_band"], "start": 0 },
+        { "id": "deserter_host_band", "name": "The Company of the Ford", "members": { "roles": ["runaway"], "tags": ["deserter_host_band"] }, "rivals": ["deserter_host_crown"], "start": -30 }
+      ],
+      "clock": {
+        "id": "deserters_take_the_valley", "name": "The deserters at {fort} take the valley", "faction": "deserter_host_band", "segments": 6,
+        "roles": ["garrison_town", "fort"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "Farms round {garrison_town} pay the deserters in grain, and the market runs short.", "changes": [ { "prices": 25, "role": "garrison_town" } ] },
+          { "at": 4, "text": "Deserters raid the road into {garrison_town} wearing their old colours.", "changes": [ { "danger": 1, "role": "garrison_town" }, { "danger": 1, "role": "fort" } ] }
+        ],
+        "doom": { "text": "The deserters march out of {fort} under their old banner and take {garrison_town} for their own.",
+          "changes": [ { "danger": 1, "role": "garrison_town" }, { "attitude": -20, "role": "garrison_town" }, { "flag": "deserters_rule" } ] },
+        "revealedBy": { "clues": ["deserter_host_song", "deserter_host_banner"], "rumor": "garrison_town", "scout": "fort" }
+      },
+      "quest": {
+        "id": "deserter_host", "title": "The Deserter Host", "summary": "{recruiter} wants the deserters at {fort} brought to heel before they take the valley.",
+        "kind": "faction", "rank": "formidable", "roles": ["recruiter", "garrison_town", "fort", "runaway"],
+        "steps": [
+          { "id": "deserter_host_find", "text": "Find out who leads the deserters at {fort}, and why they will not go home. {runaway} slipped away from them and lives quietly now.", "mode": "any",
+            "objectives": [ { "learn": "deserter_host_why", "count": 2, "text": "Learn why the deserters ran" }, { "talk": "runaway", "text": "Hear {runaway}'s side" } ],
+            "next": "deserter_host_end" },
+          { "id": "deserter_host_end", "text": "End it: storm {fort}, win the deserters a pardon, or pay them to cross the hills.", "flags": ["deserter_host_heard"],
+            "objectives": [ { "clear": "fort", "text": "Storm {fort}" } ], "next": "deserter_host_stormed" }
+        ],
+        "conclusions": [
+          { "id": "deserter_host_why", "text": "The deserters fled a battle their own lord lost by treachery; they hold out because the hangman waits for them at home.",
+            "clues": [
+              { "id": "deserter_host_runaway_tale", "text": "{runaway} says the whole company was ordered to hold a ford that their lord had already sold to the enemy." },
+              { "id": "deserter_host_warrants", "text": "In {recruiter}'s satchel: hanging warrants for every man at {fort}, dated before the battle was even fought.", "search": { "role": "recruiter" } },
+              { "id": "deserter_host_song", "text": "In {garrison_town} they sing a bitter song about the ford, and stop when soldiers come in.", "rumor": "garrison_town" },
+              { "id": "deserter_host_banner", "text": "Travellers who passed {fort} say the deserters fly their old banner upside down: the sign of a betrayed company.", "rumor": "fort" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "deserter_host_stormed", "text": "You stormed {fort}. The deserters who lived are in chains, and the valley breathes again.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "deserters_take_the_valley": -6 }, "reputation": { "deserter_host_crown": 25, "deserter_host_band": -40 } },
+          { "id": "deserter_host_pardoned", "text": "You showed {recruiter} the warrants dated before the battle. They were torn up, and the deserters walked home.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "deserters_take_the_valley": -6 }, "reputation": { "deserter_host_band": 40, "deserter_host_crown": 10 } },
+          { "id": "deserter_host_moved_on", "text": "You paid the deserters to cross the hills. They are someone else's trouble now.", "reward": { "coin": 10 },
+            "clocks": { "deserters_take_the_valley": -4 }, "reputation": { "deserter_host_band": 10 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "recruiter",
+        "clues": [ { "clue": "deserter_host_runaway_tale", "role": "runaway", "ask": "Why did the company run?" } ],
+        "offer": "There are deserters dug in at {fort}, bleeding the farms round {garrison_town}. Bring them to heel, by whatever means."
+      },
+      "resolutions": [
+        { "outcome": "deserter_host_stormed", "via": "fight" },
+        { "outcome": "deserter_host_pardoned", "via": "social", "role": "recruiter", "step": "deserter_host_end", "clues": 2, "option": "Look at the dates on your warrants. These men were sold before they ran." },
+        { "outcome": "deserter_host_moved_on", "via": "bargain", "role": "runaway", "step": "deserter_host_end", "cost": 60, "option": "Take these 60 silver up to the fort. Tell them to cross the hills." }
+      ],
+      "variations": [
+        { "id": "broken_sellswords", "weight": 1, "roles": { "runaway": { "archetypes": ["mercenary"], "titles": ["broken sellsword", "company deserter"] } } },
+        { "id": "reeve_wants_them_gone", "weight": 1, "roles": { "recruiter": { "archetypes": ["official"], "location": "guildhall", "titles": ["reeve", "warden of the valley"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "false_prophet", "name": "The False Prophet", "uses": ["front", "situation"], "family": "swindle",
+      "spines": ["mystery", "redemption"], "weight": 8,
+      "tone": { "grim": [-2, 2], "weird": [-2, 1], "scale": "local" }, "themes": ["faith", "greed"], "content": ["fraud", "cult"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["social", "roguish"] },
+      "llmBrief": "Every miracle has a mundane trick behind it, and nothing supernatural is real; the prophet is magnetic and kind in person; the flock is lonely, not stupid.",
+      "pitch": "{prophet} preaches the end of days at {revival}, and the faithful of {parish} are selling their land to buy a place among the saved.",
+      "villain": "prophet",
+      "roles": {
+        "vicar": { "kind": "npc", "archetypes": ["priest"], "zoneOf": "parish", "location": "temple", "titles": ["vicar", "parish priest"], "giveTags": ["false_prophet_parish"],
+          "greeting": "My pews are empty and the hillside is full. I am trying very hard not to be jealous." },
+        "parish": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "prophet": { "kind": "npc", "archetypes": ["mystic"], "personality": { "honesty": [-3, -1], "warmth": [1, 3] }, "zoneKinds": ["camp", "village"], "location": "tents", "titles": ["prophet of the last harvest", "seer of the end"],
+          "giveTags": ["false_prophet_flock"], "fight": "cult_rite", "greeting": "You came. I saw that you would." },
+        "revival": { "kind": "zone", "zoneOf": "prophet" },
+        "convert": { "kind": "npc", "archetypes": ["local"], "zoneOf": "parish", "location": "homes", "titles": ["farmer who sold his land", "widow of the flock"],
+          "greeting": "I've a place among the saved. It cost everything, and it was cheap at the price." }
+      },
+      "factions": [
+        { "id": "false_prophet_parish", "name": "The Parish of {parish}", "members": { "roles": ["vicar"], "tags": ["false_prophet_parish"] }, "rivals": [], "start": 0 },
+        { "id": "false_prophet_flock", "name": "The Flock of the Last Harvest", "members": { "roles": ["prophet"], "tags": ["false_prophet_flock"] }, "rivals": ["false_prophet_parish"], "start": 0 }
+      ],
+      "clock": {
+        "id": "the_flock_grows", "name": "{prophet}'s flock gives up everything", "faction": "false_prophet_flock", "segments": 6,
+        "roles": ["prophet", "revival", "parish"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Folk in {parish} sell their tools and fields for a song to pay the prophet's tithe, and doubters are not welcome.", "changes": [ { "attitude": -10, "role": "parish" } ] },
+          { "at": 4, "text": "The flock at {revival} turns on anyone who doubts, and the prophet's bodyguards walk armed.", "changes": [ { "danger": 1, "role": "revival" }, { "attitude": -15, "role": "parish" } ] }
+        ],
+        "doom": { "text": "On the appointed day {prophet} is gone, with every coin the flock gave. {parish} is left landless and ashamed.",
+          "changes": [ { "attitude": -30, "role": "parish" }, { "prices": 25, "role": "parish" }, { "flag": "flock_fleeced" } ] },
+        "revealedBy": { "clues": ["false_prophet_last_valley", "false_prophet_weeping_stone"], "rumor": "parish" }
+      },
+      "quest": {
+        "id": "false_prophet", "title": "The False Prophet", "summary": "{vicar} believes {prophet} is a fraud, and wants the flock to see it before it is too late.",
+        "kind": "side", "rank": "dangerous", "roles": ["vicar", "parish", "prophet", "revival", "convert"],
+        "steps": [
+          { "id": "false_prophet_watch", "text": "Go among the flock at {revival}, watch {prophet} work a miracle, and find the trick in it.",
+            "objectives": [ { "learn": "false_prophet_con", "count": 2, "text": "Learn how the miracles are done" } ], "next": "false_prophet_choose" },
+          { "id": "false_prophet_choose", "text": "Unmask {prophet} before the flock, drive the prophet and the bodyguards out of {revival}, or take a cut of the tithe." },
+          { "id": "false_prophet_rout", "text": "Drive {prophet} and the bodyguards out of {revival}.", "objectives": [ { "defeat": "prophet", "text": "Defeat {prophet}'s bodyguards" } ], "next": "false_prophet_routed" }
+        ],
+        "conclusions": [
+          { "id": "false_prophet_con", "text": "{prophet} is a travelling swindler: the miracles are tricks, and the tithe is already packed for the road.",
+            "clues": [
+              { "id": "false_prophet_convert_tale", "text": "{convert} sold everything for a place among the saved, and was told the price must be kept secret, or the place is lost." },
+              { "id": "false_prophet_props", "text": "In {prophet}'s tent: a false-bottomed chest, a phial of lamp oil for the burning hand, and saddlebags packed for travel.", "search": { "role": "prophet" } },
+              { "id": "false_prophet_last_valley", "text": "A pedlar in {parish} swears the same prophet worked the same miracle two valleys over last year, under another name.", "rumor": "parish" },
+              { "id": "false_prophet_weeping_stone", "text": "At {revival} the weeping stone weeps only after the prophet's boy has been near it with a waterskin.", "rumor": "revival" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "false_prophet_unmasked", "text": "You showed the flock the false-bottomed chest and the waterskin. {prophet} fled with nothing, and the deeds of sale were burned.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_flock_grows": -6 }, "reputation": { "false_prophet_parish": 25, "false_prophet_flock": -30 } },
+          { "id": "false_prophet_routed", "text": "You beat {prophet}'s bodyguards and drove the prophet out of {revival}. Some of the flock still wait on the hill for the end.", "reward": { "coin": 50 },
+            "clocks": { "the_flock_grows": -4 }, "reputation": { "false_prophet_parish": 10, "false_prophet_flock": -40 } },
+          { "id": "false_prophet_cut", "text": "You took a share of the tithe and kept your counsel. {prophet} blesses you warmly.", "reward": { "coin": 120 },
+            "clocks": { "the_flock_grows": 2 }, "reputation": { "false_prophet_flock": 30, "false_prophet_parish": -20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "vicar",
+        "clues": [ { "clue": "false_prophet_convert_tale", "role": "convert", "ask": "What did your place among the saved cost?" } ],
+        "offer": "A prophet at {revival} is taking my parish's land, one frightened family at a time. Show them what the prophet really is."
+      },
+      "resolutions": [
+        { "outcome": "false_prophet_unmasked", "via": "expose", "role": "vicar", "step": "false_prophet_choose", "clues": 2, "option": "Come to the hillside with us. We'll show the flock how the miracles are done." },
+        { "outcome": "false_prophet_routed", "via": "fight", "role": "vicar", "step": "false_prophet_choose", "then": "step:false_prophet_rout", "option": "We'll run the prophet out of the valley." },
+        { "outcome": "false_prophet_cut", "via": "bargain", "role": "prophet", "step": "false_prophet_choose", "option": "We know how it's done. A share, and we keep quiet." }
+      ],
+      "variations": [
+        { "id": "stargazer", "weight": 1, "roles": { "prophet": { "archetypes": ["scholar"], "titles": ["astrologer", "reader of the end-signs"] } } },
+        { "id": "village_elder_asks", "weight": 1, "roles": { "vicar": { "archetypes": ["official"], "location": "square", "titles": ["elder", "town crier"] } } }
+      ],
+      "subversions": [
+        { "id": "prophet_believes", "weight": 1, "budgetCost": 1,
+          "conclusion": "The miracles are tricks, but the trickster is {prophet}'s manager: {prophet} believes every word, and has never seen the tithe.",
+          "outcomes": [ { "id": "false_prophet_awakened", "text": "You showed {prophet} the tricks. The prophet named the manager before the flock, and gave back every coin that could be found.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_flock_grows": -6 }, "reputation": { "false_prophet_parish": 20, "false_prophet_flock": 10 } } ],
+          "resolutions": [ { "outcome": "false_prophet_awakened", "via": "social", "role": "prophet", "step": "false_prophet_choose", "clues": 3, "option": "You've been used. Let us show you who is behind your miracles." } ] }
+      ]
+    },
+    {
+      "id": "forged_deeds", "name": "The Forged Deeds", "uses": ["front"], "family": "land_fraud",
+      "spines": ["succession", "recovery", "mystery"], "weight": 10,
+      "tone": { "grim": [-1, 2], "weird": [-3, -1], "scale": "local" }, "themes": ["justice", "home"], "content": ["fraud", "eviction"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["social"] },
+      "llmBrief": "The archivist is mild, exact and contemptuous of farmers; the bailiff believes the papers are real; paper is the weapon here, and ink the clue.",
+      "pitch": "new deeds have surfaced for every farm in {holding}, all in the name of a buyer nobody has met, and {archivist} keeps the rolls that say they are true.",
+      "villain": "archivist",
+      "roles": {
+        "freeholder": { "kind": "npc", "archetypes": ["local"], "zoneOf": "holding", "location": "homes", "titles": ["freeholder", "smallholder"], "giveTags": ["forged_deeds_freeholders"],
+          "greeting": "My grandfather bought this land with his own silver. Now a stranger's paper says otherwise." },
+        "holding": { "kind": "zone", "zoneKinds": ["village"] },
+        "archivist": { "kind": "npc", "archetypes": ["scholar"], "personality": { "honesty": [-3, -1], "greed": [1, 3] }, "zoneKinds": ["city", "town"], "location": "guildhall", "titles": ["archivist of the land rolls", "clerk of deeds"],
+          "giveTags": ["forged_deeds_office"], "greeting": "The rolls are the rolls. If you can't read them, I can't help you." },
+        "records": { "kind": "zone", "zoneOf": "archivist" },
+        "bailiff": { "kind": "npc", "archetypes": ["guard"], "zoneOf": "holding", "location": "inn", "titles": ["bailiff", "enforcer of writs"], "fight": "bandit_ambush",
+          "greeting": "I don't write the writs. I just nail them up." }
+      },
+      "factions": [
+        { "id": "forged_deeds_freeholders", "name": "The Freeholders of {holding}", "members": { "roles": ["freeholder"], "tags": ["forged_deeds_freeholders"] }, "rivals": ["forged_deeds_office"], "start": 0 },
+        { "id": "forged_deeds_office", "name": "The Office of Land Rolls", "members": { "roles": ["archivist"], "tags": ["forged_deeds_office"] }, "rivals": ["forged_deeds_freeholders"], "start": 0 }
+      ],
+      "clock": {
+        "id": "deeds_take_the_land", "name": "The forged deeds swallow {holding}", "faction": "forged_deeds_office", "segments": 6,
+        "roles": ["freeholder", "holding", "archivist"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Bailiffs nail eviction notices to doors in {holding}, all citing deeds nobody has seen.", "changes": [ { "attitude": -10, "role": "holding" } ] },
+          { "at": 4, "text": "Families from {holding} camp by the road; their fields are fenced by hired strangers.", "changes": [ { "prices": 25, "role": "holding" }, { "danger": 1, "role": "holding" } ] }
+        ],
+        "doom": { "text": "The last freehold in {holding} falls to the forged rolls. The families who farmed it for generations are tenants now, or gone.",
+          "changes": [ { "attitude": -30, "role": "holding" }, { "closeService": "room", "role": "holding" }, { "flag": "land_taken" } ] },
+        "revealedBy": { "clues": ["forged_deeds_night_work", "forged_deeds_writs"], "rumor": "holding" }
+      },
+      "quest": {
+        "id": "forged_deeds", "title": "The Forged Deeds", "summary": "{freeholder} wants to know where the deeds to {holding} came from, and to keep the land.",
+        "kind": "faction", "rank": "formidable", "roles": ["freeholder", "holding", "archivist", "records", "bailiff"],
+        "steps": [
+          { "id": "forged_deeds_trace", "text": "Find out where the new deeds came from. {freeholder}'s grandfather bought this land outright, and the rolls are kept by {archivist} at {records}.",
+            "objectives": [ { "learn": "forged_deeds_forgery", "count": 2, "text": "Learn how the deeds were made" } ], "next": "forged_deeds_choose" },
+          { "id": "forged_deeds_choose", "text": "Prove the deeds false before the rolls are sealed, run {bailiff} and the evictors out of {holding}, or buy back {freeholder}'s land alone." },
+          { "id": "forged_deeds_evictors", "text": "Run {bailiff} and the hired evictors out of {holding}.", "objectives": [ { "defeat": "bailiff", "text": "Defeat {bailiff}" } ], "next": "forged_deeds_driven_off" }
+        ],
+        "conclusions": [
+          { "id": "forged_deeds_forgery", "text": "{archivist} is rewriting the land rolls, and selling forged deeds to a buyer who wants the whole valley.",
+            "clues": [
+              { "id": "forged_deeds_grandfather", "text": "{freeholder} has a crumbling bill of sale, older than the bailiff's deed, under a different seal." },
+              { "id": "forged_deeds_ink", "text": "In {archivist}'s workroom: old vellum scraped clean, fresh ink browned with tea, and a seal cut last month.", "search": { "role": "archivist" } },
+              { "id": "forged_deeds_night_work", "text": "Clerks in {records} grumble that {archivist} works alone at night, and keeps the roll room locked.", "rumor": "records" },
+              { "id": "forged_deeds_writs", "text": "{bailiff}'s writs are all in one hand, and the ink smudges under a wet thumb.", "search": { "role": "bailiff" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "forged_deeds_proved", "text": "You set the true bill of sale beside the forgery before the court at {records}. The new deeds are struck from the rolls, and {archivist} is in irons.", "reward": { "coin": 80, "pick": 3, "band": "uncommon" },
+            "clocks": { "deeds_take_the_land": -6 }, "reputation": { "forged_deeds_freeholders": 30, "forged_deeds_office": -40 } },
+          { "id": "forged_deeds_driven_off", "text": "You beat {bailiff} and ran the evictors out of {holding}. On paper, the deeds still stand.", "reward": { "coin": 50 },
+            "clocks": { "deeds_take_the_land": -3 }, "reputation": { "forged_deeds_freeholders": 20, "forged_deeds_office": -10 } },
+          { "id": "forged_deeds_bought_back", "text": "You paid {archivist} to 'find' the true deed for {freeholder}'s farm. The rest of {holding} is still for sale.", "reward": { "coin": 10 },
+            "clocks": { "deeds_take_the_land": -2 }, "reputation": { "forged_deeds_freeholders": 5 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "freeholder",
+        "clues": [ { "clue": "forged_deeds_grandfather", "role": "freeholder", "ask": "Show us your grandfather's bill of sale." } ],
+        "offer": "Every farm in {holding} has a new deed, and none of us signed anything. Find out who made them, before we are all on the road."
+      },
+      "resolutions": [
+        { "outcome": "forged_deeds_proved", "via": "expose", "role": "freeholder", "step": "forged_deeds_choose", "clues": 2, "option": "Bring your bill of sale to the court. We can show how the new deeds were made." },
+        { "outcome": "forged_deeds_driven_off", "via": "fight", "role": "freeholder", "step": "forged_deeds_choose", "then": "step:forged_deeds_evictors", "option": "We'll run the evictors off." },
+        { "outcome": "forged_deeds_bought_back", "via": "bargain", "role": "archivist", "step": "forged_deeds_choose", "cost": 80, "option": "Here are 80 silver. Surely there's an older deed for this one farm, somewhere in the rolls." }
+      ],
+      "variations": [
+        { "id": "abbey_charters", "weight": 1, "roles": { "archivist": { "archetypes": ["priest"], "location": "temple", "titles": ["keeper of the abbey charters"] } } }
+      ],
+      "subversions": [
+        { "id": "deeds_are_real", "weight": 1, "budgetCost": 1,
+          "conclusion": "{archivist}'s new deeds are genuine copies: it was {holding}'s grandfathers who forged their bills of sale, three generations ago.",
+          "outcomes": [ { "id": "forged_deeds_settled", "text": "You brought both claims to a fair price. {holding}'s families buy the land they thought they owned, slowly, at a rent they can pay.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "deeds_take_the_land": -6 }, "reputation": { "forged_deeds_freeholders": 10, "forged_deeds_office": 10 } } ],
+          "resolutions": [ { "outcome": "forged_deeds_settled", "via": "bargain", "role": "archivist", "step": "forged_deeds_choose", "clues": 3, "option": "Both claims rest on paper. Name a price the valley can pay over twenty years." } ] }
+      ]
+    },
+    {
+      "id": "border_escort", "name": "Over the Border", "uses": ["front"], "family": "escort",
+      "spines": ["journey", "hunt", "recovery", "race_the_doom"], "weight": 13,
+      "tone": { "grim": [-1, 2], "weird": [-3, -1], "scale": "regional" }, "themes": ["trust", "freedom"], "content": ["politics", "pursuit"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["roguish"] },
+      "llmBrief": "The refugee is frightened, clever and not entirely truthful; the bounty captain is professional and courteous, and would rather not kill anyone.",
+      "pitch": "{refugee} must be got over the border at {pass} with a satchel of papers, and {hunter}'s riders are a day behind.",
+      "villain": "hunter",
+      "roles": {
+        "refugee": { "kind": "npc", "archetypes": ["scholar"], "personality": { "courage": [-2, 0] }, "zoneKinds": ["town", "village"], "location": "inn", "titles": ["runaway scribe", "dissenting clerk"], "giveTags": ["border_escort_refugees"],
+          "greeting": "Keep your voice down. Please. Are you for hire?" },
+        "start": { "kind": "zone", "zoneOf": "refugee" },
+        "hunter": { "kind": "npc", "archetypes": ["mercenary"], "personality": { "temper": [-2, 0] }, "zoneKinds": ["camp", "town"], "location": "firepit", "titles": ["bounty captain", "free lance with a warrant"],
+          "giveTags": ["border_escort_hunters"], "fight": "bandit_captain", "greeting": "I carry a lawful warrant. You'd do well to read it before you do anything brave." },
+        "guide": { "kind": "npc", "archetypes": ["local"], "zoneKinds": ["wilds", "camp"], "location": "hut", "titles": ["border guide", "goat-path smuggler"],
+          "greeting": "There are three ways over the hills. Two of them are watched. The third costs extra." },
+        "pass": { "kind": "zone", "zoneKinds": ["wilds", "ruins", "tower"] }
+      },
+      "factions": [
+        { "id": "border_escort_refugees", "name": "The Runaways' Road", "members": { "roles": ["refugee"], "tags": ["border_escort_refugees"] }, "rivals": ["border_escort_hunters"], "start": 0 },
+        { "id": "border_escort_hunters", "name": "The Warrant Riders", "members": { "roles": ["hunter"], "tags": ["border_escort_hunters"] }, "rivals": ["border_escort_refugees"], "start": -10 }
+      ],
+      "clock": {
+        "id": "the_net_closes", "name": "{hunter}'s riders close on {refugee}", "faction": "border_escort_hunters", "segments": 6,
+        "roles": ["refugee", "start", "hunter", "pass"],
+        "tick": { "everyRests": 2, "onFlee": 1, "dailyPercent": 8 },
+        "portents": [
+          { "at": 2, "text": "{hunter}'s riders ask after strangers at every inn round {start}, and pay well for answers.", "changes": [ { "attitude": -10, "role": "start" } ] },
+          { "at": 4, "text": "Riders hold the road at {pass}; travellers are stopped and searched.", "changes": [ { "danger": 1, "role": "pass" }, { "prices": 25, "role": "start" } ] }
+        ],
+        "doom": { "text": "{hunter} takes {refugee} at the border. The papers are burned unread, and the names in them are safe from justice.",
+          "changes": [ { "attitude": -20, "role": "start" }, { "flag": "refugee_taken" } ] },
+        "revealedBy": { "clues": ["border_escort_riders", "border_escort_warrant"], "rumor": "start", "scout": "pass" }
+      },
+      "quest": {
+        "id": "border_escort", "title": "Over the Border", "summary": "{refugee} needs an escort over the border at {pass}, ahead of {hunter}'s riders.",
+        "kind": "faction", "rank": "formidable", "roles": ["refugee", "start", "hunter", "guide", "pass"],
+        "steps": [
+          { "id": "border_escort_ready", "text": "Learn what {refugee} carries and why {hunter} wants it, and find a way through {pass}. {guide} knows the goat-paths.", "mode": "any",
+            "objectives": [ { "learn": "border_escort_papers", "count": 2, "text": "Learn what the satchel holds" }, { "talk": "guide", "text": "Find {guide}" } ],
+            "next": "border_escort_cross" },
+          { "id": "border_escort_cross", "text": "Get {refugee} through {pass}: fight your way across, slip round by {guide}'s goat-paths, or buy {hunter} off.", "flags": ["border_escort_underway"],
+            "objectives": [ { "clear": "pass", "text": "Force the crossing at {pass}" } ], "next": "border_escort_crossed" }
+        ],
+        "conclusions": [
+          { "id": "border_escort_papers", "text": "{refugee} carries a ledger of bribes that would hang half a duke's council, and {hunter} is paid to bring it back unread.",
+            "clues": [
+              { "id": "border_escort_confession", "text": "{refugee} admits the satchel holds a ledger, and that the warrant was written the day after it went missing." },
+              { "id": "border_escort_warrant", "text": "{hunter}'s warrant names a thief, but the reward is paid by a duke's treasurer, not by any magistrate.", "search": { "role": "hunter" } },
+              { "id": "border_escort_riders", "text": "Folk in {start} say the riders offer more for the satchel than for the one carrying it.", "rumor": "start" },
+              { "id": "border_escort_guide_tale", "text": "{guide} has led two others with satchels over {pass}. Neither got far on the other side." }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "border_escort_crossed", "text": "You fought through {pass} and saw {refugee} over the border, satchel and all.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "the_net_closes": -6 }, "reputation": { "border_escort_refugees": 25, "border_escort_hunters": -30 } },
+          { "id": "border_escort_slipped", "text": "You followed {guide}'s goat-paths round {pass} while {hunter}'s riders watched the road.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_net_closes": -6 }, "reputation": { "border_escort_refugees": 25 } },
+          { "id": "border_escort_sold_out", "text": "You handed {refugee} to {hunter} for the reward. The road is quiet again.", "reward": { "coin": 150 },
+            "clocks": { "the_net_closes": 3 }, "reputation": { "border_escort_hunters": 30, "border_escort_refugees": -40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "refugee",
+        "clues": [
+          { "clue": "border_escort_confession", "role": "refugee", "ask": "What's really in the satchel?" },
+          { "clue": "border_escort_guide_tale", "role": "guide", "ask": "Have you taken anyone like this over before?" }
+        ],
+        "offer": "I need to be over the border at {pass} before {hunter}'s riders catch up. I can pay. Not much, but I can pay."
+      },
+      "resolutions": [
+        { "outcome": "border_escort_crossed", "via": "fight" },
+        { "outcome": "border_escort_slipped", "via": "sabotage", "role": "guide", "step": "border_escort_cross", "cost": 30, "option": "Here are 30 silver. Take us by the goat-paths." },
+        { "outcome": "border_escort_sold_out", "via": "bargain", "role": "hunter", "step": "border_escort_cross", "option": "What's the reward for your runaway?" }
+      ],
+      "variations": [
+        { "id": "deserting_sergeant", "weight": 1, "roles": { "refugee": { "archetypes": ["guard"], "titles": ["deserting sergeant", "witness to a massacre"] } } },
+        { "id": "smuggler_guide", "weight": 1, "roles": { "guide": { "archetypes": ["outlaw"], "titles": ["smuggler", "poacher who knows the hills"] } } }
+      ],
+      "subversions": [
+        { "id": "ledger_is_forged", "weight": 1, "budgetCost": 1,
+          "conclusion": "{refugee} carries a ledger of bribes, but the ledger is forged, and {hunter} serves a council that is innocent of it.",
+          "outcomes": [ { "id": "border_escort_fair_court", "text": "You and {hunter} brought {refugee} and the forgery before a fair court instead of a gallows.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_net_closes": -6 }, "reputation": { "border_escort_hunters": 20, "border_escort_refugees": -10 } } ],
+          "resolutions": [ { "outcome": "border_escort_fair_court", "via": "social", "role": "hunter", "step": "border_escort_cross", "clues": 3, "option": "The ledger is a forgery. Ride with us to a court, not a gallows." } ] }
+      ]
+    }
+  ]
+}

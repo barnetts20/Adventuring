@@ -60,7 +60,7 @@ bool FSimRngDiceRangeTest::RunTest(const FString& Parameters)
 		const int32 Rolls = Sides * 2000;
 		for (int32 Index = 0; Index < Rolls; ++Index)
 		{
-			const int32 Roll = Rng.RollDie(Sides);
+			const int32 Roll = Rng.RangeInclusive(1, Sides);
 			if (Roll < 1 || Roll > Sides)
 			{
 				AddError(FString::Printf(TEXT("d%d rolled %d"), Sides, Roll));
@@ -77,9 +77,22 @@ bool FSimRngDiceRangeTest::RunTest(const FString& Parameters)
 		}
 	}
 
-	TestEqual(TEXT("RollDice(0, 6) is 0"), Rng.RollDice(0, 6), 0);
-	const int32 TwoD6 = Rng.RollDice(2, 6);
-	TestTrue(TEXT("2d6 within 2..12"), TwoD6 >= 2 && TwoD6 <= 12);
+	double Sum = 0.0;
+	for (int32 Index = 0; Index < 20000; ++Index)
+	{
+		const double Unit = Rng.NextUnit();
+		if (Unit < 0.0 || Unit >= 1.0)
+		{
+			AddError(FString::Printf(TEXT("NextUnit gave %f"), Unit));
+			return false;
+		}
+		Sum += Unit;
+	}
+	TestTrue(*FString::Printf(TEXT("NextUnit mean %.4f near 0.5"), Sum / 20000), FMath::Abs(Sum / 20000 - 0.5) < 0.01);
+	const double Uniform = Rng.Uniform(2.5, 4.0);
+	TestTrue(TEXT("Uniform within its range"), Uniform >= 2.5 && Uniform < 4.0);
+	const int32 Percent = Rng.RollPercent();
+	TestTrue(TEXT("Percentile within 1..100"), Percent >= 1 && Percent <= 100);
 	return true;
 }
 

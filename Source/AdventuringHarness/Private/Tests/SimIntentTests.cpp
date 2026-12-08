@@ -281,7 +281,9 @@ bool FSimIntentPlanTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Taunted: plans on the taunter"), Plan.TargetId, Guardian);
 	State.FindUnit(Brute)->Statuses.Reset();
 
-	// A heavy card in hand beats the basic attack.
+	// A heavy card in hand beats the basic attack (against a healthy hero: on the bloodied one either blow kills, and
+	// with no hit roll the free basic attack does it as surely).
+	State.FindUnit(Assassin)->HP = State.FindUnit(Assassin)->Stats.MaxHP;
 	State.FindUnit(Brute)->Hand = { FName(TEXT("brutal_swing")) };
 	SimIntents::PlanIntent(State, Content, *State.FindUnit(Brute), Plan);
 	TestTrue(TEXT("Plans Brutal Swing"), Plan.CardId == FName(TEXT("brutal_swing")));

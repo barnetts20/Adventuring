@@ -1,0 +1,146 @@
+{
+  "_comment": "Dialogue trees. A node is the NPC's line and the party's options. An option can need conditions (minAttitude, maxAttitude, flags, notFlags, memory, notMemory, backgrounds: a living hero has one of them), cost silver, roll a check (as interactions.json: kind, skills, dc, traits, memory), and has effects from the same fixed list: 'effects' always, 'success' and 'failure' after a check. 'next' is the node it leads to ('end' closes the talk); a failed check goes to 'failNext' when there is one. 'once' options vanish after use. Quests (quests.json): the 'quest' effect ({ 'quest': id, 'do': offer | start | step:<id> | end:<outcome> | fail | abandon }), 'clue' (a clue found) and 'reward' ({ coin, pick, packs, band, card, gear }), and the conditions 'quest' ({ id: status }), 'step' ({ id: step }) and 'clues' ({ conclusion: count }). Fronts (factions.json, clocks.json): the effects 'clock' ({ id: n }), 'reputation' ({ faction: n }), 'reveal' (a clock id) and 'hook' (a hook id, moved on a stage), and the conditions 'clock' ({ id: n }), 'reputation' ({ faction: band or n }), 'reveal' ([clock ids]) and 'hook' ({ id: stage }). The AI DM will write nodes in this same shape.",
+  "trees": [
+    {
+      "id": "aldric",
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "line": "Peace be on you, travellers. The chapel's doors are open to all.",
+          "options": [
+            { "text": "Is there work for travellers here?", "next": "work" },
+            { "text": "Tell us about this parish.", "next": "parish" },
+            {
+              "text": "(Insight) Your smile doesn't reach your eyes, brother.", "once": true,
+              "check": { "kind": "Social", "skills": ["insight"], "dc": 14 },
+              "success": [ { "personality": true }, { "remember": "suspected" }, { "clue": "aldric_nervous" } ],
+              "next": "nervous", "failNext": "bless"
+            },
+            {
+              "text": "We know what's under the well.", "conditions": { "flags": ["found_cult"] },
+              "effects": [ { "attitude": -40 }, { "fightIf": { "temper": -3 } } ],
+              "next": "end"
+            },
+            { "text": "Farewell.", "next": "end" },
+            {
+              "text": "We've seen your ledger, brother. Give us a reason to keep quiet.", "once": true,
+              "conditions": { "step": { "missing_folk": "report" } },
+              "effects": [ { "attitude": 40 }, { "quest": "missing_folk", "do": "end:sided_with_cult" }, { "hook": "cult_debt" } ],
+              "next": "end"
+            },
+            {
+              "text": "[Acolyte] Join him in the evening litany.", "once": true,
+              "conditions": { "backgrounds": ["acolyte"] },
+              "effects": [ { "remember": "litany" }, { "clue": "aldric_nervous" } ],
+              "next": "litany"
+            }
+          ]
+        },
+        {
+          "id": "litany",
+          "line": "He knows the words, but he stumbles on the verse of the drowned saints, and he will not look at the well while he says it.",
+          "options": [ { "text": "Something else.", "next": "hello" } ]
+        },
+        {
+          "id": "work",
+          "line": "Pray, and give what you can. The poor box is by the door.",
+          "options": [
+            { "text": "Put 5 silver in the poor box.", "once": true, "cost": 5, "effects": [ { "attitude": 15 } ], "next": "thanks" },
+            { "text": "Something else.", "next": "hello" }
+          ]
+        },
+        {
+          "id": "thanks",
+          "line": "Bless you. The roads have been cruel this season. Folk go missing near the old ways.",
+          "options": [ { "text": "Something else.", "effects": [ { "rumor": 1 } ], "next": "hello" } ]
+        },
+        {
+          "id": "parish",
+          "line": "A quiet parish. Folk say the old well behind the chapel is cursed. I'd keep well away from it.",
+          "options": [ { "text": "Something else.", "effects": [ { "flag": "heard_of_well" }, { "clue": "old_well" } ], "next": "hello" } ]
+        },
+        {
+          "id": "nervous",
+          "line": "I have many duties, friends. Good day to you.",
+          "options": [ { "text": "Leave him be.", "next": "end" } ]
+        },
+        {
+          "id": "bless",
+          "line": "Bless you, child. Weariness plays tricks on the eyes.",
+          "options": [ { "text": "Something else.", "next": "hello" } ]
+        }
+      ]
+    },
+    {
+      "id": "hollis",
+      "start": "hello",
+      "nodes": [
+        {
+          "id": "hello",
+          "line": "State your business. This is the garrison, not an inn.",
+          "options": [
+            { "text": "We're looking for honest work.", "conditions": { "minAttitude": "neutral", "notFlags": ["quest_missing_folk"] }, "effects": [ { "quest": "missing_folk", "do": "offer" } ], "next": "job" },
+            {
+              "text": "(Persuasion) Whatever's troubling you, we can help.", "conditions": { "notFlags": ["quest_missing_folk"] }, "once": true,
+              "check": { "kind": "Social", "skills": ["persuasion"], "dc": 13, "traits": { "warmth": -1 } },
+              "success": [ { "attitude": 10 }, { "quest": "missing_folk", "do": "offer" } ],
+              "next": "job", "failNext": "brush"
+            },
+            { "text": "About the missing folk...", "conditions": { "flags": ["quest_missing_folk"] }, "next": "progress" },
+            {
+              "text": "[Soldier] I know a garrison when I see one. Where did you serve, captain?", "once": true,
+              "conditions": { "backgrounds": ["soldier"] },
+              "effects": [ { "attitude": 15 }, { "remember": "served" } ],
+              "next": "served"
+            },
+            {
+              "text": "[Outlaw] Keep your voice down, captain. I'm not the face on your posters.", "once": true,
+              "conditions": { "backgrounds": ["outlaw"] },
+              "effects": [ { "attitude": -10 }, { "remember": "outlaw_known" } ],
+              "next": "posters"
+            },
+            { "text": "Farewell.", "next": "end" }
+          ]
+        },
+        {
+          "id": "served",
+          "line": "The northern march, nine winters. You've the look of it too. Fine. I'll hear you out, soldier to soldier.",
+          "options": [ { "text": "Something else.", "next": "hello" } ]
+        },
+        {
+          "id": "posters",
+          "line": "Hollis studies your face for a long moment. \"Whatever you were, you're here now. Don't make me remember it.\"",
+          "options": [ { "text": "Something else.", "next": "hello" } ]
+        },
+        {
+          "id": "job",
+          "line": "Folk are going missing on the old roads. Find out who's behind it and the garrison pays fifty silver.",
+          "options": [
+            { "text": "We'll look into it.", "effects": [ { "flag": "quest_missing_folk" }, { "quest": "missing_folk", "do": "start" }, { "rumor": 1 } ], "next": "end" },
+            { "text": "Not our concern.", "next": "end" }
+          ]
+        },
+        {
+          "id": "progress",
+          "line": "Well? Bring me proof, not stories.",
+          "options": [
+            { "text": "The chapel's priest is mixed up in it.", "conditions": { "step": { "missing_folk": "report" } }, "once": true, "effects": [ { "attitude": 30 }, { "flag": "quest_missing_folk_done" }, { "quest": "missing_folk", "do": "end:exposed" } ], "next": "end" },
+            { "text": "Still looking.", "next": "end" },
+            {
+              "text": "Lend us a few of your guards for the old roads.", "once": true,
+              "conditions": { "reputation": { "garrison": "liked" }, "reveal": ["the_well_hungers"] },
+              "effects": [ { "clock": { "the_well_hungers": -1 } } ],
+              "next": "end"
+            }
+          ]
+        },
+        {
+          "id": "brush",
+          "line": "I've no time for sellswords. Off with you.",
+          "options": [ { "text": "Leave.", "next": "end" } ]
+        }
+      ]
+    }
+  ]
+}

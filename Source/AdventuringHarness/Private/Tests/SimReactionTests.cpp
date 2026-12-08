@@ -4,8 +4,10 @@
 #include "Misc/Paths.h"
 #include "SimCards.h"
 #include "SimCombat.h"
+#include "SimCombatMath.h"
 #include "SimContent.h"
 #include "SimContentLoader.h"
+#include "SimGeo.h"
 #include "SimController.h"
 #include "SimGrid.h"
 #include "SimState.h"
@@ -274,7 +276,10 @@ bool FSimReactionDecisionStackTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("No movement spent"), State.FindUnit(Guardian)->Budget.MoveLeft, Start.FindUnit(Guardian)->Budget.MoveLeft);
 		TestFalse(TEXT("Brute's reaction unspent"), State.FindUnit(Brute)->Budget.bReactionUsed);
 		TestFalse(TEXT("State isn't left waiting"), State.bAwaitingDecision);
-		TestTrue(TEXT("Decision state shows the moment of the window"), DecisionState.FindUnit(Guardian)->Position == FIntPoint(2, 2));
+		// The window opens on the last short step still inside the brute's reach, partway to the next tile.
+		const FSimUnit* AtWindow = DecisionState.FindUnit(Guardian);
+		TestTrue(TEXT("Decision state shows the moment of the window"), AtWindow && AtWindow->Position == Decision.Pos
+			&& SimGeo::Adjacent(*AtWindow, *DecisionState.FindUnit(Brute)) && AtWindow->Position.X < FSimPos(FIntPoint(2, 2)).X);
 	}
 
 	// Passing: the move happens with no attack.
@@ -335,27 +340,32 @@ bool FSimReactionDodgeTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	const int32 Evasion = Setup.State.FindUnit(Setup.Defender)->Stats.Evasion;
+	// Collision combat: Dodge answers a blow that connected, rolling with it: proficiency + Agility + 1 off the hit.
+	const FSimUnit* Rogue = Setup.State.FindUnit(Setup.Defender);
+	const int32 Rolled = FMath::Max(1, Rogue->Stats.Proficiency + Rogue->Attributes.Modifier(ESimAttribute::Agility) + SimFormulas::DodgeFlatReduction);
 	const FSimCommand Attack = FSimCommand::MakeAttack(Setup.Brute, Setup.Defender);
 
 	FSimState Passed = Setup.State;
 	TArray<FSimEvent> PassEvents;
 	TArray<FSimDecision> Decisions;
 	ReactTestApply(Passed, Content, Attack, ReactTestPassAll, PassEvents, &Decisions);
-	TestTrue(TEXT("The rogue is asked before the roll"),
-		Decisions.Num() >= 1 && Decisions[0].Window == ESimReactionWindow::AttackDeclared && Decisions[0].ReactorId == Setup.Defender
+	TestTrue(TEXT("The rogue is asked when the blow lands"),
+		Decisions.Num() >= 1 && Decisions[0].Window == ESimReactionWindow::AttackHit && Decisions[0].ReactorId == Setup.Defender
 		&& ReactTestPick(Decisions[0], ESimReaction::Dodge) != INDEX_NONE);
-	const FSimEvent* PassRoll = ReactTestFind(PassEvents, ESimEventType::AttackRolled, Setup.Brute);
-	TestTrue(TEXT("Without Dodge, normal Evasion"), PassRoll && PassRoll->Against == Evasion);
 
 	FSimState Dodged = Setup.State;
 	TArray<FSimEvent> DodgeEvents;
 	ReactTestApply(Dodged, Content, Attack, [](const FSimDecision& D) -> int32 { return ReactTestPick(D, ESimReaction::Dodge); }, DodgeEvents);
-	const FSimEvent* DodgeRoll = ReactTestFind(DodgeEvents, ESimEventType::AttackRolled, Setup.Brute);
-	TestTrue(TEXT("Dodge adds +2 Evasion"), DodgeRoll && DodgeRoll->Against == Evasion + 2);
-	TestNotNull(TEXT("Dodge is reported"), ReactTestFindReaction(DodgeEvents, ESimReaction::Dodge));
+	const FSimEvent* Dodge = ReactTestFindReaction(DodgeEvents, ESimReaction::Dodge);
+	TestTrue(TEXT("Dodge is reported with what it took off"), Dodge && Dodge->Value == Rolled);
 	TestTrue(TEXT("Dodge spends the reaction"), Dodged.FindUnit(Setup.Defender)->Budget.bReactionUsed);
+	const FSimEvent* PassRoll = ReactTestFind(PassEvents, ESimEventType::AttackRolled, Setup.Brute);
+	const FSimEvent* DodgeRoll = ReactTestFind(DodgeEvents, ESimEventType::AttackRolled, Setup.Brute);
 	TestTrue(TEXT("Same die either way"), PassRoll && DodgeRoll && PassRoll->Roll == DodgeRoll->Roll);
+	const FSimEvent* PassDamage = ReactTestFind(PassEvents, ESimEventType::Damaged, Setup.Brute);
+	const FSimEvent* DodgeDamage = ReactTestFind(DodgeEvents, ESimEventType::Damaged, Setup.Brute);
+	TestTrue(TEXT("The dodged blow does less before Armor"), PassDamage && DodgeDamage
+		&& DodgeDamage->Total == FMath::Max(0, PassDamage->Total - Rolled));
 	return true;
 }
 
@@ -444,7 +454,7 @@ bool FSimReactionProtectTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const FSimEvent* Roll = ReactTestFind(Events, ESimEventType::AttackRolled, Setup.Brute);
-	TestTrue(TEXT("Contested against the attack total"), Roll && Instinct->Against == Roll->Total);
+	TestTrue(TEXT("Contested against the attack roll"), Roll && Instinct->Against == Roll->Roll);
 	TestTrue(TEXT("Guardian spent its reaction"), State.FindUnit(Setup.Guardian)->Budget.bReactionUsed);
 
 	if (Instinct->bHit)
@@ -459,6 +469,72 @@ bool FSimReactionProtectTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Lost: the assassin takes the hit"), State.FindUnit(Setup.Defender)->HP < AssassinHP);
 		TestEqual(TEXT("Lost: the guardian is untouched"), State.FindUnit(Setup.Guardian)->HP, GuardianHP);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimReactionProtectRangedTest, "Adventuring.Sim.Reactions.ProtectiveInstinctRanged", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSimReactionProtectRangedTest::RunTest(const FString& Parameters)
+{
+	FSimContent Content;
+	if (!ReactTestLoadContent(*this, Content))
+	{
+		return false;
+	}
+
+	// An archer at (0,1) shoots the Magus at (7,1). Mode 0: the Guardian stands at (4,0), next to the line of fire.
+	// Mode 1: it stands at (4,3), two tiles off the line, and isn't asked.
+	for (int32 Mode = 0; Mode < 2; ++Mode)
+	{
+		bool bFound = false;
+		for (uint64 Seed = 1; Seed < 400 && !bFound; ++Seed)
+		{
+			FSimState State;
+			if (!ReactTestMakeState(*this, { TEXT("........"), TEXT("........"), TEXT("........"), TEXT("........") }, Seed, State))
+			{
+				return false;
+			}
+			const int32 Archer = ReactTestPlace(*this, Content, State, TEXT("bandit_archer"), ESimTeam::Enemy, FIntPoint(0, 1));
+			const int32 Magus = ReactTestPlace(*this, Content, State, TEXT("evoker_magus"), ESimTeam::Party, FIntPoint(7, 1));
+			const int32 Guardian = ReactTestPlace(*this, Content, State, TEXT("guardian_warrior"), ESimTeam::Party, Mode == 0 ? FIntPoint(4, 0) : FIntPoint(4, 3));
+			if (Archer == INDEX_NONE || Magus == INDEX_NONE || Guardian == INDEX_NONE)
+			{
+				return false;
+			}
+			State.FindUnit(Magus)->ResourceCurrent = 0; // no Shield
+			ReactTestGiveTurn(State, Archer);
+
+			TArray<FSimEvent> Events;
+			TArray<FSimDecision> Decisions;
+			ReactTestApply(State, Content, FSimCommand::MakeAttack(Archer, Magus),
+				[](const FSimDecision& D) -> int32 { return ReactTestPick(D, ESimReaction::ProtectiveInstinct); }, Events, &Decisions);
+			const FSimEvent* Roll = ReactTestFind(Events, ESimEventType::AttackRolled, Archer);
+			if (!Roll || !Roll->bHit)
+			{
+				continue;
+			}
+			bFound = true;
+			bool bAsked = false;
+			for (const FSimDecision& Decision : Decisions)
+			{
+				bAsked |= Decision.ReactorId == Guardian && ReactTestPick(Decision, ESimReaction::ProtectiveInstinct) != INDEX_NONE;
+			}
+			if (Mode == 1)
+			{
+				TestFalse(TEXT("A Guardian away from the line of fire isn't asked"), bAsked);
+				continue;
+			}
+			TestTrue(TEXT("The Guardian next to the line of fire is offered Protective Instinct"), bAsked);
+			const FSimEvent* Instinct = ReactTestFindReaction(Events, ESimReaction::ProtectiveInstinct);
+			if (TestNotNull(TEXT("Protective Instinct is reported"), Instinct) && Instinct->bHit)
+			{
+				const FSimEvent* Damage = ReactTestFind(Events, ESimEventType::Damaged, Archer);
+				TestTrue(TEXT("Won: the Guardian takes the shot"), !Damage || Damage->TargetId == Guardian);
+				const FSimStatusInstance* Taunt = State.FindUnit(Archer)->FindStatus(ESimStatus::Taunted);
+				TestTrue(TEXT("Won: the archer is Taunted by the Guardian"), Taunt && Taunt->SourceId == Guardian);
+			}
+		}
+		TestTrue(FString::Printf(TEXT("Found a seed where the archer hits (mode %d)"), Mode), bFound);
 	}
 	return true;
 }
@@ -542,8 +618,14 @@ bool FSimReactionOverwatchTest::RunTest(const FString& Parameters)
 	TArray<FSimDecision> Decisions;
 	ReactTestApply(Passed, Content, Approach, ReactTestPassAll, PassEvents, &Decisions);
 	TestEqual(TEXT("Asked exactly once, on entering range"), Decisions.Num(), 1);
-	TestTrue(TEXT("Entered-range window at the first tile in range"),
-		Decisions.Num() == 1 && Decisions[0].Window == ESimReactionWindow::EnteredRange && Decisions[0].Tile == FIntPoint(12, 0));
+	// Asked at the first step that brings the mover into the bow's range (edge to edge), not before.
+	const FSimUnit* Watcher = Start.FindUnit(Marksman);
+	const FSimUnit* Walker = Start.FindUnit(Approach.ActorId);
+	const double RangeNow = Decisions.Num() == 1 ? SimGeo::GapFrom(*Walker, Decisions[0].Pos, *Watcher) : -1.0;
+	const double WeaponRange = SimCombatMath::GetAttackProfile(Content, *Watcher).Range;
+	TestTrue(FString::Printf(TEXT("Entered-range window as it comes into range (gap %.2f m, range %.1f m)"), RangeNow, WeaponRange),
+		Decisions.Num() == 1 && Decisions[0].Window == ESimReactionWindow::EnteredRange
+		&& RangeNow <= WeaponRange + 1.e-6 && RangeNow > WeaponRange - 0.5 - 1.e-6);
 	TestEqual(TEXT("Passing: no shot"), ReactTestCount(PassEvents, ESimEventType::AttackRolled), 0);
 	TestTrue(TEXT("Passing: card kept"), Passed.FindUnit(Marksman)->Hand.Contains(OverwatchId));
 

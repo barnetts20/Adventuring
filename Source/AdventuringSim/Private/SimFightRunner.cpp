@@ -14,7 +14,7 @@ namespace
 		int32 Total = 0;
 		for (const FSimUnit& Unit : State.Units)
 		{
-			if (Unit.Team == ESimTeam::Party)
+			if (Unit.Team == ESimTeam::Party && !Unit.bIllusion)
 			{
 				Total += FMath::Max(0, Unit.HP);
 			}
@@ -28,6 +28,10 @@ namespace
 		TMap<int32, int32> IndexById;
 		for (const FSimUnit& Unit : State.Units)
 		{
+			if (Unit.bIllusion)
+			{
+				continue; // Decoy Double: not a combatant in the stats (what it soaks shows as hits the party didn't take)
+			}
 			FSimUnitFightStats Stats;
 			Stats.UnitId = Unit.Id;
 			Stats.Name = Unit.Name;
@@ -42,8 +46,9 @@ namespace
 			return Index ? &Result.UnitStats[*Index] : nullptr;
 		};
 
-		for (const FSimEvent& Event : Events)
+		for (int32 Index = 0; Index < Events.Num(); ++Index)
 		{
+			const FSimEvent& Event = Events[Index];
 			FSimUnitFightStats* Source = Find(Event.SourceId);
 			FSimUnitFightStats* Target = Find(Event.TargetId);
 			const bool bOpposed = Source && Target && Source->Team != Target->Team;
@@ -85,6 +90,7 @@ namespace
 				if (Source)
 				{
 					++Source->ReactionsUsed;
+					Source->WardingPrayers += Event.Type == ESimEventType::ReactionUsed && Event.Name == FName(SimEnums::ToString(ESimReaction::WardingPrayer)) ? 1 : 0;
 				}
 				break;
 			case ESimEventType::DamagePrevented:
@@ -92,6 +98,56 @@ namespace
 				{
 					Source->DamagePrevented += Event.Value;
 					Source->BlowsTakenForAllies += Event.bHit ? 1 : 0;
+				}
+				break;
+			case ESimEventType::Healed:
+				if (Source && Target && Source->Team == Target->Team)
+				{
+					Source->HealingDone += Event.Value;
+				}
+				break;
+			case ESimEventType::GuardGained:
+				// SourceId is the guarded unit, TargetId the giver.
+				if (Source && Target && Source->Team == Target->Team && Event.SourceId != Event.TargetId)
+				{
+					Target->GuardGiven += Event.Value;
+				}
+				break;
+			case ESimEventType::PathTriggered:
+				if (Source && Event.Name == FName(TEXT("Foretell")))
+				{
+					++Source->ForetellsFired;
+					// Prevented: the blow it fired for didn't drop the ally (no down before the ally's next hit).
+					bool bDowned = false;
+					for (int32 Later = Index + 1; Later < Events.Num(); ++Later)
+					{
+						const FSimEvent& Next = Events[Later];
+						if (Next.Type == ESimEventType::UnitDowned && Next.TargetId == Event.TargetId)
+						{
+							bDowned = true;
+							break;
+						}
+						if (Next.Type == ESimEventType::Damaged && Next.TargetId == Event.TargetId)
+						{
+							bDowned = Later + 1 < Events.Num() && Events[Later + 1].Type == ESimEventType::UnitDowned && Events[Later + 1].TargetId == Event.TargetId;
+							break;
+						}
+					}
+					Source->DownsPrevented += bDowned ? 0 : 1;
+				}
+				else if (Source && Event.Name == FName(TEXT("Redemption")))
+				{
+					++Source->Redemptions;
+				}
+				else if (Source && Event.Name == FName(TEXT("DivineBoost")))
+				{
+					++Source->DivineBoosts;
+				}
+				break;
+			case ESimEventType::TurnUnderControl:
+				if (bOpposed)
+				{
+					++Source->ControlTurns;
 				}
 				break;
 			default:
@@ -161,6 +217,8 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 {
 	FSimFightResult Result;
 	Result.PartyHPStart = SumPartyHP(State);
+	Result.PartyPromptsByReaction.Init(0, SimReactionKinds);
+	Result.PartyChosenByReaction.Init(0, SimReactionKinds);
 
 	TArray<FSimEvent> Events;
 	SimCombat::StartCombat(State, Content, Events);
@@ -237,7 +295,32 @@ FSimFightResult FSimFightRunner::Run(FSimState& State, const FSimContent& Conten
 			const bool bPartyReactor = Reactor && Reactor->Team == ESimTeam::Party;
 			(bPartyReactor ? Result.PartyReactionPrompts : Result.EnemyReactionPrompts) += 1;
 			ISimController& Reacting = bPartyReactor ? PartyController : EnemyController;
-			Command.ReactionAnswers.Add(Reacting.ChooseReaction(DecisionState, Content, Decision));
+			const int32 Answer = Reacting.ChooseReaction(DecisionState, Content, Decision);
+			if (bPartyReactor)
+			{
+				// Count each reaction kind once per prompt, even when two cards offer the same one.
+				TArray<int32, TInlineAllocator<4>> Offered;
+				for (const FSimReactionOption& Option : Decision.Options)
+				{
+					Offered.AddUnique(static_cast<int32>(Option.Reaction));
+				}
+				for (const int32 Kind : Offered)
+				{
+					if (Result.PartyPromptsByReaction.IsValidIndex(Kind))
+					{
+						++Result.PartyPromptsByReaction[Kind];
+					}
+				}
+				if (Decision.Options.IsValidIndex(Answer))
+				{
+					const int32 Kind = static_cast<int32>(Decision.Options[Answer].Reaction);
+					if (Result.PartyChosenByReaction.IsValidIndex(Kind))
+					{
+						++Result.PartyChosenByReaction[Kind];
+					}
+				}
+			}
+			Command.ReactionAnswers.Add(Answer);
 		}
 		if (Applied == ESimApplyResult::NeedsDecision)
 		{

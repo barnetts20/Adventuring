@@ -26,15 +26,24 @@ public:
 	/** Uniform integer in [Min, Max], without modulo bias. Requires Max >= Min. */
 	int32 RangeInclusive(int32 Min, int32 Max);
 
-	/** One die with the given number of sides: 1..Sides. */
-	int32 RollDie(int32 Sides) { return RangeInclusive(1, Sides); }
+	/** Uniform real in [0, 1), 53 bits from two draws. */
+	double NextUnit();
 
-	/** Sum of Count dice of the given size (e.g. 2d6 -> RollDice(2, 6)). */
-	int32 RollDice(int32 Count, int32 Sides);
+	/** Uniform real in [Min, Max). Requires Max >= Min. */
+	double Uniform(double Min, double Max);
+
+	/** Percentile roll, 1..100, higher is better. Hit, crit, check and quality chances are read off it. */
+	int32 RollPercent() { return RangeInclusive(1, 100); }
 
 	/** Raw state, for save games and replay checks. */
 	uint64 GetState() const { return State; }
 	uint64 GetIncrement() const { return Increment; }
+	/** Puts back a state read with GetState and GetIncrement (save games): the stream carries on exactly where it was. */
+	void SetRawState(uint64 InState, uint64 InIncrement)
+	{
+		State = InState;
+		Increment = InIncrement | 1u;
+	}
 
 private:
 	/** Uniform integer in [0, Bound). Bound must be > 0. */

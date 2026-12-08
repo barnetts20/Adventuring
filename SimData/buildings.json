@@ -1,0 +1,2832 @@
+{
+ "_comment": "Walkable zone layouts (SimZoneLayout). Each place in areas.json has a blueprint here, drawn north up with its front on the bottom row: buildings face a road, open lots face a trail, exits sit on the map edge. One cell is one combat tile (1.5 m); walls are drawn as thin segments between wall cells' middles, so the party walks in metres at any angle. 'kinds' says how each zone kind is laid out: map size (scaled by the zone's size class unless 'sizes' gives it), roads, fillers, and what lies 'under' (sewers, caves, catacombs). Settlements are laid out on a street graph ('streets'): main roads 'road' cells wide curve in from the ways out to a plaza 'plaza' cells across, side streets branch off them every 'block' cells or so ('branch' percent of the chances), 'lanes' generations deep, wandering up to 'bend' degrees every ten metres and joining the first street they meet; a 'wall' kind gets an organic ring wall with its gate where the main road comes in. Every building is turned to face its street, 'setback' metres back (least, most) and 'gap' cells from its neighbours (least, most); 'rows' are blueprints packed along every street (rowPercent of the frontage). A settlement is split into 'quarters' (about 'size' metres across each, more on a bigger map), each drawn from the 'list' by 'weight' (a city district whose name holds one of its 'districts' words is mostly that kind) and named from its 'names': each has its own 'streets' (any of the settings above; the rest are the settlement's), its own 'fill' houses and 'rows', a 'square' of its own (radius in cells) if it gives one, and the 'places' that stand in it (the market in the market quarter). The wilds are bent onto the ground instead ('warp': the biggest bend in metres, the bends' length in metres, and the most degrees a lot with room round it is turned on top), so their trails curve and their lots stand at angles.",
+ "hoursPerCell": 0.02,
+ "hidden": {
+  "trapdoorDC": 13,
+  "secretDoorDC": 15,
+  "sinkholeDC": 12,
+  "noticeReach": 5.0
+ },
+ "legend": {
+  "#": "wall",
+  ".": "floor (inside walls) or ground (outside)",
+  ",": "ground in the lot (yard)",
+  "_": "paving (road)",
+  "D": "door; the one on the bottom row is the front door, which faces the road",
+  "d": "inner door",
+  "E": "entrance of an open lot (bottom row), where the trail or road comes in",
+  "=": "fence",
+  "~": "water",
+  "T": "tree",
+  "R": "rock",
+  "*": "rubble (difficult)",
+  ">": "the way down to the site's dungeon",
+  "S": "where a hidden way goes, if this place has one",
+  " ": "not part of the lot (left as it is); on other floors, not part of that floor",
+  "1-9": "NPC spots, tagged in 'spots'",
+  "a-z": "props, from 'props'",
+  "^": "stairs up, to stairs down 'V' on the floor above",
+  "V": "stairs down, over stairs up '^'",
+  "H": "a ladder, to the ladder above or the trap door over it",
+  "%": "a hidden trap door, over open floor on the floor below",
+  "U": "a hidden sinkhole, a one-way drop to the floor below",
+  "$": "a secret door (hidden)",
+  "floors": "a variant may be {rows, floors: {'1': rows, '-1': rows}}: upper floors and cellars, the ground's size, under or over cells of the lot"
+ },
+ "props": {
+  "c": {
+   "id": "counter",
+   "blocks": true,
+   "cover": true
+  },
+  "b": {
+   "id": "bed",
+   "blocks": true,
+   "cover": false
+  },
+  "t": {
+   "id": "table",
+   "blocks": true,
+   "cover": true
+  },
+  "h": {
+   "id": "hearth",
+   "blocks": true,
+   "cover": false
+  },
+  "k": {
+   "id": "barrels",
+   "blocks": true,
+   "cover": true
+  },
+  "s": {
+   "id": "shelf",
+   "blocks": true,
+   "cover": false
+  },
+  "a": {
+   "id": "altar",
+   "blocks": true,
+   "cover": true
+  },
+  "p": {
+   "id": "pew",
+   "blocks": true,
+   "cover": true
+  },
+  "n": {
+   "id": "anvil",
+   "blocks": true,
+   "cover": true
+  },
+  "f": {
+   "id": "forge",
+   "blocks": true,
+   "cover": false
+  },
+  "w": {
+   "id": "well",
+   "blocks": true,
+   "cover": true
+  },
+  "y": {
+   "id": "hay",
+   "blocks": true,
+   "cover": true
+  },
+  "x": {
+   "id": "crates",
+   "blocks": true,
+   "cover": true
+  },
+  "g": {
+   "id": "grave",
+   "blocks": true,
+   "cover": true
+  },
+  "m": {
+   "id": "stall",
+   "blocks": true,
+   "cover": true
+  },
+  "o": {
+   "id": "log",
+   "blocks": true,
+   "cover": true
+  },
+  "q": {
+   "id": "boulder",
+   "blocks": true,
+   "cover": true
+  },
+  "i": {
+   "id": "campfire",
+   "blocks": true,
+   "cover": false
+  },
+  "u": {
+   "id": "tent",
+   "blocks": true,
+   "cover": false
+  },
+  "v": {
+   "id": "statue",
+   "blocks": true,
+   "cover": true
+  },
+  "l": {
+   "id": "lantern",
+   "blocks": true,
+   "cover": false
+  },
+  "e": {
+   "id": "desk",
+   "blocks": true,
+   "cover": true
+  },
+  "j": {
+   "id": "post",
+   "blocks": true,
+   "cover": false
+  },
+  "r": {
+   "id": "grate",
+   "blocks": false,
+   "cover": false
+  },
+  "z": {
+   "id": "rug",
+   "blocks": false,
+   "cover": false
+  }
+ },
+ "templates": [
+  {
+   "id": "inn",
+   "for": [
+    "inn"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "############",
+      "#b.b#h..kkk#",
+      "#...d.....1#",
+      "#b.b#..cccc#",
+      "#####V....^#",
+      "#3t.t2.t.t.#",
+      "#....3...3.#",
+      "#####D######"
+     ],
+     "floors": {
+      "1": [
+       "############",
+       "#b.4#b..#b4#",
+       "#...#.4.#..#",
+       "##d###d###d#",
+       "#.........V#",
+       "############",
+       "            ",
+       "            "
+      ],
+      "-1": [
+       "############",
+       "#kk..k#xxkk#",
+       "#.........S#",
+       "#k...#.....#",
+       "#####^.....#",
+       "    #k.k.k.#",
+       "    ########",
+       "            "
+      ]
+     }
+    },
+    {
+     "rows": [
+      "##########",
+      "#b.#b.#kk#",
+      "#..d..#1.#",
+      "##d####c.#",
+      "#......c.#",
+      "#3t..2...#",
+      "#.t.3.t3.#",
+      "#.......^#",
+      "####D#####"
+     ],
+     "floors": {
+      "1": [
+       "          ",
+       "          ",
+       "          ",
+       "##########",
+       "#b.4#b..b#",
+       "#...d....#",
+       "##d####d##",
+       "#b.....4V#",
+       "##########"
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "innkeeper"
+    ],
+    "2": [
+     "server",
+     "camp cook"
+    ],
+    "3": [
+     "bard",
+     "traveller",
+     "off-duty soldier",
+     "any"
+    ],
+    "4": [
+     "guest",
+     "traveller",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "market",
+   "for": [
+    "market"
+   ],
+   "anchor": "road",
+   "paved": true,
+   "variants": [
+    [
+     "  ,,,,,,,,,  ",
+     " ,m1,,m1,,m1,",
+     " ,m,,,m,,,m, ",
+     ",,,,,,,,,,,,,",
+     ",m1,,2,,,m1,,",
+     ",m,,,,,,,m,, ",
+     ",,,,,,E,,,,, "
+    ]
+   ],
+   "spots": {
+    "1": [
+     "merchant",
+     "peddler",
+     "fishmonger",
+     "spice trader"
+    ],
+    "2": [
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "temple",
+   "for": [
+    "temple"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###########",
+      "#s..a1a..s#",
+      "#....2....#",
+      "#.p.p.p.p.#",
+      "#.p.p.p.p.#",
+      "#.p.p.p.p.#",
+      "#....3..V.#",
+      "#####D#####"
+     ],
+     "floors": {
+      "-1": [
+       "           ",
+       "           ",
+       "           ",
+       "      #####",
+       "      #g.g#",
+       "      #...#",
+       "      #.^.#",
+       "      #####"
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "priest"
+    ],
+    "2": [
+     "acolyte",
+     "sexton"
+    ],
+    "3": [
+     "pilgrim",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "chapel",
+   "for": [
+    "chapel",
+    "shrine"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "#######",
+     "#.a1a.#",
+     "#..2..#",
+     "#p.S.p#",
+     "#p...p#",
+     "###D###"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "priest",
+     "shrine keeper"
+    ],
+    "2": [
+     "sexton",
+     "acolyte",
+     "pilgrim",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "smithy",
+   "for": [
+    "smithy"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "#########",
+     "#s.e#..b#",
+     "#.1.d..b#",
+     "##d######",
+     ",f.n2,,x,",
+     ",,,,,,,,,",
+     ",,,,E,,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "merchant"
+    ],
+    "2": [
+     "smith",
+     "apprentice",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "keep",
+   "for": [
+    "keep"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "#############",
+      "#b.b#s.e.s#k#",
+      "#...d.....d.#",
+      "#b.b#..1..#k#",
+      "#####.....###",
+      "#x.......2.^#",
+      "#x.v..S..v..#",
+      "#.....3.....#",
+      "######D######"
+     ],
+     "floors": {
+      "1": [
+       "#############",
+       "#.....#..^..#",
+       "#.4...d.....#",
+       "#.....#.....#",
+       "####d######.#",
+       "#.........dV#",
+       "#.4.......#.#",
+       "#.........###",
+       "#############"
+      ],
+      "2": [
+       "      #######",
+       "      #..V..#",
+       "      #.....#",
+       "      #######",
+       "             ",
+       "             ",
+       "             ",
+       "             ",
+       "             "
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "captain of the guard",
+     "steward",
+     "reeve"
+    ],
+    "2": [
+     "guard",
+     "any"
+    ],
+    "3": [
+     "guard",
+     "any"
+    ],
+    "4": [
+     "guard",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "guildhall",
+   "for": [
+    "guildhall"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###########",
+      "#s.s#.x.xx#",
+      "#.1.d..S..#",
+      "#e..#3..H.#",
+      "##d########",
+      "#...t.t.2.#",
+      "#.........#",
+      "#####D#####"
+     ],
+     "floors": {
+      "-1": [
+       "    #######",
+       "    #x.x.x#",
+       "    #.....#",
+       "    #...H.#",
+       "    #######",
+       "           ",
+       "           ",
+       "           "
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "guildmaster"
+    ],
+    "2": [
+     "clerk",
+     "any"
+    ],
+    "3": [
+     "fence"
+    ]
+   }
+  },
+  {
+   "id": "barn",
+   "for": [
+    "barn"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "#########",
+     "#yy...yy#",
+     "#y..1..y#",
+     "#...S...#",
+     "#x.....x#",
+     "###D#####",
+     ",,,,2,,,,",
+     ",,,,E,,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "farmer",
+     "any"
+    ],
+    "2": [
+     "farmhand",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "mill",
+   "for": [
+    "mill"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "~~~~~~~~~",
+     "~~~#####~",
+     ",,,#.x.#,",
+     ",,,#.1.#,",
+     ",,,#k..#,",
+     ",,,##D##,",
+     ",,,,,,,,,",
+     ",,,,E,,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "miller",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "farmstead",
+   "for": [
+    "farmstead"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "===========",
+     "=,,y,,,,y,=",
+     "=,,,,2,,,,=",
+     "=#####,,,,=",
+     "=#b.h#,,x,=",
+     "=#.1.#,,,,=",
+     "=##D##,,,,=",
+     "=,,,,,,,,,=",
+     "=====E====="
+    ]
+   ],
+   "spots": {
+    "1": [
+     "farmer",
+     "smallholder"
+    ],
+    "2": [
+     "goatherd",
+     "farmhand",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "homes",
+   "for": [
+    "homes"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "#######",
+     "#b.h.b#",
+     "#..1..#",
+     "#t..S.#",
+     "###D###",
+     ",,,2,,,",
+     ",,,E,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "elder",
+     "villager",
+     "any"
+    ],
+    "2": [
+     "carpenter",
+     "villager",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "square",
+   "for": [
+    "square"
+   ],
+   "anchor": "center",
+   "paved": true,
+   "variants": [
+    [
+     "____l____",
+     "_1_____2_",
+     "____w____",
+     "l__v_v__l",
+     "_2_____1_",
+     "____l____"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "town crier",
+     "guard",
+     "official"
+    ],
+    "2": [
+     "beggar",
+     "merchant",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "sewers",
+   "for": [
+    "sewers"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      " ,,,,, ",
+      ",,x,,x,",
+      ",,,H,,,",
+      ",,,,,,,",
+      ",,,E,,,"
+     ],
+     "floors": {
+      "-1": [
+       " ##### ",
+       " #.S.# ",
+       " #.H.# ",
+       " #k..# ",
+       " ##### "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "for": [
+    "gate"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " ,1_2, ",
+     "##___##",
+     " #___# ",
+     "  ___  "
+    ]
+   ],
+   "spots": {
+    "1": [
+     "guard",
+     "toll keeper"
+    ],
+    "2": [
+     "toll keeper",
+     "guard",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "lane",
+   "for": [
+    "lane"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " =,_,= ",
+     " =1_,= ",
+     "  ,_,  "
+    ]
+   ],
+   "spots": {
+    "1": [
+     "shepherd",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "lychgate",
+   "for": [
+    "lychgate"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " ,___, ",
+     "==j_j==",
+     "  ___  "
+    ]
+   ]
+  },
+  {
+   "id": "trailhead",
+   "for": [
+    "trailhead"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " ,,_,, ",
+     " ,j_,, ",
+     "  ,_,  "
+    ]
+   ]
+  },
+  {
+   "id": "approach",
+   "for": [
+    "approach"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " *,_,* ",
+     " q,_*, ",
+     "  ,_,  "
+    ]
+   ]
+  },
+  {
+   "id": "mouth",
+   "for": [
+    "mouth"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " R,_,R ",
+     "RR,_,RR",
+     "  ,_,  "
+    ]
+   ]
+  },
+  {
+   "id": "stair",
+   "for": [
+    "stair"
+   ],
+   "anchor": "entry",
+   "variants": [
+    [
+     " #,_,# ",
+     "##,_,##",
+     "  ,_,  "
+    ]
+   ]
+  },
+  {
+   "id": "firepit",
+   "for": [
+    "firepit"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "  ,,,,,  ",
+     " ,o,,,o, ",
+     ",,,1,2,,,",
+     ",o,,i,,o,",
+     ",,,,3,,,,",
+     " ,,,,,,, ",
+     "  ,,E,,  "
+    ]
+   ],
+   "spots": {
+    "1": [
+     "hunter",
+     "trapper"
+    ],
+    "2": [
+     "woodcutter",
+     "any"
+    ],
+    "3": [
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "tents",
+   "for": [
+    "tents"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     " ,,,,,,,, ",
+     ",uu,,,uu,,",
+     ",uu1,,uu,,",
+     ",,,,,2,,,,",
+     ",,uu,,,x,,",
+     ",,uu,3,,,,",
+     " ,,,E,,,, "
+    ]
+   ],
+   "spots": {
+    "1": [
+     "drover",
+     "tinker"
+    ],
+    "2": [
+     "camp cook"
+    ],
+    "3": [
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "ford",
+   "for": [
+    "ford"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "~~~~~~~",
+     "~~*,*~~",
+     "~~,,,~~",
+     ",,,S,,,",
+     ",,,E,,,"
+    ]
+   ]
+  },
+  {
+   "id": "graves",
+   "for": [
+    "graves"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     ",,,,,,,,,",
+     ",g,g,g,g,",
+     ",,,,,,,,,",
+     ",g,g,1,g,",
+     ",,,S,,,,,",
+     ",g,g,g,g,",
+     ",,,,E,,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "gravedigger",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "mausoleum",
+   "for": [
+    "mausoleum"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "#######",
+      "#v...v#",
+      "#.g.g.#",
+      "#..V..#",
+      "#.g.g.#",
+      "###D###"
+     ],
+     "floors": {
+      "-1": [
+       "#######",
+       "#g.S.g#",
+       "#.....#",
+       "#g.^.g#",
+       "#.....#",
+       "#######"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "crypt",
+   "for": [
+    "crypt"
+   ],
+   "anchor": "road",
+   "variants": [
+    [
+     "#####",
+     "#.>.#",
+     "#...#",
+     "##D##",
+     ",,,,,",
+     ",,E,,"
+    ]
+   ]
+  },
+  {
+   "id": "rubble",
+   "for": [
+    "rubble"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     " *#,,*, ",
+     "*,,,#,,*",
+     "#,*,,,,#",
+     ",,,S,*,,",
+     " *,,E,# "
+    ]
+   ]
+  },
+  {
+   "id": "hideout",
+   "for": [
+    "hideout"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "##*####",
+     "#x..>.#",
+     "*.....#",
+     "#x...x*",
+     "###D###"
+    ]
+   ]
+  },
+  {
+   "id": "courtyard",
+   "for": [
+    "courtyard"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "#*###*##",
+     "#,,,,,,#",
+     "*,v,,S,,",
+     "#,,,,,,#",
+     "#,,,,,,*",
+     "###E####"
+    ]
+   ]
+  },
+  {
+   "id": "clearing",
+   "for": [
+    "clearing"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "  ,,,,,  ",
+     " ,,o,,,, ",
+     ",,,,,,q,,",
+     ",,,,S,,,,",
+     " ,,,,,,, ",
+     "  ,,E,,  "
+    ]
+   ]
+  },
+  {
+   "id": "thicket",
+   "for": [
+    "thicket"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     " TT,,T ",
+     "T,,,,,T",
+     ",,T,S,,",
+     "T,,,,T,",
+     " ,,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "ridge",
+   "for": [
+    "ridge"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "RRRRRRR",
+     "R,q,,,R",
+     ",,,,S,,",
+     ",,,q,,,",
+     " ,,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "stream",
+   "for": [
+    "stream"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "~~~~~~~~",
+     "~~~~~~~~",
+     ",,*,,,,,",
+     ",,,S,,o,",
+     " ,,,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "ledge",
+   "for": [
+    "ledge"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "RRRRRR",
+     "R,,,,R",
+     ",,S,q,",
+     " ,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "grove",
+   "for": [
+    "grove"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     " T,,,T ",
+     "T,,v,,T",
+     ",,,S,,,",
+     "T,,,,,T",
+     " ,,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "hut",
+   "for": [
+    "hut"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     ",#####,",
+     ",#b.h#,",
+     ",#.1.#,",
+     ",##D##,",
+     ",o,,,,,",
+     ",,,E,,,"
+    ]
+   ],
+   "spots": {
+    "1": [
+     "hermit",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "warren",
+   "for": [
+    "warren"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     " RRRRR ",
+     "RR,>,RR",
+     "R,,,,,R",
+     ",,,,,,,",
+     " ,,E,, "
+    ]
+   ]
+  },
+  {
+   "id": "tower",
+   "for": [
+    "tower"
+   ],
+   "anchor": "open",
+   "variants": [
+    {
+     "rows": [
+      " ##### ",
+      "##...##",
+      "#..>..#",
+      "#...^.#",
+      "##...##",
+      " ##D## "
+     ],
+     "floors": {
+      "1": [
+       " ##### ",
+       "##...##",
+       "#.....#",
+       "#.^.V.#",
+       "##...##",
+       " ##### "
+      ],
+      "2": [
+       " ##### ",
+       "##...##",
+       "#.....#",
+       "#.V...#",
+       "##...##",
+       " ##### "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "depths",
+   "for": [
+    "depths"
+   ],
+   "anchor": "open",
+   "variants": [
+    [
+     "R*RRR*R",
+     "*,,,,,*",
+     "R,,>,,R",
+     "*,,,,,*",
+     "R,,E,,R"
+    ]
+   ]
+  },
+  {
+   "id": "cathedral",
+   "for": [
+    "cathedral"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "#####################",
+      "#..v.............v..#",
+      "#.......l.a.l.......#",
+      "#.........1.........#",
+      "#....#..2...2..#....#",
+      "#...................#",
+      "#...................#",
+      "#....#.........#....#",
+      "#......ppp.ppp......#",
+      "#................3..#",
+      "#....#.ppp.ppp.#....#",
+      "#...................#",
+      "#......ppp3ppp......#",
+      "#....#.........#....#",
+      "#......ppp.ppp......#",
+      "#...................#",
+      "#....#.ppp.ppp.#....#",
+      "#...................#",
+      "#......ppp.ppp......#",
+      "#....#.........#....#",
+      "#......ppp.ppp......#",
+      "#...................#",
+      "##########d##########",
+      "#...................#",
+      "#.V..........4....^.#",
+      "#...................#",
+      "##########D##########"
+     ],
+     "floors": {
+      "1": [
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "               ######",
+       "               #l...#",
+       "               #..V.#",
+       "               #....#",
+       "               ######"
+      ],
+      "-1": [
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "                     ",
+       "##########           ",
+       "#........#           ",
+       "#....g.g.#           ",
+       "#........#           ",
+       "#....g.g.#           ",
+       "#........#           ",
+       "#.^......#           ",
+       "#......S.#           ",
+       "##########           "
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "priest"
+    ],
+    "2": [
+     "acolyte",
+     "priest"
+    ],
+    "3": [
+     "pilgrim",
+     "any"
+    ],
+    "4": [
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "palace",
+   "for": [
+    "palace"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###########################",
+      "#......l.....e.....l......#",
+      "#..........2.1............#",
+      "#............z............#",
+      "#...v........z........v...#",
+      "#............z............#",
+      "#............z............#",
+      "#.^......3...z...3........#",
+      "#.........................#",
+      "#############D#############",
+      "#b....#,,,,,,,,,,,,,#....h#",
+      "#...4.#,T,,,,v,,,,T,#..5..#",
+      "#b....#,,,,,,,,,,,,,#.....#",
+      "#..t..#,,,,,,,,,,,,,#..t..#",
+      "#.....D,,,,,,w,,,,,,D.....#",
+      "#.....#,,,,,,,,,,,,,#.....#",
+      "#b....#,,,,,,,,,,,,,#.....#",
+      "#.....#,,,,,,,,,,,,,#.....#",
+      "#b....#,T,,,,,,,,,T,#.V...#",
+      "#.....#,,,,3,,,3,,,,#...kk#",
+      "#######======E======#######"
+     ],
+     "floors": {
+      "1": [
+       "###########################",
+       "#s...e...#..b.b..#..b...b.#",
+       "#........#.......#........#",
+       "#........#.......#........#",
+       "#........d.......d........#",
+       "#........#...z...#........#",
+       "#........#.......#........#",
+       "#.V......#.......#........#",
+       "#........#.......#........#",
+       "###########################",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           "
+      ],
+      "-1": [
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                           ",
+       "                    #######",
+       "                    #x...k#",
+       "                    #....k#",
+       "                    #.....#",
+       "                    #...S.#",
+       "                    #.....#",
+       "                    #.^...#",
+       "                    #.....#",
+       "                    #######"
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "noble",
+     "steward"
+    ],
+    "2": [
+     "steward",
+     "courtier"
+    ],
+    "3": [
+     "guard"
+    ],
+    "4": [
+     "soldier",
+     "guard"
+    ],
+    "5": [
+     "server",
+     "innkeeper"
+    ]
+   }
+  },
+  {
+   "id": "hall",
+   "for": [
+    "hall"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###################",
+      "#.m.m.........m.mV#",
+      "#.................#",
+      "#.1.............1.#",
+      "#....#.......#....#",
+      "#.................#",
+      "D.......c.c.......D",
+      "#........2........#",
+      "#....#.......#....#",
+      "#k................#",
+      "#........3........#",
+      "#.m.............m.#",
+      "#########D#########"
+     ],
+     "floors": {
+      "-1": [
+       "            #######",
+       "            #xx..^#",
+       "            #.....#",
+       "            #.....#",
+       "            #.....#",
+       "            #k....#",
+       "            #######",
+       "                   ",
+       "                   ",
+       "                   ",
+       "                   ",
+       "                   ",
+       "                   "
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "merchant",
+     "peddler"
+    ],
+    "2": [
+     "spice trader",
+     "fishmonger"
+    ],
+    "3": [
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "warehouse",
+   "for": [
+    "warehouse"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###############",
+      "#............H#",
+      "#.xxx.....xxx.#",
+      "#.xxx.....xxx.#",
+      "#.............#",
+      "#.............#",
+      "#.xxx.....xxx.#",
+      "#.xxx.....xxx.#",
+      "#......2......#",
+      "#.............#",
+      "#.xxx.....xxx.#",
+      "#.xxx.....xxx.#",
+      "#.............#",
+      "#.............#",
+      "#k.........1ek#",
+      "#.............#",
+      "#######D#######"
+     ],
+     "floors": {
+      "1": [
+       "###############",
+       "#............H#",
+       "#.xx..........#",
+       "#.............#",
+       "#.............#",
+       "#.............#",
+       "#..........x..#",
+       "#.............#",
+       "#.............#",
+       "#.............#",
+       "#.xx..........#",
+       "#.............#",
+       "#..........k..#",
+       "#.............#",
+       "#.............#",
+       "#.............#",
+       "###############"
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "clerk",
+     "fence"
+    ],
+    "2": [
+     "porter",
+     "dockhand"
+    ]
+   }
+  },
+  {
+   "id": "barracks",
+   "for": [
+    "barracks"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "#################",
+      "#b...b.#.......s#",
+      "#......#.......s#",
+      "#b...b.#..t..t..#",
+      "#..2...#.2......#",
+      "#b...b.#........#",
+      "#......d..t..t..#",
+      "#b...b.#........#",
+      "#......#........#",
+      "#b...b.#...1...n#",
+      "#......#........#",
+      "#......#......^.#",
+      "########D########"
+     ],
+     "floors": {
+      "1": [
+       "       ##########",
+       "       #.b.b.b..#",
+       "       #........#",
+       "       #........#",
+       "       #........#",
+       "       #.b.b.b..#",
+       "       #........#",
+       "       #........#",
+       "       #........#",
+       "       #........#",
+       "       #........#",
+       "       #......V.#",
+       "       ##########"
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "sergeant",
+     "captain of the guard"
+    ],
+    "2": [
+     "soldier",
+     "guard"
+    ]
+   }
+  },
+  {
+   "id": "manor",
+   "for": [
+    "manor"
+   ],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "###############",
+      "#b.b.e.#.....s#",
+      "#......#..t...#",
+      "#......#..1...#",
+      "#......#......#",
+      "####d#####d####",
+      "#h............#",
+      "#..2t......3.V#",
+      "#^............#",
+      "#######D#######",
+      "=,,,,,,,,,,,,,=",
+      "=,T,,,,,,,,,T,=",
+      "=,,,,,,,,,,,,,=",
+      "=======E======="
+     ],
+     "floors": {
+      "1": [
+       "###############",
+       "#..b.b....b.b.#",
+       "#.............#",
+       "#.............#",
+       "#......z......#",
+       "#.............#",
+       "#.............#",
+       "#.............#",
+       "#V............#",
+       "###############",
+       "               ",
+       "               ",
+       "               ",
+       "               "
+      ],
+      "-1": [
+       "               ",
+       "               ",
+       "               ",
+       "               ",
+       "        #######",
+       "        #kk...#",
+       "        #.....#",
+       "        #....^#",
+       "        #..S..#",
+       "        #######",
+       "               ",
+       "               ",
+       "               ",
+       "               "
+      ]
+     }
+    }
+   ],
+   "spots": {
+    "1": [
+     "noble"
+    ],
+    "2": [
+     "steward"
+    ],
+    "3": [
+     "server",
+     "any"
+    ]
+   }
+  },
+  {
+   "id": "rowhouse",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "#####",
+     "#b.h#",
+     "#...#",
+     "#t..#",
+     "#...#",
+     "##D##"
+    ],
+    {
+     "rows": [
+      "#####",
+      "#b.^#",
+      "#...#",
+      "#t..#",
+      "#...#",
+      "##D##"
+     ],
+     "floors": {
+      "1": [
+       "#####",
+       "#b.V#",
+       "#...#",
+       "#b..#",
+       "#####",
+       "     "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "townhouse",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "####",
+      "#^b#",
+      "#..#",
+      "#..#",
+      "#t.#",
+      "#..#",
+      "#D##"
+     ],
+     "floors": {
+      "1": [
+       "####",
+       "#Vb#",
+       "#..#",
+       "#^.#",
+       "#..#",
+       "####",
+       "    "
+      ],
+      "2": [
+       "####",
+       "#b.#",
+       "#..#",
+       "#V.#",
+       "####",
+       "    ",
+       "    "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "tenement",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "#######",
+      "#^..#b#",
+      "#...d.#",
+      "#t..#b#",
+      "#...###",
+      "#.....#",
+      "#h....#",
+      "###D###"
+     ],
+     "floors": {
+      "1": [
+       "#######",
+       "#V..#b#",
+       "#...d.#",
+       "#b..#b#",
+       "#...###",
+       "#b...^#",
+       "#.....#",
+       "#######"
+      ],
+      "2": [
+       "#######",
+       "#b..#b#",
+       "#...d.#",
+       "#b..#b#",
+       "#...###",
+       "#b...V#",
+       "#.....#",
+       "#######"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "shopfront",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    {
+     "rows": [
+      "######",
+      "#ks^.#",
+      "#....#",
+      "#cc.c#",
+      "#....#",
+      "##D###"
+     ],
+     "floors": {
+      "1": [
+       "######",
+       "#b.V.#",
+       "#....#",
+       "#b..b#",
+       "######",
+       "      "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "workshop",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "######",
+     "#f..x#",
+     "#..n.#",
+     "#....#",
+     "#k..x#",
+     "###D##"
+    ]
+   ]
+  },
+  {
+   "id": "house",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "#####",
+     "#b.h#",
+     "#...#",
+     "##D##"
+    ],
+    {
+     "rows": [
+      "#######",
+      "#b.#.h#",
+      "#..d..#",
+      "#t...H#",
+      "###D###"
+     ],
+     "floors": {
+      "-1": [
+       "       ",
+       "  #####",
+       "  #xk.#",
+       "  #..H#",
+       "  #####"
+      ]
+     }
+    },
+    {
+     "rows": [
+      "######",
+      "#b..x#",
+      "#t.%.#",
+      "##D###",
+      ",,,,,,",
+      ",,E,,,"
+     ],
+     "floors": {
+      "-1": [
+       "      ",
+       " #####",
+       " #x.k#",
+       " #####",
+       "      ",
+       "      "
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "shed",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "####",
+     "#xx#",
+     "#..#",
+     "#D##"
+    ]
+   ]
+  },
+  {
+   "id": "garden",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "=======",
+     "=yy,yy=",
+     "=,,,,,=",
+     "=yy,yy=",
+     "===E==="
+    ]
+   ]
+  },
+  {
+   "id": "plot",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     ",,,,,,",
+     ",g,,g,",
+     ",,,,,,",
+     ",g,,g,",
+     ",,E,,,"
+    ]
+   ]
+  },
+  {
+   "id": "ruin",
+   "for": [],
+   "anchor": "road",
+   "variants": [
+    [
+     "#*##*",
+     "*,,,#",
+     "#,x,*",
+     "#,,,,",
+     "##E*#"
+    ],
+    [
+     "##*###",
+     "#,,,,*",
+     "*,,q,#",
+     "###E##"
+    ]
+   ]
+  }
+ ],
+ "kinds": [
+  {
+   "kind": "town",
+   "style": "settlement",
+   "size": [
+    60,
+    50
+   ],
+   "road": 2,
+   "wall": "#",
+   "streets": {
+    "block": 14,
+    "lanes": 2,
+    "branch": 80,
+    "bend": 14,
+    "plaza": 5,
+    "gap": [
+     1,
+     3
+    ],
+    "setback": [
+     0,
+     1.5
+    ]
+   },
+   "fill": [
+    "house",
+    "house",
+    "shed",
+    "garden"
+   ],
+   "fillCount": [
+    9,
+    13
+   ],
+   "trees": 4,
+   "under": "sewers",
+   "sizes": {
+    "small": {
+     "size": [
+      50,
+      42
+     ],
+     "fill": [
+      5,
+      8
+     ]
+    }
+   },
+   "quarters": {
+    "size": 50,
+    "list": [
+     {
+      "quarter": "market",
+      "weight": 3,
+      "names": [
+       "the Market Ward",
+       "Merchants' Row",
+       "the Cheaps",
+       "Chandlers' End"
+      ],
+      "districts": [
+       "Market",
+       "Cheap"
+      ],
+      "places": [
+       "market",
+       "inn",
+       "guildhall"
+      ],
+      "square": 5,
+      "fill": [
+       "house",
+       "house",
+       "shed"
+      ],
+      "rows": [
+       "shopfront",
+       "workshop"
+      ],
+      "rowPercent": 45,
+      "streets": {
+       "gap": [
+        0,
+        2
+       ],
+       "setback": [
+        0,
+        0.5
+       ]
+      }
+     },
+     {
+      "quarter": "craft",
+      "weight": 2,
+      "names": [
+       "the Smithies",
+       "Tanners' Lane",
+       "the Workyards",
+       "Coopers' Row"
+      ],
+      "districts": [
+       "Tanner",
+       "Shambles",
+       "Docks"
+      ],
+      "places": [
+       "smithy",
+       "barn",
+       "mill",
+       "warehouse"
+      ],
+      "fill": [
+       "shed",
+       "house",
+       "shed",
+       "workshop"
+      ],
+      "streets": {
+       "block": 12,
+       "gap": [
+        1,
+        2
+       ],
+       "setback": [
+        0,
+        1
+       ]
+      }
+     },
+     {
+      "quarter": "rich",
+      "weight": 2,
+      "names": [
+       "Highgate",
+       "the Upper Town",
+       "Temple Hill",
+       "the Green"
+      ],
+      "districts": [
+       "High",
+       "Hill",
+       "Temple"
+      ],
+      "places": [
+       "temple",
+       "keep",
+       "chapel",
+       "manor",
+       "cathedral",
+       "palace",
+       "hall"
+      ],
+      "fill": [
+       "house",
+       "garden",
+       "house"
+      ],
+      "streets": {
+       "block": 24,
+       "lanes": 1,
+       "branch": 50,
+       "bend": 8,
+       "gap": [
+        3,
+        6
+       ],
+       "setback": [
+        2,
+        4
+       ]
+      }
+     },
+     {
+      "quarter": "poor",
+      "weight": 2,
+      "names": [
+       "the Warrens",
+       "the Lower Town",
+       "Rag Lane",
+       "the Rookery"
+      ],
+      "districts": [
+       "Warren",
+       "Bridge",
+       "Old"
+      ],
+      "places": [
+       "homes"
+      ],
+      "fill": [
+       "house",
+       "shed",
+       "house"
+      ],
+      "rows": [
+       "rowhouse"
+      ],
+      "rowPercent": 85,
+      "streets": {
+       "block": 12,
+       "lanes": 2,
+       "branch": 95,
+       "bend": 14,
+       "gap": [
+        0,
+        0
+       ],
+       "setback": [
+        0,
+        0.5
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "kind": "village",
+   "style": "settlement",
+   "size": [
+    54,
+    44
+   ],
+   "road": 1,
+   "streets": {
+    "block": 14,
+    "lanes": 1,
+    "branch": 55,
+    "bend": 22,
+    "plaza": 4,
+    "gap": [
+     2,
+     5
+    ],
+    "setback": [
+     0.5,
+     3
+    ]
+   },
+   "fill": [
+    "house",
+    "house",
+    "garden",
+    "shed"
+   ],
+   "fillCount": [
+    5,
+    8
+   ],
+   "trees": 10,
+   "sizes": {
+    "small": {
+     "size": [
+      46,
+      38
+     ],
+     "fill": [
+      3,
+      5
+     ]
+    }
+   },
+   "quarters": {
+    "size": 45,
+    "list": [
+     {
+      "quarter": "green",
+      "weight": 2,
+      "names": [
+       "the Green",
+       "Church End",
+       "the Street",
+       "Townsend"
+      ],
+      "districts": [],
+      "places": [
+       "inn",
+       "chapel",
+       "homes",
+       "smithy"
+      ],
+      "fill": [
+       "house",
+       "house",
+       "garden",
+       "shed"
+      ],
+      "streets": {
+       "block": 12,
+       "gap": [
+        1,
+        3
+       ],
+       "setback": [
+        0.5,
+        2
+       ]
+      }
+     },
+     {
+      "quarter": "farms",
+      "weight": 2,
+      "names": [
+       "the Farms",
+       "Low End",
+       "the Fields",
+       "Mill End"
+      ],
+      "districts": [],
+      "places": [
+       "farmstead",
+       "barn",
+       "mill"
+      ],
+      "fill": [
+       "garden",
+       "shed",
+       "garden",
+       "house"
+      ],
+      "streets": {
+       "block": 24,
+       "lanes": 0,
+       "branch": 30,
+       "bend": 25,
+       "gap": [
+        3,
+        6
+       ],
+       "setback": [
+        2,
+        4
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "kind": "city",
+   "style": "settlement",
+   "size": [
+    64,
+    54
+   ],
+   "road": 3,
+   "wall": "#",
+   "streets": {
+    "block": 18,
+    "lanes": 2,
+    "branch": 100,
+    "bend": 8,
+    "plaza": 7,
+    "gap": [
+     0,
+     0
+    ],
+    "setback": [
+     0,
+     0
+    ]
+   },
+   "fill": [
+    "house",
+    "shed"
+   ],
+   "fillCount": [
+    3,
+    4
+   ],
+   "trees": 2,
+   "under": "sewers",
+   "rows": [
+    "rowhouse",
+    "rowhouse",
+    "rowhouse",
+    "townhouse",
+    "townhouse",
+    "tenement",
+    "shopfront",
+    "shopfront",
+    "workshop"
+   ],
+   "rowPercent": 90,
+   "quarters": {
+    "size": 110,
+    "list": [
+     {
+      "quarter": "market",
+      "weight": 3,
+      "names": [
+       "the Market Ward",
+       "the Cheaps",
+       "Merchants' Row",
+       "Goldgate",
+       "the Exchange",
+       "Silver Street"
+      ],
+      "districts": [
+       "Market",
+       "Cheap"
+      ],
+      "places": [
+       "market",
+       "inn",
+       "guildhall",
+       "hall"
+      ],
+      "square": 6,
+      "fill": [
+       "house"
+      ],
+      "rows": [
+       "shopfront",
+       "shopfront",
+       "shopfront",
+       "workshop",
+       "townhouse"
+      ],
+      "rowPercent": 90
+     },
+     {
+      "quarter": "craft",
+      "weight": 2,
+      "names": [
+       "the Smithies",
+       "the Tanneries",
+       "the Shambles",
+       "Coopers' Row",
+       "the Dyeworks",
+       "Ropewalk"
+      ],
+      "districts": [
+       "Tanner",
+       "Shambles",
+       "Docks"
+      ],
+      "places": [
+       "smithy",
+       "warehouse",
+       "barracks"
+      ],
+      "fill": [
+       "shed",
+       "shed",
+       "house"
+      ],
+      "rows": [
+       "workshop",
+       "workshop",
+       "rowhouse",
+       "shopfront"
+      ],
+      "streets": {
+       "block": 18
+      }
+     },
+     {
+      "quarter": "rich",
+      "weight": 2,
+      "names": [
+       "Highgate",
+       "Lantern Hill",
+       "the Upper Town",
+       "Temple Row",
+       "Kingsway",
+       "the Close"
+      ],
+      "districts": [
+       "High",
+       "Hill",
+       "Temple"
+      ],
+      "places": [
+       "temple",
+       "keep",
+       "chapel",
+       "manor",
+       "cathedral",
+       "palace"
+      ],
+      "fill": [
+       "garden",
+       "house"
+      ],
+      "rows": [
+       "townhouse"
+      ],
+      "rowPercent": 50,
+      "streets": {
+       "block": 24,
+       "branch": 60,
+       "bend": 6,
+       "gap": [
+        2,
+        4
+       ],
+       "setback": [
+        1.5,
+        3
+       ]
+      }
+     },
+     {
+      "quarter": "poor",
+      "weight": 3,
+      "names": [
+       "the Warrens",
+       "the Rookery",
+       "Rag Lane",
+       "the Lower Town",
+       "Bridgeside",
+       "the Sinks"
+      ],
+      "districts": [
+       "Warren",
+       "Bridge",
+       "Old"
+      ],
+      "places": [
+       "homes"
+      ],
+      "fill": [
+       "shed"
+      ],
+      "rows": [
+       "rowhouse",
+       "rowhouse",
+       "tenement",
+       "tenement"
+      ],
+      "rowPercent": 95,
+      "streets": {
+       "block": 16,
+       "bend": 14,
+       "gap": [
+        0,
+        0
+       ],
+       "setback": [
+        0,
+        0
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "kind": "district",
+   "style": "settlement",
+   "size": [
+    64,
+    54
+   ],
+   "road": 3,
+   "streets": {
+    "block": 18,
+    "lanes": 2,
+    "branch": 95,
+    "bend": 10,
+    "plaza": 5,
+    "gap": [
+     0,
+     1
+    ],
+    "setback": [
+     0,
+     0.5
+    ]
+   },
+   "fill": [
+    "house",
+    "shed",
+    "garden"
+   ],
+   "fillCount": [
+    4,
+    6
+   ],
+   "trees": 3,
+   "under": "sewers",
+   "rows": [
+    "rowhouse",
+    "rowhouse",
+    "rowhouse",
+    "townhouse",
+    "tenement",
+    "shopfront",
+    "workshop",
+    "workshop"
+   ],
+   "rowPercent": 80,
+   "quarters": {
+    "size": 90,
+    "list": [
+     {
+      "quarter": "market",
+      "weight": 3,
+      "names": [
+       "the Market Ward",
+       "the Cheaps",
+       "Merchants' Row",
+       "Goldgate",
+       "the Exchange",
+       "Silver Street"
+      ],
+      "districts": [
+       "Market",
+       "Cheap"
+      ],
+      "places": [
+       "market",
+       "inn",
+       "guildhall",
+       "hall"
+      ],
+      "square": 6,
+      "fill": [
+       "house"
+      ],
+      "rows": [
+       "shopfront",
+       "shopfront",
+       "shopfront",
+       "workshop",
+       "townhouse"
+      ],
+      "rowPercent": 90
+     },
+     {
+      "quarter": "craft",
+      "weight": 2,
+      "names": [
+       "the Smithies",
+       "the Tanneries",
+       "the Shambles",
+       "Coopers' Row",
+       "the Dyeworks",
+       "Ropewalk"
+      ],
+      "districts": [
+       "Tanner",
+       "Shambles",
+       "Docks"
+      ],
+      "places": [
+       "smithy",
+       "warehouse",
+       "barracks"
+      ],
+      "fill": [
+       "shed",
+       "shed",
+       "house"
+      ],
+      "rows": [
+       "workshop",
+       "workshop",
+       "rowhouse",
+       "shopfront"
+      ],
+      "streets": {
+       "block": 18
+      }
+     },
+     {
+      "quarter": "rich",
+      "weight": 2,
+      "names": [
+       "Highgate",
+       "Lantern Hill",
+       "the Upper Town",
+       "Temple Row",
+       "Kingsway",
+       "the Close"
+      ],
+      "districts": [
+       "High",
+       "Hill",
+       "Temple"
+      ],
+      "places": [
+       "temple",
+       "keep",
+       "chapel",
+       "manor",
+       "cathedral",
+       "palace"
+      ],
+      "fill": [
+       "garden",
+       "house"
+      ],
+      "rows": [
+       "townhouse"
+      ],
+      "rowPercent": 50,
+      "streets": {
+       "block": 24,
+       "branch": 60,
+       "bend": 6,
+       "gap": [
+        2,
+        4
+       ],
+       "setback": [
+        1.5,
+        3
+       ]
+      }
+     },
+     {
+      "quarter": "poor",
+      "weight": 3,
+      "names": [
+       "the Warrens",
+       "the Rookery",
+       "Rag Lane",
+       "the Lower Town",
+       "Bridgeside",
+       "the Sinks"
+      ],
+      "districts": [
+       "Warren",
+       "Bridge",
+       "Old"
+      ],
+      "places": [
+       "homes"
+      ],
+      "fill": [
+       "shed"
+      ],
+      "rows": [
+       "rowhouse",
+       "rowhouse",
+       "tenement",
+       "tenement"
+      ],
+      "rowPercent": 95,
+      "streets": {
+       "block": 16,
+       "bend": 14,
+       "gap": [
+        0,
+        0
+       ],
+       "setback": [
+        0,
+        0
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "kind": "cemetery",
+   "style": "settlement",
+   "size": [
+    48,
+    40
+   ],
+   "road": 1,
+   "wall": "=",
+   "streets": {
+    "block": 12,
+    "lanes": 1,
+    "branch": 70,
+    "bend": 18,
+    "plaza": 3,
+    "gap": [
+     1,
+     2
+    ],
+    "setback": [
+     0.5,
+     1.5
+    ]
+   },
+   "fill": [
+    "plot"
+   ],
+   "fillCount": [
+    4,
+    6
+   ],
+   "trees": 8,
+   "under": "catacombs",
+   "sizes": {
+    "small": {
+     "size": [
+      40,
+      34
+     ],
+     "fill": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "kind": "ruins",
+   "style": "settlement",
+   "size": [
+    42,
+    36
+   ],
+   "road": 1,
+   "streets": {
+    "block": 14,
+    "lanes": 1,
+    "branch": 60,
+    "bend": 25,
+    "plaza": 4,
+    "gap": [
+     1,
+     3
+    ],
+    "setback": [
+     0,
+     2
+    ]
+   },
+   "fill": [
+    "ruin"
+   ],
+   "fillCount": [
+    4,
+    6
+   ],
+   "trees": 20,
+   "rubble": 5,
+   "under": "catacombs"
+  },
+  {
+   "kind": "camp",
+   "style": "wilds",
+   "size": [
+    40,
+    34
+   ],
+   "filler": "T",
+   "density": 45,
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  },
+  {
+   "kind": "wilds",
+   "style": "wilds",
+   "size": [
+    48,
+    40
+   ],
+   "filler": "T",
+   "density": 60,
+   "under": "caves",
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  },
+  {
+   "kind": "cave",
+   "style": "wilds",
+   "size": [
+    40,
+    34
+   ],
+   "filler": "R",
+   "density": 75,
+   "under": "caves",
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  },
+  {
+   "kind": "tower",
+   "style": "wilds",
+   "size": [
+    40,
+    34
+   ],
+   "filler": "T",
+   "density": 45,
+   "rubble": 4,
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  },
+  {
+   "kind": "shrine",
+   "style": "wilds",
+   "size": [
+    40,
+    34
+   ],
+   "filler": "T",
+   "density": 50,
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  },
+  {
+   "kind": "dungeon",
+   "style": "wilds",
+   "size": [
+    30,
+    26
+   ],
+   "filler": "R",
+   "density": 85,
+   "warp": {
+    "amplitude": 6,
+    "wavelength": 60,
+    "turn": 30
+   }
+  }
+ ]
+}

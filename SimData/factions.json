@@ -1,0 +1,7 @@
+{
+  "_comment": "Factions (story step 2). The party's reputation with each runs from -100 to 100, starting at 'start'. Members are named NPCs (npcs.json ids) and anyone with one of the tags; when reputation moves, members' attitude moves by half as much, and each rival loses half of it. Bands: hated (-100), disliked (-59), neutral (-19), liked (20), honoured (60). Dialogue can test a band ({ 'reputation': { 'garrison': 'liked' } }) and change it ({ 'reputation': { 'garrison': 10 } }).",
+  "factions": [
+    { "id": "garrison", "name": "The Garrison", "members": { "npcs": ["captain_hollis"], "tags": ["law"] }, "rivals": ["well_cult"], "start": 0 },
+    { "id": "well_cult", "name": "The Cult of the Well", "members": { "npcs": ["brother_aldric"], "tags": ["cult"] }, "rivals": ["garrison"], "start": -10 }
+  ]
+}

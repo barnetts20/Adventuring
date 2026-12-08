@@ -3,34 +3,80 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SimGeo.h"
 #include "SimTypes.h"
 
 /** What a unit has left this turn. Reset at the start of its turn (reaction: at the start of each round). */
 struct ADVENTURINGSIM_API FSimTurnBudget
 {
-	int32 MoveLeft = 0;
+	/** Movement left this turn, in metres. */
+	double MoveLeft = 0.0;
 	bool bQuickUsed = false;
+	/** Zealot: its Holy-hit heal is once per turn (SimFormulas::ZealotHolyHealRange). */
+	bool bHolyHealUsed = false;
 	bool bPrimaryUsed = false;
+	/** Haste: primary actions left beyond the first. Spending a primary uses one of these before bPrimaryUsed. */
+	int32 ExtraPrimaries = 0;
+	/**
+	 * Charmed or Confused this turn: the unit may only go after ForcedTargetId (INDEX_NONE: nobody, it stands there),
+	 * which may be on its own side. Picked at the start of its turn.
+	 */
+	bool bForcedTurn = false;
+	int32 ForcedTargetId = INDEX_NONE;
 	bool bBonusUsed = false;
 	bool bReactionUsed = false;
 	bool bTurnEnded = false;
 	/** Any movement this turn (Steady Aim and similar rules read this). */
 	bool bMovedThisTurn = false;
+	/** Steady (the Marksman): gave up this turn's movement to steady its aim (SimFormulas::SteadiedSpreadScale). */
+	bool bSteadied = false;
 	/** A once-per-turn path bonus (Exploit Opening, Steady Aim) has been used. */
 	bool bPathBonusUsed = false;
+	/** The once-per-turn Fury action (Fury Strike, Taunting Throw) has been used. */
+	bool bFuryActionUsed = false;
+	/** Fury Strike is armed: the next basic attack this turn adds +1[W] to its first swing. */
+	bool bFuryStrikeReady = false;
+
+	/** Use the primary slot: a Haste extra first, then the slot itself. */
+	void SpendPrimary()
+	{
+		if (ExtraPrimaries > 0)
+		{
+			--ExtraPrimaries;
+		}
+		else
+		{
+			bPrimaryUsed = true;
+		}
+	}
 };
 
 enum class ESimCommandType : uint8
 {
-	/** Walk along Path (excludes the start tile). Can be split around actions. */
+	/** Walk along Path: waypoints in metres, straight segments between them, excluding the start. Can be split around actions. */
 	Move,
 	/** Basic weapon attack (Strike / Stab) against TargetId. Primary slot. */
 	Attack,
 	/** Basic quick action: gain a small Guard until the start of your next turn. */
 	Brace,
-	/** Play CardId from hand at TargetId (unit) or TargetTile, depending on the card. */
+	/** Play CardId from hand at TargetId (unit) or TargetPos (a point), depending on the card. */
 	PlayCard,
 	EndTurn,
+	/**
+	 * Spend Fury on the Warrior's path action, once per turn, no action slot (tuning pass 7):
+	 * Reckless Impulse arms Fury Strike, Protective Instinct makes a Taunting Throw at TargetId. See SimFormulas::FuryActionCost.
+	 */
+	FuryAction,
+	/**
+	 * Use one of the actor's class basic actions (FSimUnit::BasicActions): CardId names it, TargetId /
+	 * TargetPos aim it like a card. Pays the cost and uses the slot, but never touches the hand.
+	 */
+	BasicAction,
+	/**
+	 * Turn to face TargetPos (any point; the unit faces straight at it) for SimFormulas::FaceMoveCost
+	 * movement. No action slot. Facing decides who can be flanked from behind.
+	 */
+	Face,
 };
 
 /** One serializable player or AI decision. The same type will travel over the network for co-op. */
@@ -39,9 +85,14 @@ struct ADVENTURINGSIM_API FSimCommand
 	ESimCommandType Type = ESimCommandType::EndTurn;
 	int32 ActorId = INDEX_NONE;
 	int32 TargetId = INDEX_NONE;
-	TArray<FIntPoint> Path;
+	TArray<FSimPos> Path;
 	FName CardId;
-	FIntPoint TargetTile = FIntPoint(-1, -1);
+	/** A point target (FSimPos::Unset when the command isn't aimed at one). */
+	FSimPos TargetPos = FSimPos::Unset();
+	/** PlayCard: the card's picks (FSimCardDef::PickKind): an enemy per missile or arrow, or the ally. */
+	TArray<int32> TargetIds;
+	/** Attack: which weapon loadout (Primary: the usual one if it reaches, else the other). */
+	ESimLoadout Loadout = ESimLoadout::Primary;
 
 	/**
 	 * Answers to the reaction decisions this command opens, in the order they open:
@@ -49,11 +100,28 @@ struct ADVENTURINGSIM_API FSimCommand
 	 */
 	TArray<int32> ReactionAnswers;
 
-	static FSimCommand MakeMove(int32 ActorId, const TArray<FIntPoint>& Path);
-	static FSimCommand MakePlayCard(int32 ActorId, FName CardId, int32 TargetId = INDEX_NONE, FIntPoint TargetTile = FIntPoint(-1, -1));
-	static FSimCommand MakeAttack(int32 ActorId, int32 TargetId);
+	/**
+	 * Attack and PlayCard: extra resource offered to the actor's path bonus, used only if it triggers.
+	 * Overchannel (Evoker): Mana, one more damage die per point on a damage spell. Righteous Smite (Zealot):
+	 * Faith, 1d8 Holy per point on the first melee hit. Capped by SimFormulas::OverchannelCap / PathEmpowerCap and what the unit has.
+	 */
+	int32 Empower = 0;
+
+	/** BasicAction Mind Spike: cards from hand to discard into it (at most SimFormulas::MindSpikeMaxDiscards). */
+	TArray<FName> Discards;
+
+	/** Waypoints in metres; a braced list of tiles reads as their centres. */
+	static FSimCommand MakeMove(int32 ActorId, const TArray<FSimPos>& Path);
+	static FSimCommand MakePlayCard(int32 ActorId, FName CardId, int32 TargetId = INDEX_NONE, FSimPos TargetPos = FSimPos::Unset(),
+		const TArray<int32>& TargetIds = TArray<int32>());
+	static FSimCommand MakeAttack(int32 ActorId, int32 TargetId, ESimLoadout Loadout = ESimLoadout::Primary);
 	static FSimCommand MakeBrace(int32 ActorId);
+	static FSimCommand MakeBasicAction(int32 ActorId, FName ActionId, int32 TargetId = INDEX_NONE, FSimPos TargetPos = FSimPos::Unset());
+	/** TargetId: the enemy for Taunting Throw (Protective Instinct); Fury Strike ignores it. */
+	static FSimCommand MakeFuryAction(int32 ActorId, int32 TargetId = INDEX_NONE);
 	static FSimCommand MakeEndTurn(int32 ActorId);
+	/** Turn toward Point (see ESimCommandType::Face). */
+	static FSimCommand MakeFace(int32 ActorId, FSimPos Point);
 
 	FString ToString() const;
 };
@@ -64,6 +132,7 @@ enum class ESimEventType : uint8
 	InitiativeRolled,
 	RoundStarted,
 	TurnStarted,
+	/** From / To: where the walk started and ended. Metres: distance walked. */
 	Moved,
 	/** An opportunity attack was triggered (the attack itself follows as AttackRolled). */
 	OpportunityAttack,
@@ -78,6 +147,8 @@ enum class ESimEventType : uint8
 	CardDrawn,
 	/** Drawn with a full hand: straight to the discard pile. */
 	CardBurned,
+	/** Discarded from hand into Mind Spike. Name: card. Source: the caster. Value: dice it added. */
+	CardDiscarded,
 	/** Name: card. Target / To: what it was aimed at. */
 	CardPlayed,
 	/** Status: which. Value: duration. Source: who applied it. */
@@ -87,13 +158,13 @@ enum class ESimEventType : uint8
 	Healed,
 	/** Name: resource. Value: change (+/-). Total: new amount. */
 	ResourceChanged,
-	/** Push / Pull / Move effects. From / To. Value: tiles. */
+	/** Push / Pull / Move effects. From / To. Metres: how far. */
 	ForcedMove,
-	/** Value: tiles changed. To: center. */
+	/** Value: 1 when a card lays terrain (0 if it had no room), or minus how many laid patches ran out. To: centre. Metres: radius. */
 	TerrainChanged,
 	/** The unit lost its turn (Stunned). */
 	TurnSkipped,
-	/** Name: reaction. Source: reactor. Target: the attacker or mover. Protective Instinct: Roll / Total vs Against, bHit = won. */
+	/** Name: reaction. Source: reactor. Target: the attacker or mover. Protective Instinct: Roll vs Total (chance to win, percent), bHit = won. */
 	ReactionUsed,
 	/** Name: path. Source: the unit. Target: who it hit. Value: extra weapon dice. */
 	PathTriggered,
@@ -107,6 +178,26 @@ enum class ESimEventType : uint8
 	 * Value: damage stopped before Armor. bHit: the protector took the hit in the target's place.
 	 */
 	DamagePrevented,
+	/** Name: FuryStrike, TauntingThrow or PressTheAttack (Target: who it was thrown at or pressed). Source: the Warrior. Value: Fury spent. */
+	FuryAction,
+	/**
+	 * A unit started its turn under a control status (Slowed, Rooted, Stunned, Silenced, Marked).
+	 * Source: who applied it. Target: the unit. Status: which. Metrics and Binding Weave read it.
+	 */
+	TurnUnderControl,
+	/** A class basic action (Arcane Ward, Focus). Name: its card id. Source: the unit. Target: what it was aimed at. */
+	BasicActionUsed,
+	/** A Face command. Source: the unit. To: its new facing (a unit vector). Metres: movement spent. */
+	FacingChanged,
+	/** An illusion appeared (SourceId the caster, TargetId the new unit) or faded (Value 0, TargetId the illusion). */
+	UnitSummoned,
+	/**
+	 * Collision combat: the path of a shot, swing, blast or jump, for the greybox and the log. Trace: its shape.
+	 * Source: the attacker. Target: the unit it struck first (none for a miss). From / To: where it started and
+	 * stopped. Metres: reach of a swing, radius of a blast. ArcFrom / ArcTo: a swing's sweep in degrees.
+	 * bCover: stopped by a wall or cover. Name: the card or weapon.
+	 */
+	Traced,
 };
 
 /**
@@ -120,11 +211,11 @@ struct ADVENTURINGSIM_API FSimEvent
 	int32 SourceId = INDEX_NONE;
 	int32 TargetId = INDEX_NONE;
 
-	/** InitiativeRolled: total. Damaged: HP lost. GuardGained: amount. Moved: tiles. See the event types for the rest. */
+	/** InitiativeRolled: total. Damaged: HP lost. GuardGained: amount. See the event types for the rest. */
 	int32 Value = 0;
-	/** Natural d20 for InitiativeRolled / AttackRolled. */
+	/** The percentile roll (1-100, higher is better) for InitiativeRolled / AttackRolled. */
 	int32 Roll = 0;
-	/** AttackRolled: attack total. Damaged: damage before Armor. */
+	/** AttackRolled: the hit chance in percent. Damaged: damage before Armor. */
 	int32 Total = 0;
 	/** AttackRolled: Evasion (with cover). Damaged: Armor applied after Piercing. */
 	int32 Against = 0;
@@ -136,11 +227,18 @@ struct ADVENTURINGSIM_API FSimEvent
 	/** AttackRolled: target had cover. */
 	bool bCover = false;
 
-	FIntPoint From = FIntPoint::ZeroValue;
-	FIntPoint To = FIntPoint::ZeroValue;
+	FSimPos From;
+	FSimPos To;
+	/** Moved / ForcedMove: metres travelled. FacingChanged: movement spent. TerrainChanged: radius. */
+	double Metres = 0.0;
 
 	/** CombatEnded: winning team (Neutral on a draw or timeout). */
 	ESimTeam Team = ESimTeam::Neutral;
+
+	/** Traced: the shape, and a swing's sweep in degrees. */
+	ESimTraceKind Trace = ESimTraceKind::Shot;
+	double ArcFrom = 0.0;
+	double ArcTo = 0.0;
 
 	/** Card or resource id, for card and resource events. */
 	FName Name;
@@ -178,8 +276,10 @@ struct ADVENTURINGSIM_API FSimIntent
 	int32 TargetId = INDEX_NONE;
 	int32 Round = 0;
 	ESimIntentOutcome Outcome = ESimIntentOutcome::Pending;
-	/** Shown to the players. Nothing sets it yet. */
+	/** Shown to the players: committed within SimFormulas::ReadTheFieldRange of a Warlord (Read the Field). */
 	bool bRevealed = false;
+	/** Broken by a Trickster (SimRules::BreakIntent): the unit doesn't plan again this round. */
+	bool bBroken = false;
 	/** The planner's value estimate (expected HP of damage), for logs and tuning. */
 	float Value = 0.f;
 
@@ -193,6 +293,8 @@ struct ADVENTURINGSIM_API FSimReactionOption
 	ESimReaction Reaction = ESimReaction::None;
 	/** Set when the reaction comes from a card in hand (played and discarded if chosen). */
 	FName CardId;
+	/** Forewarn: the omen this option swaps in for the attack's percentile roll. */
+	int32 Value = 0;
 };
 
 /**
@@ -209,11 +311,16 @@ struct ADVENTURINGSIM_API FSimDecision
 	int32 TriggerId = INDEX_NONE;
 	/** Attack windows: who is being attacked. */
 	int32 TargetId = INDEX_NONE;
-	/** AttackHit: the attack's total and natural roll. */
-	int32 AttackTotal = 0;
-	int32 Natural = 0;
+	/** AttackHit / AttackRolled: the attack's hit chance (percent) and its percentile roll. */
+	int32 HitChance = 0;
+	int32 Roll = 0;
+	/** AttackHit / AttackRolled: the attacker's accuracy rating. */
+	int32 Accuracy = 0;
+	/** AttackRolled: the Evasion it was against, and the attacker's crit chance (percent). */
+	int32 Against = 0;
+	int32 CritChance = 5;
 	bool bMeleeAttack = false;
-	/** Movement windows: the tile the mover is leaving or entering. */
-	FIntPoint Tile = FIntPoint::ZeroValue;
+	/** Movement windows: where the mover is leaving from or entering. */
+	FSimPos Pos;
 	TArray<FSimReactionOption> Options;
 };

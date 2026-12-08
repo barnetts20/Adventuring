@@ -4,37 +4,128 @@
 			"id": "guardian_warrior", "name": "Guardian (Warrior)",
 			"class": "warrior", "race": "orc", "level": 1,
 			"attributes": { "might": 15, "agility": 14, "wits": 10, "spirit": 13, "presence": 11, "luck": 9 },
-			"mainHand": "longsword", "offHand": "shield", "armor": "chain_mail",
+			"mainHand": "longsword", "offHand": "shield", "ranged": "javelin", "armor": "chain_mail",
 			"tags": ["Archetype.Guardian", "Path.ProtectiveInstinct"],
 			"path": "ProtectiveInstinct",
-			"deck": ["shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "second_wind", "execute", "leap", "intercept"]
+			"deckSwaps": ["shield_bash", "shield_advance", "taunting_shout", "hold_the_line", "defiant_stand", "shield_wall", "body_block"]
 		},
 		{
 			"id": "berserker_warrior", "name": "Berserker (Warrior)",
 			"class": "warrior", "race": "human", "racePlusTwo": "Might", "racePlusOne": "Agility", "level": 1,
 			"attributes": { "might": 15, "agility": 14, "wits": 8, "spirit": 12, "presence": 11, "luck": 12 },
-			"mainHand": "greataxe", "armor": "chain_shirt",
+			"mainHand": "greataxe", "ranged": "throwing_axe", "armor": "scale_mail",
 			"tags": ["Archetype.Berserker", "Path.RecklessImpulse"],
 			"path": "RecklessImpulse",
-			"deck": ["reckless_swing", "cleave", "execute", "whirlwind", "sunder", "second_wind", "provoke", "leap"]
+			"deckSwaps": ["heavy_swing", "axe_volley", "leap_slam", "battle_rush", "war_cry", "blood_frenzy", "bloodlust"]
 		},
 		{
 			"id": "assassin_rogue", "name": "Assassin (Rogue)",
 			"class": "rogue", "race": "halfling", "level": 1,
 			"attributes": { "might": 12, "agility": 15, "wits": 13, "spirit": 10, "presence": 10, "luck": 13 },
-			"mainHand": "shortsword", "offHand": "dagger", "armor": "leather",
+			"mainHand": "shortsword", "offHand": "dagger", "ranged": "shortbow", "armor": "leather",
 			"tags": ["Archetype.Assassin", "Path.ExploitOpening"],
 			"path": "ExploitOpening",
-			"deck": ["backstab", "shadowstep", "tumble", "poisoned_blade", "garrote", "hamstring", "vanish"]
+			"deckSwaps": ["backstab", "dual_slash", "garrote", "assassinate", "eviscerate", "slit_throat", "shadowstep", "fade", "trip_up", "blinding_powder", "sap"]
 		},
 		{
 			"id": "marksman_rogue", "name": "Marksman (Rogue)",
 			"class": "rogue", "race": "elf", "level": 1,
 			"attributes": { "might": 12, "agility": 15, "wits": 12, "spirit": 13, "presence": 9, "luck": 12 },
-			"mainHand": "longbow", "armor": "leather",
+			"mainHand": "shortsword", "ranged": "longbow", "preferRanged": true, "armor": "leather",
 			"tags": ["Archetype.Marksman", "Path.SteadyAim"],
 			"path": "SteadyAim",
-			"deck": ["aimed_shot", "pinning_shot", "volley", "rapid_shot", "hamstring", "vanish", "tumble", "overwatch"]
+			"deckSwaps": ["sniper_shot", "precise_shot", "rapid_shot", "piercing_shot", "explosive_shot", "volley", "power_shot", "multi_shot", "kill_shot", "exposing_shot", "tripwire", "disengaging_shot", "caltrops", "second_breath", "mark_prey", "leg_shot", "trick_shot", "blinding_shot", "overwatch"]
+		},
+
+		{
+			"id": "evoker_magus", "name": "Evoker (Magus)",
+			"class": "magus", "race": "elf", "level": 1,
+			"attributes": { "might": 10, "agility": 14, "wits": 15, "spirit": 12, "presence": 10, "luck": 11 },
+			"mainHand": "arcane_focus", "armor": "unarmored",
+			"tags": ["Archetype.Evoker", "Path.Overchannel"],
+			"path": "Overchannel",
+			"deckSwaps": ["chain_lightning", "fireball", "ice_spray", "flame_lance", "immolate", "disintegrate", "blizzard", "chilling_mist", "overload", "flame_step", "force_push", "flame_nova"]
+		},
+		{
+			"id": "enchanter_magus", "name": "Enchanter (Magus)",
+			"class": "magus", "race": "gnome", "level": 1,
+			"attributes": { "might": 10, "agility": 14, "wits": 15, "spirit": 12, "presence": 10, "luck": 11 },
+			"mainHand": "arcane_focus", "armor": "unarmored",
+			"tags": ["Archetype.Enchanter", "Path.BindingWeave"],
+			"path": "BindingWeave",
+			"deckSwaps": ["mind_lash", "mental_atrophy", "psychic_jab", "sleep", "mud_bomb", "paralyze", "enervate", "confusion", "polymorph", "charm", "misty_step", "displacement", "telekinetic_shove", "mind_shield", "empower"]
+		},
+		{
+			"id": "wild_sorcerer", "name": "Sorcerer",
+			"class": "sorcerer", "race": "gnome", "level": 1,
+			"attributes": { "might": 10, "agility": 12, "wits": 14, "spirit": 10, "presence": 11, "luck": 15 },
+			"mainHand": "arcane_focus", "armor": "unarmored",
+			"tags": ["Archetype.Sorcerer", "Path.WildMagic"],
+			"path": "WildMagic",
+			"deck": []
+		},
+		{
+			"id": "esper_magus", "name": "Esper (Magus)",
+			"class": "magus", "race": "elf", "level": 1,
+			"attributes": { "might": 12, "agility": 14, "wits": 15, "spirit": 10, "presence": 10, "luck": 11 },
+			"mainHand": "arcane_focus", "armor": "unarmored",
+			"tags": ["Archetype.Esper", "Path.KineticMomentum"],
+			"path": "KineticMomentum",
+			"deckSwaps": ["crushing_grip", "kinetic_slam", "telekinetic_spear", "hurl_boulder", "gravity_crush", "rending_force", "fling", "lift_and_drop", "shrapnel_storm", "force_wave", "levitate", "kinetic_barrier"]
+		},
+		{
+			"id": "godtouched_sorcerer", "name": "Godtouched (Sorcerer)",
+			"class": "sorcerer", "race": "gnome", "level": 1,
+			"attributes": { "might": 10, "agility": 12, "wits": 10, "spirit": 14, "presence": 11, "luck": 15 },
+			"mainHand": "arcane_focus", "armor": "leather",
+			"tags": ["Archetype.Sorcerer", "Archetype.Godtouched", "Path.WildMagic"],
+			"path": "WildMagic",
+			"deck": []
+		},
+		{
+			"id": "mender_cleric", "name": "Mender (Cleric)",
+			"class": "cleric", "race": "dwarf", "level": 1,
+			"attributes": { "might": 12, "agility": 12, "wits": 10, "spirit": 15, "presence": 13, "luck": 11 },
+			"mainHand": "mace", "offHand": "shield", "armor": "chain_shirt",
+			"tags": ["Archetype.Mender", "Path.Redemption"],
+			"path": "Redemption",
+			"deckSwaps": ["sacred_light", "guiding_bolt", "radiance", "mending_bolt", "absolution", "swift_mercy", "sanctuary_step", "haven", "blinding_light", "devotion"]
+		},
+		{
+			"id": "zealot_cleric", "name": "Zealot (Cleric)",
+			"class": "cleric", "race": "human", "racePlusTwo": "Spirit", "racePlusOne": "Might", "level": 1,
+			"attributes": { "might": 14, "agility": 12, "wits": 8, "spirit": 15, "presence": 12, "luck": 11 },
+			"mainHand": "mace", "offHand": "shield", "ranged": "javelin", "armor": "scale_mail",
+			"tags": ["Archetype.Zealot", "Path.RighteousSmite"],
+			"path": "RighteousSmite",
+			"deckSwaps": ["holy_strike", "searing_smite", "holy_cleave", "hammer_of_judgment", "radiant_burst", "crusader_strike", "thunder_smite", "righteous_fury", "zealous_charge", "stunning_smite", "lay_on_hands", "armor_of_faith", "battle_hymn"]
+		},
+		{
+			"id": "warlord_warrior", "name": "Warlord (Warrior)",
+			"class": "warrior", "race": "human", "racePlusTwo": "Might", "racePlusOne": "Presence", "level": 1,
+			"attributes": { "might": 15, "agility": 12, "wits": 10, "spirit": 12, "presence": 13, "luck": 11 },
+			"mainHand": "longsword", "offHand": "shield", "ranged": "javelin", "armor": "chain_mail",
+			"tags": ["Archetype.Warlord", "Path.BattleCommand"],
+			"path": "BattleCommand",
+			"deckSwaps": ["coordinated_assault", "advance", "battle_trance", "focus_fire", "hold_formation", "rallying_shout", "size_up", "bracing_blow"]
+		},
+		{
+			"id": "trickster_rogue", "name": "Trickster (Rogue)",
+			"class": "rogue", "race": "human", "racePlusTwo": "Agility", "racePlusOne": "Luck", "level": 1,
+			"attributes": { "might": 10, "agility": 15, "wits": 12, "spirit": 10, "presence": 11, "luck": 14 },
+			"mainHand": "shortsword", "offHand": "dagger", "ranged": "hand_crossbow", "armor": "leather",
+			"tags": ["Archetype.Trickster", "Path.Sleight"],
+			"path": "Sleight",
+			"deckSwaps": ["pilfering_strike", "cheap_trick", "rob_blind", "sabotage", "decoy_double", "plan_ahead", "loaded_dice", "opening_strike"]
+		},
+		{
+			"id": "oracle_cleric", "name": "Oracle (Cleric)",
+			"class": "cleric", "race": "human", "racePlusTwo": "Spirit", "racePlusOne": "Luck", "level": 1,
+			"attributes": { "might": 10, "agility": 12, "wits": 10, "spirit": 15, "presence": 11, "luck": 14 },
+			"mainHand": "mace", "offHand": "shield", "armor": "chain_shirt",
+			"tags": ["Archetype.Oracle", "Path.Forewarn"],
+			"path": "Forewarn",
+			"deckSwaps": ["seers_mending", "shield_of_omens", "prophetic_light", "kindly_fate", "fated_shield", "prescient_ward", "sheltering_light", "warding_glyph", "doom", "sixth_sense", "guidance", "sacred_vigil"]
 		},
 
 		{
@@ -91,6 +182,114 @@
 			"reactions": ["Parry"],
 			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
 			"deck": ["rally", "brutal_swing", "dirty_trick", "shield_bash", "shield_wall", "provoke", "rallying_challenge", "sunder", "commanding_strike", "rallying_cry"]
+		},
+		{
+			"id": "bandit_sharpshooter", "name": "Bandit Sharpshooter",
+			"tier": "Standard", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 10, "agility": 15, "wits": 10, "spirit": 10, "presence": 10, "luck": 10 },
+			"mainHand": "shortbow", "armor": "leather",
+			"tags": ["Creature.Humanoid", "Faction.Bandits", "Role.Ranged"],
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["crippling_shot", "aimed_shot", "pinning_shot", "rapid_shot", "volley", "overwatch"]
+		},
+		{
+			"id": "grave_knight", "name": "Grave Knight",
+			"tier": "Elite", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 17, "agility": 10, "wits": 8, "spirit": 12, "presence": 10, "luck": 10 },
+			"mainHand": "greatsword", "armor": "chain_mail",
+			"tags": ["Creature.Undead", "Role.Bruiser", "Resist.Weapon", "Vulnerable.Holy"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "cleave", "sunder", "execute", "whirlwind", "provoke", "smash", "second_wind"]
+		},
+		{
+			"id": "skeleton_warrior", "name": "Skeleton Warrior",
+			"tier": "Standard", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 14, "agility": 12, "wits": 6, "spirit": 10, "presence": 6, "luck": 10 },
+			"mainHand": "longsword", "offHand": "shield", "armor": "unarmored", "armorValue": 1,
+			"tags": ["Creature.Undead", "Role.Bruiser", "Resist.Weapon", "Vulnerable.Holy"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "shield_bash", "shield_wall", "cleave", "sunder", "provoke", "headbutt", "execute"]
+		},
+		{
+			"id": "skeleton_archer", "name": "Skeleton Archer",
+			"tier": "Standard", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 10, "agility": 14, "wits": 6, "spirit": 10, "presence": 6, "luck": 10 },
+			"mainHand": "shortbow", "armor": "unarmored", "armorValue": 1,
+			"tags": ["Creature.Undead", "Role.Ranged", "Resist.Weapon", "Vulnerable.Holy"],
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["crippling_shot", "aimed_shot", "pinning_shot", "rapid_shot", "volley", "overwatch"]
+		},
+		{
+			"id": "ghoul", "name": "Ghoul",
+			"tier": "Minion", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 12, "agility": 14, "wits": 6, "spirit": 8, "presence": 6, "luck": 10 },
+			"mainHand": "shortsword", "armor": "unarmored",
+			"tags": ["Creature.Undead", "Role.Skirmisher", "Vulnerable.Holy"],
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["rusty_blade", "pack_tactics", "skitter", "hamstring", "backstab", "dirty_trick"]
+		},
+		{
+			"id": "cult_zealot", "name": "Cult Zealot",
+			"tier": "Standard", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 14, "agility": 11, "wits": 8, "spirit": 13, "presence": 12, "luck": 10 },
+			"mainHand": "mace", "armor": "leather",
+			"tags": ["Creature.Humanoid", "Faction.Cult", "Role.Bruiser"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "reckless_swing", "sunder", "headbutt", "execute", "second_wind", "rally", "provoke"]
+		},
+		{
+			"id": "cult_adept", "name": "Cult Adept",
+			"tier": "Standard", "governingAttribute": "Wits", "level": 1,
+			"attributes": { "might": 8, "agility": 12, "wits": 14, "spirit": 12, "presence": 12, "luck": 10 },
+			"mainHand": "arcane_focus", "armor": "unarmored",
+			"tags": ["Creature.Humanoid", "Faction.Cult", "Role.Caster"],
+			"resource": "Mana", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["arcane_bolt", "mind_lash", "psychic_jab", "null_bolt", "dissonant_whispers", "eldritch_mote", "enervate", "skitter"]
+		},
+		{
+			"id": "wolf", "name": "Wolf",
+			"tier": "Standard", "governingAttribute": "Agility", "level": 1,
+			"attributes": { "might": 12, "agility": 14, "wits": 6, "spirit": 10, "presence": 6, "luck": 10 },
+			"mainHand": "shortsword", "armor": "unarmored", "armorValue": 1,
+			"tags": ["Creature.Beast", "Role.Skirmisher"],
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["pack_tactics", "hamstring", "skitter", "dirty_trick", "cheap_shot", "tumble", "backstab"]
+		},
+		{
+			"id": "dire_wolf", "name": "Dire Wolf",
+			"tier": "Standard", "governingAttribute": "Might", "size": "Large", "level": 1,
+			"attributes": { "might": 16, "agility": 12, "wits": 6, "spirit": 10, "presence": 10, "luck": 10 },
+			"mainHand": "greataxe", "armor": "unarmored", "armorValue": 2,
+			"tags": ["Creature.Beast", "Role.Leader", "Role.Bruiser"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "pack_tactics", "smash", "headbutt", "execute", "leap", "second_wind", "rally"]
+		},
+		{
+			"id": "blight_crawler", "name": "Blight Crawler",
+			"tier": "Minion", "governingAttribute": "Agility", "size": "Small", "level": 1,
+			"attributes": { "might": 8, "agility": 14, "wits": 6, "spirit": 8, "presence": 6, "luck": 10 },
+			"mainHand": "dagger", "armor": "unarmored", "armorValue": 1,
+			"tags": ["Creature.Blighted", "Role.Skirmisher"],
+			"resource": "Energy", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["rusty_blade", "pack_tactics", "skitter", "hamstring", "tumble", "dirty_trick"]
+		},
+		{
+			"id": "blight_husk", "name": "Blight Husk",
+			"tier": "Standard", "governingAttribute": "Might", "level": 1,
+			"attributes": { "might": 15, "agility": 8, "wits": 6, "spirit": 12, "presence": 6, "luck": 10 },
+			"mainHand": "greatclub", "armor": "unarmored", "armorValue": 2,
+			"tags": ["Creature.Blighted", "Role.Bruiser"],
+			"resource": "Fury", "resourceMax": 6, "resourceStart": 0, "resourceOnMeleeHit": 2, "resourceOnDamaged": 1,
+			"deck": ["brutal_swing", "rusty_blade", "ground_slam", "smash", "headbutt", "execute", "second_wind", "provoke"]
+		},
+		{
+			"id": "bloated_spitter", "name": "Bloated Spitter",
+			"tier": "Standard", "governingAttribute": "Wits", "level": 1,
+			"attributes": { "might": 12, "agility": 10, "wits": 13, "spirit": 12, "presence": 6, "luck": 10 },
+			"mainHand": "arcane_focus", "armor": "unarmored", "armorValue": 1,
+			"tags": ["Creature.Blighted", "Role.Ranged"],
+			"resource": "Mana", "resourceMax": 3, "resourceStart": -1, "resourcePerTurn": 2,
+			"deck": ["acid_arrow", "crippling_shot", "eldritch_mote", "arcane_bolt", "enervate", "rusty_blade", "skitter"]
 		}
 	]
 }

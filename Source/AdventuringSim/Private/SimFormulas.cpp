@@ -2,6 +2,8 @@
 
 #include "SimFormulas.h"
 
+#include "SimGeo.h"
+
 namespace SimFormulas
 {
 	int32 AttributeModifier(int32 Score)
@@ -48,9 +50,9 @@ namespace SimFormulas
 		switch (Tier)
 		{
 		case ESimTier::Minion:   return 1;
-		case ESimTier::Standard: Anchors = { 12, 30, 50 }; break;
+		case ESimTier::Standard: Anchors = { 15, 37, 62 }; break; // pass 17 (Haste, Evoker area spells): was 12 / 30 / 50, Standard fights took 3.7 rounds
 		case ESimTier::Elite:    Anchors = { 35, 90, 150 }; break;
-		case ESimTier::Boss:     Anchors = { 80, 220, 400 }; break;
+		case ESimTier::Boss:     Anchors = { 72, 198, 360 }; break;
 		default:                 return 1;
 		}
 
@@ -64,6 +66,49 @@ namespace SimFormulas
 		return FMath::RoundToInt(FMath::Lerp(static_cast<double>(Anchors.L10), static_cast<double>(Anchors.L20), Alpha));
 	}
 
+	int32 AttacksPerAction(int32 Level)
+	{
+		return 1 + (Level >= 5 ? 1 : 0) + (Level >= 11 ? 1 : 0) + (Level >= 17 ? 1 : 0);
+	}
+
+	int32 PathBonusWeaponDice(ESimPath Path, int32 Level)
+	{
+		return Path == ESimPath::SteadyAim ? SteadyAimWeaponDice : 0;
+	}
+
+	int32 SneakDice(int32 Level)
+	{
+		return 2 + (Level >= 5 ? 1 : 0) + (Level >= 11 ? 1 : 0);
+	}
+
+	int32 PathEmpowerCap(int32 Level)
+	{
+		return 1 + (Level >= 5 ? 1 : 0) + (Level >= 11 ? 1 : 0);
+	}
+
+	int32 OverchannelCap(int32 Level)
+	{
+		return 2 + (Level >= 5 ? 1 : 0) + (Level >= 11 ? 1 : 0);
+	}
+
+	int32 MenderHealDice(int32 Level)
+	{
+		return 1 + (Level >= 5 ? 1 : 0) + (Level >= 11 ? 1 : 0);
+	}
+
+	int32 TierDamageBonus(ESimTier Tier, int32 Level)
+	{
+		const int32 Steps = FMath::Clamp(Level, MinLevel, MaxLevel) - 1;
+		switch (Tier)
+		{
+		case ESimTier::Minion:   return Steps / 2;
+		case ESimTier::Standard: return 4 + Steps;           // tuning passes 3 and 6: party HP left ran above 70%; pass 14 +1 (backline pass); pass 16 +1 (Enchanter pass: HP left 71%); pass 17 +1 (HP left 72%)
+		case ESimTier::Elite:    return 2 + (5 * Steps) / 4; // pass 17 +1
+		case ESimTier::Boss:     return 9 + (5 * Steps) / 4; // pass 18 (spell tiers, Evoker starter deck) 9; pass 17 (Haste, Charm, Evoker area spells): 82% Mix Boss wins at +8, 10 there. Pass 15 (combos): 79.9% at +6, 70.4% at +8. Pass 14 (backline pass): 83.7% at +4, 70.2% at +6. Passes 12-14: 88 to 90%, 80% at +2, 64% at +5; +3 for the one-of-each parties (56%); +4 once the Mender heals (76% at +3)
+		default:                 return 0;
+		}
+	}
+
 	int32 Evasion(int32 AgilityModifier, int32 ArmorEvasionAdjust, int32 OtherBonus)
 	{
 		return BaseEvasion + AgilityModifier + ArmorEvasionAdjust + OtherBonus;
@@ -74,9 +119,9 @@ namespace SimFormulas
 		return ProficiencyBonus(Level) + GoverningModifier + GearBonus;
 	}
 
-	int32 Speed(int32 BaseSpeed, int32 AgilityModifier, int32 ArmorMovePenalty)
+	double Speed(double BaseSpeed, int32 AgilityModifier, double ArmorMovePenalty)
 	{
-		return FMath::Max(1, BaseSpeed + AgilityModifier / 2 - ArmorMovePenalty);
+		return FMath::Max(SimGeo::TileSize, BaseSpeed + SimGeo::TileSize * (AgilityModifier / 2) - ArmorMovePenalty);
 	}
 
 	int32 InitiativeBonus(int32 AgilityModifier, int32 ArmorInitiativePenalty)
@@ -84,9 +129,9 @@ namespace SimFormulas
 		return AgilityModifier - ArmorInitiativePenalty;
 	}
 
-	int32 CritRangeMin(int32 LuckModifier)
+	int32 CritChance(int32 LuckModifier)
 	{
-		return BaseCritRange - FMath::Max(0, LuckModifier) / 2;
+		return BaseCritPercent + PercentPerPoint * (FMath::Max(0, LuckModifier) / 2);
 	}
 
 	int32 BraceGuard(int32 Proficiency)
@@ -97,17 +142,22 @@ namespace SimFormulas
 	int32 MitigatedDamage(int32 RawDamage, int32 Armor, int32 Piercing)
 	{
 		const int32 EffectiveArmor = FMath::Max(0, Armor - Piercing);
-		return FMath::Max(1, RawDamage - EffectiveArmor);
+		return FMath::Max(1, FMath::Max(RawDamage - EffectiveArmor, RawDamage / 3));
 	}
 
-	int32 DefaultSpeedForSize(ESimSize Size)
+	double DefaultSpeedForSize(ESimSize Size)
 	{
 		switch (Size)
 		{
-		case ESimSize::Small:  return 5;
-		case ESimSize::Large:  return 6;
+		case ESimSize::Small:  return 7.5;
+		case ESimSize::Large:  return 9.0;
 		case ESimSize::Medium:
-		default:               return 6;
+		default:               return 9.0;
 		}
+	}
+
+	int32 ForewarnExtraRolls(int32 OracleLevel)
+	{
+		return OracleLevel >= 11 ? 3 : (OracleLevel >= 6 ? 2 : 1);
 	}
 }

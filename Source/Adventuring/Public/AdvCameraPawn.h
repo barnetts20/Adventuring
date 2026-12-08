@@ -40,13 +40,13 @@ public:
 	float PanSpeed = 1500.f;
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
-	float MinArmLength = 900.f;
+	float MinArmLength = 1200.f;
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
-	float MaxArmLength = 5000.f;
+	float MaxArmLength = 9000.f;
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
-	float ZoomStep = 300.f;
+	float ZoomStep = 450.f;
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -60,7 +60,7 @@ private:
 
 	float TargetYaw = 45.f;
 	float CurrentYaw = 45.f;
-	float TargetArmLength = 2600.f;
+	float TargetArmLength = 4800.f;
 	FVector FocusTarget = FVector::ZeroVector;
 	bool bHasFocusTarget = false;
 };

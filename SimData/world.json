@@ -1,0 +1,81 @@
+{
+  "_comment": "World map generation (overworld design, Sam 2026-11-29): a graph of zones of interest joined by roads, trails and wild crossings, generated per campaign seed. SimWorld reads this. Speeds are map units per hour; the map is width x height units. encounterPerHour and hostilePercent are percents. Danger tiers grow with distance (in hops) from the start zone and pick the hostile pool; levelByDanger gives the level a zone's area is generated at (index 0 = danger 1). A secret entrance feature names the location in its host's area where it hides (areas.json). A city kind's districts are zones round it (of the district kind, never rolled on its own: weight 0), each through a gate route walked straight through. A kind's sizes weight the size class its zones are laid out at (small, medium, large, huge, vast: about 32, 64, 128, 256 and 512 cells across; buildings.json).",
+  "zones": 20,
+  "secrets": 3,
+  "width": 1000,
+  "height": 700,
+  "minSpacing": 115,
+  "prunePercent": 35,
+  "hoursPerDay": 10,
+  "dayStartHour": 8,
+  "campAmbushPercent": 15,
+  "rumorPercent": 50,
+  "routes": {
+    "road": { "speed": 30, "encounterPerHour": 4, "hostilePercent": 35 },
+    "trail": { "speed": 22, "encounterPerHour": 7, "hostilePercent": 55 },
+    "wild": { "speed": 14, "encounterPerHour": 10, "hostilePercent": 75 },
+    "secret": { "speed": 40, "encounterPerHour": 0, "hostilePercent": 0 },
+    "gate": { "speed": 40, "encounterPerHour": 0, "hostilePercent": 0 }
+  },
+  "dangerByHops": [1, 1, 2, 2, 3],
+  "levelByDanger": [1, 1, 5],
+  "hostile": {
+    "1": ["bandit_ambush_l1", "goblin_raid_l1", "orc_warband_l1", "skeleton_patrol_l1", "beast_pack_l1"],
+    "2": ["bandit_ambush_l1", "orc_warband_l1", "skeleton_patrol_l1", "sharpshooter_nest_l1", "barrow_l1", "beast_pack_l1", "cult_rite_l1", "blight_brood_l1"],
+    "3": ["bandit_ambush_l5", "goblin_raid_l5", "orc_warband_l5", "skeleton_patrol_l5", "beast_pack_l5", "cult_rite_l5", "blight_brood_l5"]
+  },
+  "friendly": [
+    "a merchant caravan heading the other way",
+    "pilgrims on their way to a shrine",
+    "a road patrol of the local lord",
+    "a tinker with a cart of odds and ends",
+    "refugees fleeing something to the east",
+    "a hedge knight looking for work",
+    "a shepherd who knows the hills"
+  ],
+  "kinds": [
+    { "id": "town", "sizes": {"small": 1, "medium": 3, "large": 2}, "weight": 3, "max": 3, "settlement": true, "start": true,
+      "names": ["Millford", "Ashbury", "Thornwick", "Greyhaven", "Coldwater", "Briarton", "Elmstead"],
+      "hosts": ["dungeon"],
+      "features": [
+        { "text": "under the hay in the back stall of a barn", "location": "barn", "skills": ["perception", "investigation"] },
+        { "text": "behind a false wall in the cellar of the inn", "location": "inn", "skills": ["investigation"] },
+        { "text": "down a dry well behind the chapel", "location": "chapel", "skills": ["perception", "survival"] }
+      ] },
+    { "id": "village", "sizes": {"small": 3, "medium": 2}, "weight": 3, "max": 4, "settlement": true,
+      "names": ["Hollow End", "Fenwick", "Little Barrow", "Oakhurst", "Saltmarsh", "Redbrook", "Wyndle"],
+      "hosts": ["dungeon"],
+      "features": [
+        { "text": "beneath a millstone that turns the wrong way", "location": "mill", "skills": ["investigation", "lore"] },
+        { "text": "in a root cellar nobody admits to digging", "location": "farmstead", "skills": ["perception"] }
+      ] },
+    { "id": "city", "sizes": {"large": 1, "huge": 2, "vast": 1}, "districts": {"kind": "district", "count": [2, 3]}, "weight": 1, "max": 1, "settlement": true,
+      "names": ["Kingsreach", "Highmarch", "Aldermoor"],
+      "hosts": ["dungeon"],
+      "features": [ { "text": "through a sealed grate in the old sewers", "location": "sewers", "skills": ["investigation", "athletics"] } ] },
+    { "id": "district", "weight": 0, "settlement": true, "sizes": {"large": 1, "huge": 2},
+      "names": ["the Docks", "Temple Row", "the Shambles", "Highgate", "Market Ward", "the Tanneries", "the Old Quarter", "Lantern Hill", "Bridgeside", "the Warrens"] },
+    { "id": "camp", "sizes": {"small": 2, "medium": 1}, "weight": 2, "max": 3,
+      "names": ["River Camp", "Woodcutters' Camp", "Hunters' Rest", "Ford Camp"] },
+    { "id": "cemetery", "sizes": {"small": 1, "medium": 2}, "weight": 2, "max": 2, "area": "old_crypt",
+      "names": ["Gallows Hill", "the Quiet Field", "St. Edda's Graves"],
+      "hosts": ["dungeon"],
+      "features": [ { "text": "under a loose slab in the oldest mausoleum", "location": "mausoleum", "skills": ["perception", "lore"] } ] },
+    { "id": "ruins", "sizes": {"medium": 2, "large": 1}, "weight": 2, "max": 3, "area": "bandit_hideout",
+      "names": ["the Broken Keep", "Old Watchfort", "the Sunken Abbey", "Fallen Tower"],
+      "hosts": ["cave"],
+      "features": [ { "text": "behind rubble that hides a stair", "location": "rubble", "skills": ["investigation", "athletics"] } ] },
+    { "id": "wilds", "sizes": {"medium": 3, "large": 2}, "weight": 3, "max": 5,
+      "names": ["the Blackwood", "Wolfmoor", "the Long Fen", "Thistle Downs", "the Howling Pass", "Mistvale"],
+      "hosts": ["cave"],
+      "features": [ { "text": "behind a waterfall", "location": "stream", "skills": ["perception", "survival"] }, { "text": "under the roots of a burned oak", "location": "clearing", "skills": ["survival"] } ] },
+    { "id": "cave", "sizes": {"small": 1, "medium": 2}, "weight": 2, "max": 3, "area": "goblin_warren",
+      "names": ["the Gutter Caves", "Echo Hollow", "the Deeping", "Grimtooth Den"] },
+    { "id": "tower", "sizes": {"medium": 1}, "weight": 1, "max": 1, "area": "bandit_hideout",
+      "names": ["the Leaning Tower", "Morrow's Spire"] },
+    { "id": "shrine", "sizes": {"small": 2, "medium": 1}, "weight": 1, "max": 2,
+      "names": ["the Wayside Shrine", "Stone of Vows"] },
+    { "id": "dungeon", "sizes": {"small": 1, "medium": 1}, "secretOnly": true, "area": "old_crypt",
+      "names": ["the Cult Undercroft", "the Hidden Vault", "the Whispering Tunnels", "the Red Chapel Below"] }
+  ]
+}

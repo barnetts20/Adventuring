@@ -39,6 +39,8 @@ public:
  *  2. Otherwise walk to the nearest tile it can attack from, if that is within this turn's movement.
  *  3. Otherwise play a movement card that puts it in attack position, or walk as far as it can.
  *  4. Brace if it ends next to an enemy with its quick action unused, then end turn.
+ * Class basic actions: Focus (refills Mana) as soon as there is room for it, and Arcane Ward (Guard on
+ * yourself) just before ending the turn when an enemy is within 8 tiles and 1 Mana is left for Shield.
  * It respects Taunted, ignores opportunity attacks and cover when moving, and never holds cards back.
  * Later steps replace it with a utility planner that uses state copies for lookahead.
  */
@@ -52,11 +54,20 @@ public:
 	 */
 	bool bFollowIntents = true;
 
+	/**
+	 * The steps above, then the empower: an Evoker puts all the Mana it can spare into a damage spell
+	 * (Overchannel), a Zealot all the Faith it can spare into a melee attack, keeping enough for its
+	 * cheapest other Faith card (Righteous Smite). Up to SimFormulas::OverchannelCap / PathEmpowerCap.
+	 */
 	virtual FSimCommand ChooseCommand(const FSimState& State, const FSimContent& Content, int32 UnitId) override;
 
 	/**
-	 * Reacts whenever it can, preferring Protective Instinct, then Intercept (only for an ally who
-	 * is bloodied or less armored), then Parry, Dodge, Overwatch and opportunity attacks.
+	 * Reacts whenever it can, preferring Answered Prayer, then Protective Instinct, then Intercept (only
+	 * for an ally who is bloodied or less armored), then Parry and Warding Prayer (a Mender only for a
+	 * bloodied ally), Dodge and Shield (only when bloodied or with 3+ Mana), Overwatch and opportunity attacks.
 	 */
 	virtual int32 ChooseReaction(const FSimState& State, const FSimContent& Content, const FSimDecision& Decision) override;
+
+private:
+	FSimCommand ChooseBaseCommand(const FSimState& State, const FSimContent& Content, int32 UnitId);
 };

@@ -2,6 +2,7 @@
 
 #include "SimCombat.h"
 
+#include "Misc/ScopeExit.h"
 #include "SimCardDefs.h"
 #include "SimCards.h"
 #include "SimCombatMath.h"
@@ -35,13 +36,61 @@ namespace
 		Unit->Budget.MoveLeft = Unit->Stats.Speed;
 		if (Unit->HasStatus(ESimStatus::Slowed))
 		{
-			Unit->Budget.MoveLeft = Unit->Stats.Speed / 2;
+			Unit->Budget.MoveLeft = Unit->Stats.Speed / 2.0;
+		}
+		if (Unit->HasStatus(ESimStatus::Hasted))
+		{
+			Unit->Budget.MoveLeft += SimFormulas::HasteMoveBonus;
+			Unit->Budget.ExtraPrimaries = 1;
+		}
+		if (const FSimStatusInstance* Spur = Unit->FindStatus(ESimStatus::Spurred))
+		{
+			Unit->Budget.MoveLeft += FMath::Max(0, Spur->Magnitude);
 		}
 		if (Unit->HasStatus(ESimStatus::Rooted))
 		{
-			Unit->Budget.MoveLeft = 0;
+			Unit->Budget.MoveLeft = 0.0;
+		}
+		// Charm: the nearest of its own allies (lowest id on ties). Confusion: anyone within its move and reach, at random.
+		if (Unit->HasStatus(ESimStatus::Charmed) || Unit->HasStatus(ESimStatus::Confused))
+		{
+			const bool bCharmed = Unit->HasStatus(ESimStatus::Charmed);
+			Unit->Budget.bForcedTurn = true;
+			Unit->Budget.ForcedTargetId = INDEX_NONE;
+			TArray<int32> Candidates;
+			double Nearest = TNumericLimits<double>::Max();
+			for (const FSimUnit& Other : State.Units)
+			{
+				if (!Other.IsAlive() || Other.Id == Unit->Id || Other.Team == ESimTeam::Neutral)
+				{
+					continue;
+				}
+				const double Gap = SimGeo::Gap(*Unit, Other);
+				if (bCharmed && Other.Team == Unit->Team && Gap < Nearest - SimGeo::Epsilon)
+				{
+					Nearest = Gap;
+					Unit->Budget.ForcedTargetId = Other.Id;
+				}
+				else if (!bCharmed && SimGeo::Within(Gap, Unit->Budget.MoveLeft + SimGeo::Tiles(2)))
+				{
+					Candidates.Add(Other.Id);
+				}
+			}
+			if (!bCharmed && Candidates.Num() > 0)
+			{
+				Unit->Budget.ForcedTargetId = Candidates[State.CombatRng.RangeInclusive(0, Candidates.Num() - 1)];
+			}
 		}
 		Unit->Guard = 0; // Brace and similar Guard last until the start of your next turn
+		Unit->GuardCap = 0;
+		// Stand Fast (Warlord): the cover it gave lasts until the start of its next turn.
+		for (FSimUnit& Other : State.Units)
+		{
+			Other.Statuses.RemoveAll([UnitId](const FSimStatusInstance& Status) { return Status.Status == ESimStatus::Covered && Status.SourceId == UnitId; });
+		}
+		Unit = State.FindUnit(UnitId);
+		Unit->BonusArmor = 0; // so does any bonus Armor
+		Unit->ShieldWard = 0; // and Shield's ward
 
 		++Unit->TurnsTaken;
 		OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::TurnStarted, UnitId));
@@ -50,8 +99,58 @@ namespace
 		{
 			SimRules::ChangeResource(State, UnitId, Unit->ResourcePerTurn, OutEvents);
 		}
+		if (Unit->Path == ESimPath::WildMagic)
+		{
+			SimRules::DrawCards(State, UnitId, SimFormulas::WildMagicManifestPerTurn, OutEvents);
+			Unit = State.FindUnit(UnitId);
+		}
+
+		// Control that holds into a turn: one TurnUnderControl event per status (metrics), and Binding Weave
+		// draws the Enchanter who applied it a card (once per turn start, a few times a round).
+		Unit = State.FindUnit(UnitId);
+		bool bWeavePaid = false;
+		const TArray<FSimStatusInstance> HeldStatuses = Unit->Statuses;
+		for (const FSimStatusInstance& Held : HeldStatuses)
+		{
+			const bool bControl = Held.Status == ESimStatus::Slowed || Held.Status == ESimStatus::Rooted || Held.Status == ESimStatus::Stunned
+				|| Held.Status == ESimStatus::Silenced || Held.Status == ESimStatus::Marked || Held.Status == ESimStatus::Asleep
+				|| Held.Status == ESimStatus::Polymorphed || Held.Status == ESimStatus::Dazzled || Held.Status == ESimStatus::Sapped
+				|| Held.Status == ESimStatus::Charmed || Held.Status == ESimStatus::Confused;
+			if (!bControl)
+			{
+				continue;
+			}
+			FSimEvent Control = SimRules::MakeEvent(State, ESimEventType::TurnUnderControl, Held.SourceId, UnitId);
+			Control.Status = Held.Status;
+			OutEvents.Add(Control);
+
+			FSimUnit* Weaver = State.FindUnit(Held.SourceId);
+			const FSimUnit* Bound = State.FindUnit(UnitId);
+			if (!bWeavePaid && Weaver && Bound && Weaver->IsAlive() && Weaver->Path == ESimPath::BindingWeave
+				&& Weaver->Team != Bound->Team && Weaver->WeaveGainsThisRound < SimFormulas::BindingWeavePerRound)
+			{
+				bWeavePaid = true;
+				++Weaver->WeaveGainsThisRound;
+				FSimEvent PathEvent = SimRules::MakeEvent(State, ESimEventType::PathTriggered, Weaver->Id, UnitId);
+				PathEvent.Name = FName(SimEnums::ToString(ESimPath::BindingWeave));
+				PathEvent.Value = 1;
+				PathEvent.Status = Held.Status;
+				OutEvents.Add(PathEvent);
+				SimRules::DrawCards(State, Weaver->Id, 1, OutEvents);
+			}
+		}
 
 		Unit = State.FindUnit(UnitId);
+		if (const FSimStatusInstance* Frost = Unit->FindStatus(ESimStatus::Frostbitten))
+		{
+			const int32 Damage = SimCombatMath::TypedDamage(*Unit, ESimDamageKind::Frost, FMath::Max(1, Frost->Magnitude));
+			SimRules::DealDamage(State, Frost->SourceId, UnitId, Damage, 0, true, false, OutEvents);
+			Unit = State.FindUnit(UnitId);
+			if (!Unit || !Unit->IsAlive())
+			{
+				return false;
+			}
+		}
 		if (const FSimStatusInstance* Poison = Unit->FindStatus(ESimStatus::Poisoned))
 		{
 			const int32 Damage = Poison->Magnitude > 0 ? Poison->Magnitude : SimFormulas::DefaultPoisonDamage;
@@ -62,8 +161,59 @@ namespace
 				return false;
 			}
 		}
+		// Deck rework DoTs: Burning (Fire) and Atrophy (Psychic), like Frostbitten.
+		static const TPair<ESimStatus, ESimDamageKind> DamageOverTime[] = {
+			{ ESimStatus::Burning, ESimDamageKind::Fire }, { ESimStatus::Atrophy, ESimDamageKind::Psychic }, { ESimStatus::Seared, ESimDamageKind::Holy },
+			{ ESimStatus::Bleeding, ESimDamageKind::Weapon } };
+		for (const TPair<ESimStatus, ESimDamageKind>& Dot : DamageOverTime)
+		{
+			if (const FSimStatusInstance* Ticking = Unit->FindStatus(Dot.Key))
+			{
+				const int32 Damage = SimCombatMath::TypedDamage(*Unit, Dot.Value, FMath::Max(1, Ticking->Magnitude));
+				SimRules::DealDamage(State, Ticking->SourceId, UnitId, Damage, 0, true, false, OutEvents);
+				Unit = State.FindUnit(UnitId);
+				if (!Unit || !Unit->IsAlive())
+				{
+					return false;
+				}
+			}
+		}
 
-		if (Unit->HasStatus(ESimStatus::Stunned))
+		// Cleric support over time: Mending heals, Sheltered raises Guard (after the turn's Guard reset above).
+		if (const FSimStatusInstance* Mend = Unit->FindStatus(ESimStatus::Mending))
+		{
+			SimRules::Heal(State, Mend->SourceId, UnitId, FMath::Max(1, Mend->Magnitude), OutEvents);
+			Unit = State.FindUnit(UnitId);
+		}
+		if (const FSimStatusInstance* Shelter = Unit->FindStatus(ESimStatus::Sheltered))
+		{
+			SimRules::GainGuard(State, UnitId, FMath::Max(1, Shelter->Magnitude), OutEvents, Shelter->SourceId);
+			Unit = State.FindUnit(UnitId);
+		}
+
+		// Phase A: lingering zones it starts its turn in.
+		if (!SimRules::TickZonesOn(State, UnitId, OutEvents))
+		{
+			return false;
+		}
+		Unit = State.FindUnit(UnitId);
+		// Echo (Phase A): last turn's echoing cards play again, weaker.
+		if (Unit->Echoes.Num() > 0)
+		{
+			const TArray<FSimPendingEcho> Echoes = MoveTemp(Unit->Echoes);
+			Unit->Echoes.Reset();
+			for (const FSimPendingEcho& Echo : Echoes)
+			{
+				SimCards::ResolveEcho(State, Content, UnitId, Echo, OutEvents);
+				Unit = State.FindUnit(UnitId);
+				if (!Unit || !Unit->IsAlive() || State.bCombatOver || State.bAwaitingDecision)
+				{
+					return false;
+				}
+			}
+		}
+
+		if (Unit->LosesTurns())
 		{
 			Unit->Budget.bTurnEnded = true;
 			Unit->FreshDraws.Reset();
@@ -85,12 +235,46 @@ namespace
 		for (FSimUnit& Unit : State.Units)
 		{
 			Unit.Budget.bReactionUsed = false;
+			Unit.AllyDamageGainsThisRound = 0;
+			Unit.WeaveGainsThisRound = 0;
+			Unit.Omens.Reset(); // Forewarn: unused omens fade with the round
+			Unit.LockedCardId = NAME_None; // Sleight: a thrown-off plan lasts the round
 		}
 		OutEvents.Add(SimRules::MakeEvent(State, ESimEventType::RoundStarted));
 
-		SimRules::ExpireTerrain(State, OutEvents);
+		// Forewarn: each Oracle reads this round's omens.
+		for (int32 Index = 0; Index < State.Units.Num(); ++Index)
+		{
+			if (State.Units[Index].IsAlive() && State.Units[Index].Path == ESimPath::Forewarn)
+			{
+				SimRules::GainOmens(State, State.Units[Index].Id, SimFormulas::ForewarnOmens, OutEvents);
+			}
+		}
 
-		// Draw rhythm: 1 card every DrawInterval rounds (rounds 4, 7, 10 ... by default).
+		// Decoy Double: illusions fade when their rounds run out, or when their caster has fallen.
+		TArray<int32> Fading;
+		for (FSimUnit& Unit : State.Units)
+		{
+			if (Unit.bIllusion && Unit.IsAlive())
+			{
+				const FSimUnit* Owner = State.FindUnit(Unit.IllusionOwnerId);
+				if (--Unit.IllusionRoundsLeft <= 0 || !Owner || !Owner->IsAlive())
+				{
+					Fading.Add(Unit.Id);
+				}
+			}
+		}
+		for (const int32 IllusionId : Fading)
+		{
+			SimRules::FadeIllusion(State, IllusionId, OutEvents);
+		}
+
+		SimRules::ExpireTerrain(State, OutEvents);
+		// Phase A: zones run out; summons' zones strike (a turret, a spectral ally).
+		SimRules::ExpireZones(State, OutEvents);
+		SimRules::PulseZones(State, Content, OutEvents);
+
+		// Draw rhythm: 1 card every DrawInterval rounds (rounds 3, 5, 7 ... by default; tuning pass 1, was every 3).
 		if (State.Round > 1 && State.DrawInterval > 0 && (State.Round - 1) % State.DrawInterval == 0)
 		{
 			for (const FSimUnit& Unit : State.Units)
@@ -214,8 +398,8 @@ namespace
 			OutError = FString::Printf(TEXT("%s is Rooted"), *Actor.Name);
 			return false;
 		}
-		const int32 Cost = SimPathfinding::ValidatePath(State, Actor, Command.Path, Actor.Budget.MoveLeft, OutError);
-		if (Cost < 0)
+		const double Cost = SimPathfinding::ValidatePath(State, Actor, Command.Path, Actor.Budget.MoveLeft, OutError);
+		if (Cost < 0.0)
 		{
 			return false;
 		}
@@ -232,22 +416,88 @@ namespace
 			return false;
 		}
 		const FSimUnit* Target = State.FindUnit(Command.TargetId);
-		const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, Actor);
-		if (!Target || !SimCombatMath::CanAttackFrom(State, Profile, Actor, Actor.Position, *Target))
+		// Two loadouts (Sam 2026-12-02): the one asked for, or the usual one if it reaches, else the other (a
+		// Guardian's javelin at someone out of sword reach, a Marksman's bow).
+		ESimLoadout Loadout = ESimLoadout::Primary;
+		if (!Target || !SimCombatMath::BasicAttackLoadout(State, Content, Actor, *Target, Command.Loadout, Loadout))
 		{
 			OutError = FString::Printf(TEXT("%s can't attack unit #%d from here"), *Actor.Name, Command.TargetId);
 			return false;
 		}
 
 		const FSimUnit* TauntSource = State.FindUnit(SimCombatMath::GetTauntSourceId(State, Actor));
-		if (TauntSource && TauntSource->Id != Target->Id && SimCombatMath::CanAttackFrom(State, Profile, Actor, Actor.Position, *TauntSource))
+		// Taunted: the weapon this attack uses must go at the taunter when it can reach it.
+		if (TauntSource && !Actor.Budget.bForcedTurn && TauntSource->Id != Target->Id
+			&& SimCombatMath::CanAttackFrom(State, SimCombatMath::GetAttackProfile(Content, Actor, Loadout), Actor, Actor.Position, *TauntSource))
 		{
 			OutError = FString::Printf(TEXT("%s is Taunted and must attack %s"), *Actor.Name, *TauntSource->Name);
 			return false;
 		}
 
-		Actor.Budget.bPrimaryUsed = true;
-		SimRules::ResolveAttack(State, Content, Actor.Id, Command.TargetId, FSimAttackMods(), OutEvents);
+		Actor.Budget.SpendPrimary();
+
+		// Extra attacks (heroes at levels 5, 11, 17), then the off-hand swing (two Light weapons, anyone):
+		// every swing after the first goes at the same target, or at the weakest enemy still in reach once
+		// it drops (the taunter first, if Taunted).
+		const int32 ActorId = Actor.Id;
+		const int32 MainSwings = Actor.bHero ? SimFormulas::AttacksPerAction(Actor.Level) : 1;
+		const bool bFuryStrike = Actor.Budget.bFuryStrikeReady;
+		Actor.Budget.bFuryStrikeReady = false;
+		FSimRange OffHandDamage;
+		const bool bOffHand = Loadout == ESimLoadout::Melee && SimCombatMath::GetOffHandDamage(Content, Actor, OffHandDamage);
+		const int32 Swings = MainSwings + (bOffHand ? 1 : 0);
+		int32 SwingTargetId = Command.TargetId;
+		for (int32 Swing = 0; Swing < Swings; ++Swing)
+		{
+			if (Swing > 0)
+			{
+				const FSimUnit* Swinger = State.FindUnit(ActorId);
+				if (State.bCombatOver || State.bAwaitingDecision || !Swinger || !Swinger->IsAlive())
+				{
+					break;
+				}
+				const FSimAttackProfile SwingProfile = SimCombatMath::GetAttackProfile(Content, *Swinger, Loadout);
+				const FSimUnit* Current = State.FindUnit(SwingTargetId);
+				if (!Current || !Current->IsAlive() || !SimCombatMath::CanAttackFrom(State, SwingProfile, *Swinger, Swinger->Position, *Current))
+				{
+					SwingTargetId = INDEX_NONE;
+					const FSimUnit* Taunter = State.FindUnit(SimCombatMath::GetTauntSourceId(State, *Swinger));
+					if (Taunter && SimCombatMath::CanAttackFrom(State, SwingProfile, *Swinger, Swinger->Position, *Taunter))
+					{
+						SwingTargetId = Taunter->Id;
+					}
+					else
+					{
+						const FSimUnit* Best = nullptr;
+						for (const FSimUnit& Other : State.Units)
+						{
+							if (SimCombatMath::CanAttackFrom(State, SwingProfile, *Swinger, Swinger->Position, Other)
+								&& (!Best || Other.HP < Best->HP || (Other.HP == Best->HP && Other.Id < Best->Id)))
+							{
+								Best = &Other;
+							}
+						}
+						SwingTargetId = Best ? Best->Id : INDEX_NONE;
+					}
+					if (SwingTargetId == INDEX_NONE)
+					{
+						break;
+					}
+				}
+			}
+			FSimAttackMods SwingMods;
+			SwingMods.Loadout = Loadout;
+			if (Swing == 0 && bFuryStrike)
+			{
+				SwingMods.Weapon += 1.0;
+			}
+			if (Swing >= MainSwings)
+			{
+				SwingMods.Weapon = 0.0; // off hand: its own damage plus the damage modifier (tuning pass 7), no path bonus
+				SwingMods.Extra = OffHandDamage;
+			}
+			SimRules::ResolveAttack(State, Content, ActorId, SwingTargetId, SwingMods, OutEvents);
+		}
 		return true;
 	}
 
@@ -261,17 +511,106 @@ namespace
 			return false;
 		}
 		if (!SimCards::CanPlayNow(State, Content, Actor, *Card, OutError)
-			|| !SimCards::ValidateTarget(State, Content, Actor, *Card, Command.TargetId, Command.TargetTile, OutError))
+			|| !SimCards::ValidateTarget(State, Content, Actor, *Card, Command.TargetId, Command.TargetPos, OutError)
+			|| !SimCards::ValidatePicks(State, Content, Actor, *Card, Command.TargetId, Command.TargetIds, OutError))
 		{
 			return false;
 		}
-		SimCards::Resolve(State, Content, Actor.Id, *Card, Command.TargetId, Command.TargetTile, OutEvents);
+		// The card's picks (per-missile targets, Trick Shot's ally) ride along while it resolves.
+		State.PendingPicks = Command.TargetIds;
+		ON_SCOPE_EXIT { State.PendingPicks.Reset(); };
+		SimCards::Resolve(State, Content, Actor.Id, *Card, Command.TargetId, Command.TargetPos, OutEvents);
 		return true;
 	}
 }
 
 namespace SimCombat
 {
+	bool IsForetellHeal(const FSimCardDef& Card)
+	{
+		if (Card.HasEffect(ESimEffectType::Attack) || Card.HasEffect(ESimEffectType::Damage) || Card.Slot == ESimCardSlot::Reaction)
+		{
+			return false;
+		}
+		return Card.Effects.ContainsByPredicate([&Card](const FSimCardEffect& Effect)
+		{
+			return Effect.Type == ESimEffectType::Heal && Effect.Value.IsRolled()
+				&& ((Effect.Who == ESimEffectWho::Target && (Card.Target == ESimCardTarget::Ally || Card.Target == ESimCardTarget::AllyOrSelf))
+					|| Effect.Who == ESimEffectWho::AlliesNearSelf);
+		});
+	}
+
+	bool CanForetell(const FSimUnit& Unit, const FSimCardDef& Card, FString& OutError)
+	{
+		if (!Unit.BasicActions.Contains(FName(SimFormulas::ForetellCardId)))
+		{
+			OutError = TEXT("only the Oracle foretells");
+			return false;
+		}
+		if (Unit.Foretold.Num() >= SimFormulas::ForetellMax(Unit.Level))
+		{
+			OutError = FString::Printf(TEXT("%d heals already foretold"), Unit.Foretold.Num());
+			return false;
+		}
+		if (!IsForetellHeal(Card))
+		{
+			OutError = FString::Printf(TEXT("'%s' isn't a heal for an ally"), *Card.Id.ToString());
+			return false;
+		}
+		if (Card.Cost > 0 && (Card.Resource != Unit.Resource || Unit.ResourceCurrent < Card.Cost))
+		{
+			OutError = FString::Printf(TEXT("'%s' costs %d %s"), *Card.Id.ToString(), Card.Cost, *Card.Resource.ToString());
+			return false;
+		}
+		return true;
+	}
+
+	FSimForetoldHeal MakeForetoldHeal(const FSimCardDef& Card)
+	{
+		FSimForetoldHeal Heal;
+		Heal.CardId = Card.Id;
+		Heal.Range = Card.RangeKind == ESimCardRange::Fixed ? Card.Range : SimGeo::MeleeReach;
+		for (const FSimCardEffect& Effect : Card.Effects)
+		{
+			if (Effect.Type == ESimEffectType::Heal)
+			{
+				Heal.Value = Effect.Value;
+				Heal.bAddModifier = Effect.bAddModifier;
+				if (Effect.Who == ESimEffectWho::AlliesNearSelf)
+				{
+					Heal.Range = Effect.Radius;
+				}
+				break;
+			}
+		}
+		return Heal;
+	}
+
+	bool CanUseFuryAction(const FSimUnit& Unit, FString& OutError)
+	{
+		if (Unit.Path != ESimPath::RecklessImpulse && Unit.Path != ESimPath::ProtectiveInstinct && Unit.Path != ESimPath::BattleCommand)
+		{
+			OutError = TEXT("only Warriors on a Fury path have a Fury action");
+			return false;
+		}
+		if (Unit.Budget.bFuryActionUsed)
+		{
+			OutError = TEXT("Fury action already used this turn");
+			return false;
+		}
+		if (Unit.ResourceCurrent < SimFormulas::FuryActionCostFor(Unit.Path))
+		{
+			OutError = FString::Printf(TEXT("needs %d Fury"), SimFormulas::FuryActionCostFor(Unit.Path));
+			return false;
+		}
+		if (Unit.Path == ESimPath::RecklessImpulse && Unit.Budget.bPrimaryUsed)
+		{
+			OutError = TEXT("Fury Strike needs an attack still to make");
+			return false;
+		}
+		return true;
+	}
+
 	void SortInitiativeOrder(FSimState& State)
 	{
 		// One entry per turn: bosses get a second, later turn each round.
@@ -346,18 +685,52 @@ namespace SimCombat
 
 		for (FSimUnit& Unit : State.Units)
 		{
-			const int32 Natural = State.CombatRng.RollDie(20);
-			Unit.Initiative = Natural + Unit.Stats.InitiativeBonus;
+			// Initiative: a percentile roll plus the initiative rating at PercentPerPoint a point.
+			const int32 InitiativeRoll = State.CombatRng.RollPercent();
+			Unit.Initiative = InitiativeRoll + SimFormulas::PercentPerPoint * Unit.Stats.InitiativeBonus;
 			Unit.Budget = FSimTurnBudget();
 			Unit.Statuses.Reset();
 			Unit.TurnsTaken = 0;
 			Unit.FreshDraws.Reset();
+			Unit.bTemptFateUsed = false;
+			Unit.Omens.Reset();
+			Unit.StolenCards.Reset();
+			Unit.StealsThisFight = 0;
+			Unit.LockedCardId = NAME_None;
 			Unit.ResourceCurrent = Unit.ResourceStart < 0 ? Unit.ResourceMax : FMath::Clamp(Unit.ResourceStart, 0, Unit.ResourceMax);
 
+			// Face the nearest enemy (lowest id on ties).
+			Unit.Facing = FSimPos();
+			double NearestDistance = TNumericLimits<double>::Max();
+			for (const FSimUnit& Other : State.Units)
+			{
+				if (Other.Team != Unit.Team && Other.Team != ESimTeam::Neutral && Unit.Team != ESimTeam::Neutral && Other.IsAlive())
+				{
+					const double Distance = SimGeo::Distance(Unit.Position, Other.Position);
+					if (Distance < NearestDistance - SimGeo::Epsilon)
+					{
+						NearestDistance = Distance;
+						Unit.Facing = SimCombatMath::StepToward(Unit.Position, Other.Position);
+					}
+				}
+			}
+
 			FSimEvent Event = SimRules::MakeEvent(State, ESimEventType::InitiativeRolled, Unit.Id);
-			Event.Roll = Natural;
+			Event.Roll = InitiativeRoll;
 			Event.Value = Unit.Initiative;
 			OutEvents.Add(Event);
+		}
+
+		// Exploit Opening: the Assassin starts every fight Hidden (tuning pass 5). So does the Trickster (batch 5,
+		// SimFormulas::bTricksterStartsHidden): without it the AI walked it into the enemy line on round 1 to Filch, and
+		// bosses one-shot it there.
+		for (int32 Index = 0; Index < State.Units.Num(); ++Index)
+		{
+			const FSimUnit& Unit = State.Units[Index];
+			if (Unit.IsAlive() && (Unit.Path == ESimPath::ExploitOpening || (SimFormulas::bTricksterStartsHidden && Unit.Path == ESimPath::Sleight)))
+			{
+				SimRules::ApplyStatus(State, Unit.Id, ESimStatus::Hidden, 1, Unit.Id, 0, OutEvents);
+			}
 		}
 
 		// Opening hands: shuffle and draw in unit order, on the card stream.
@@ -365,7 +738,17 @@ namespace SimCombat
 		{
 			const int32 UnitId = State.Units[Index].Id;
 			SimRules::ResetDeck(State, UnitId);
-			SimRules::DrawCards(State, UnitId, State.OpeningHandSize, OutEvents);
+			// Binding Weave and Premonition (Oracle): extra cards in the opening hand.
+			const ESimPath Path = State.Units[Index].Path;
+			const int32 Extra = Path == ESimPath::BindingWeave ? SimFormulas::BindingWeaveOpeningCards
+				: (Path == ESimPath::Forewarn ? SimFormulas::PremonitionOpeningCards : 0);
+			SimRules::DrawCards(State, UnitId, State.OpeningHandSize + Extra, OutEvents);
+			// Per-fight uses (class roles rework): Divine Boost (Mender), Warding Prayer (Oracle). Nothing is banked yet.
+			FSimUnit& Fresh = State.Units[Index];
+			Fresh.DivineBoostsLeft = Fresh.Path == ESimPath::Redemption ? SimFormulas::DivineBoostUses(Fresh.Level) : 0;
+			Fresh.WardingPrayersLeft = Fresh.HasReaction(ESimReaction::WardingPrayer) ? SimFormulas::WardingPrayerUses(Fresh.Level) : 0;
+			Fresh.Foretold.Reset();
+			Fresh.DownedRound = 0;
 		}
 
 		SortInitiativeOrder(State);
@@ -460,6 +843,11 @@ namespace SimCombat
 		}
 		const bool bPrimaryUsedBefore = Actor->Budget.bPrimaryUsed;
 
+		// Overchannel / Righteous Smite read the empower while the command resolves; it never outlives it.
+		const bool bCanEmpower = Command.Type == ESimCommandType::Attack || Command.Type == ESimCommandType::PlayCard;
+		State.PendingEmpower = bCanEmpower ? FMath::Max(0, Command.Empower) : 0;
+		ON_SCOPE_EXIT { State.PendingEmpower = 0; };
+
 		switch (Command.Type)
 		{
 		case ESimCommandType::Move:
@@ -483,6 +871,34 @@ namespace SimCombat
 			}
 			break;
 
+		case ESimCommandType::Face:
+		{
+			const FSimPos Step = SimCombatMath::StepToward(Actor->Position, Command.TargetPos);
+			if (!Command.TargetPos.IsSet() || Step.IsZero())
+			{
+				OutError = TEXT("pick a point in the direction to face");
+				return false;
+			}
+			// Within a degree counts as the same way.
+			if (!Actor->Facing.IsZero() && Step.Dot(Actor->Facing.Normal()) > 0.99985)
+			{
+				OutError = TEXT("already facing that way");
+				return false;
+			}
+			if (Actor->Budget.MoveLeft < SimFormulas::FaceMoveCost - SimGeo::Epsilon)
+			{
+				OutError = TEXT("no movement left to turn");
+				return false;
+			}
+			Actor->Budget.MoveLeft = FMath::Max(0.0, Actor->Budget.MoveLeft - SimFormulas::FaceMoveCost);
+			Actor->Facing = Step;
+			FSimEvent Turned = SimRules::MakeEvent(State, ESimEventType::FacingChanged, Actor->Id);
+			Turned.To = Step;
+			Turned.Metres = SimFormulas::FaceMoveCost;
+			OutEvents.Add(Turned);
+			break;
+		}
+
 		case ESimCommandType::Brace:
 		{
 			if (Actor->Budget.bQuickUsed)
@@ -492,6 +908,182 @@ namespace SimCombat
 			}
 			Actor->Budget.bQuickUsed = true;
 			SimRules::GainGuard(State, Actor->Id, SimFormulas::BraceGuard(Actor->Stats.Proficiency), OutEvents);
+			break;
+		}
+
+		case ESimCommandType::BasicAction:
+		{
+			const FSimCardDef* Action = Content.FindCard(Command.CardId);
+			if (!Action)
+			{
+				OutError = FString::Printf(TEXT("unknown basic action '%s'"), *Command.CardId.ToString());
+				return false;
+			}
+			if (!SimCards::CanUseBasicAction(State, Content, *Actor, *Action, OutError)
+				|| !SimCards::ValidateTarget(State, Content, *Actor, *Action, Command.TargetId, Command.TargetPos, OutError))
+			{
+				return false;
+			}
+			// Mind Spike: cantrip dice by level, plus whatever is discarded into it.
+			int32 SpikeDice = 0;
+			int32 SpikeFlat = 0;
+			const bool bSpike = Action->Id == FName(SimFormulas::MindSpikeCardId);
+			const bool bTemptFate = Action->Id == FName(SimFormulas::TemptFateCardId);
+			const bool bForetell = Action->Id == FName(SimFormulas::ForetellCardId);
+			if (bForetell)
+			{
+				// Foretell (Oracle): bank one heal card from hand, paid now, with no target yet.
+				const FSimCardDef* Heal = Command.Discards.Num() == 1 ? Content.FindCard(Command.Discards[0]) : nullptr;
+				FString Why;
+				if (!Heal || !Actor->Hand.Contains(Command.Discards[0]))
+				{
+					OutError = TEXT("Foretell banks one heal card from hand");
+					return false;
+				}
+				if (!SimCombat::CanForetell(*Actor, *Heal, Why))
+				{
+					OutError = Why;
+					return false;
+				}
+			}
+			if (Command.Discards.Num() > 0 && !bForetell)
+			{
+				if ((!bSpike && !bTemptFate) || (bSpike && Command.Discards.Num() > SimFormulas::MindSpikeMaxDiscards))
+				{
+					OutError = bSpike ? TEXT("too many discards") : TEXT("only Mind Spike, Tempt Fate and Foretell take discards");
+					return false;
+				}
+				TArray<FName> HandLeft = Actor->Hand;
+				for (const FName CardId : Command.Discards)
+				{
+					if (!HandLeft.RemoveSingle(CardId) || !Content.FindCard(CardId))
+					{
+						OutError = FString::Printf(TEXT("'%s' isn't in hand to discard"), *CardId.ToString());
+						return false;
+					}
+				}
+			}
+			if (bSpike)
+			{
+				SpikeDice = SimFormulas::CantripDice(Actor->Level) - 1;
+				for (const FName CardId : Command.Discards)
+				{
+					const FSimCardDef* Discarded = Content.FindCard(CardId);
+					const int32 Dice = SimFormulas::MindSpikeCardDice(Discarded->Cost);
+					SpikeDice += Dice;
+					SpikeFlat += SimFormulas::MindSpikeTierBonus(Actor->CardTier(*Discarded));
+					Actor->Hand.RemoveSingle(CardId);
+					Actor->DiscardPile.Add(CardId);
+					FSimEvent Discard = SimRules::MakeEvent(State, ESimEventType::CardDiscarded, Actor->Id);
+					Discard.Name = CardId;
+					Discard.Value = Dice;
+					OutEvents.Add(Discard);
+				}
+			}
+			if (bTemptFate)
+			{
+				// Discard, then manifest as many: they arrive this turn, so they surge.
+				Actor->bTemptFateUsed = true;
+				for (const FName CardId : Command.Discards)
+				{
+					Actor->Hand.RemoveSingle(CardId);
+					Actor->FreshDraws.RemoveSingle(CardId);
+					Actor->DiscardPile.Add(CardId);
+					FSimEvent Discard = SimRules::MakeEvent(State, ESimEventType::CardDiscarded, Actor->Id);
+					Discard.Name = CardId;
+					OutEvents.Add(Discard);
+				}
+				const int32 ActorId = Actor->Id;
+				SimCards::ResolveBasicAction(State, Content, ActorId, *Action, Command.TargetId, Command.TargetPos, OutEvents, 0, 0);
+				SimRules::DrawCards(State, ActorId, Command.Discards.Num(), OutEvents);
+				break;
+			}
+			// Hurl (Esper cantrip): CantripDice d8s.
+			if (Action->Id == FName(SimFormulas::HurlCardId))
+			{
+				SpikeDice = SimFormulas::CantripDice(Actor->Level) - 1;
+			}
+			if (bForetell)
+			{
+				const FSimCardDef* Heal = Content.FindCard(Command.Discards[0]);
+				const int32 ActorId = Actor->Id;
+				if (Heal->Cost > 0)
+				{
+					SimRules::ChangeResource(State, ActorId, -Heal->Cost, OutEvents);
+				}
+				Actor = State.FindUnit(ActorId);
+				// The hand holds the card by its deck name (a tiered copy can resolve to another definition id).
+				const FName HandId = Command.Discards[0];
+				Actor->Hand.RemoveSingle(HandId);
+				Actor->DiscardPile.Add(HandId);
+				FSimEvent Played = SimRules::MakeEvent(State, ESimEventType::CardPlayed, ActorId, ActorId);
+				Played.Name = HandId;
+				OutEvents.Add(Played);
+				Actor->Foretold.Add(SimCombat::MakeForetoldHeal(*Heal));
+			}
+			SimCards::ResolveBasicAction(State, Content, Actor->Id, *Action, Command.TargetId, Command.TargetPos, OutEvents, SpikeDice, SpikeFlat);
+			break;
+		}
+
+		case ESimCommandType::FuryAction:
+		{
+			if (!SimCombat::CanUseFuryAction(*Actor, OutError))
+			{
+				return false;
+			}
+			const bool bStrike = Actor->Path == ESimPath::RecklessImpulse;
+			// Taunting Throw (Guardian) or Stand Fast (Warlord; replaced Press the Attack): a path card aimed like a card.
+			const TCHAR* const ThrowId = Actor->Path == ESimPath::BattleCommand ? SimFormulas::StandFastCardId : SimFormulas::TauntingThrowCardId;
+			const FSimCardDef* Throw = bStrike ? nullptr : Content.FindCard(FName(ThrowId));
+			if (!bStrike)
+			{
+				if (!Throw)
+				{
+					OutError = FString::Printf(TEXT("card '%s' is missing from cards.json"), ThrowId);
+					return false;
+				}
+				if (!SimCards::ValidateTarget(State, Content, *Actor, *Throw, Command.TargetId, FSimPos::Unset(), OutError))
+				{
+					return false;
+				}
+			}
+			Actor->Budget.bFuryActionUsed = true;
+			const int32 FuryCost = SimFormulas::FuryActionCostFor(Actor->Path);
+			SimRules::ChangeResource(State, Actor->Id, -FuryCost, OutEvents);
+			FSimEvent FuryEvent = SimRules::MakeEvent(State, ESimEventType::FuryAction, Actor->Id, bStrike ? INDEX_NONE : Command.TargetId);
+			FuryEvent.Name = bStrike ? FName(TEXT("FuryStrike"))
+				: FName(Actor->Path == ESimPath::BattleCommand ? TEXT("StandFast") : TEXT("TauntingThrow"));
+			FuryEvent.Value = FuryCost;
+			OutEvents.Add(FuryEvent);
+			if (bStrike)
+			{
+				Actor->Budget.bFuryStrikeReady = true;
+			}
+			else
+			{
+				const int32 ActorId = Actor->Id;
+				SimCards::Resolve(State, Content, ActorId, *Throw, Command.TargetId, FSimPos::Unset(), OutEvents, false);
+				// Stand Fast: enemies next to the covered ally turn on the Warlord, if it stands close enough.
+				const FSimUnit* Warlord = State.FindUnit(ActorId);
+				const FSimUnit* Ally = State.FindUnit(Command.TargetId);
+				if (Warlord && Ally && Warlord->Path == ESimPath::BattleCommand
+					&& SimGeo::Within(SimGeo::Gap(*Warlord, *Ally), SimFormulas::StandFastTauntRange))
+				{
+					TArray<int32> Pulled;
+					for (const FSimUnit& Enemy : State.Units)
+					{
+						if (Enemy.IsAlive() && Enemy.Team != Warlord->Team && Enemy.Team != ESimTeam::Neutral
+							&& SimGeo::Adjacent(Enemy, *Ally))
+						{
+							Pulled.Add(Enemy.Id);
+						}
+					}
+					for (const int32 EnemyId : Pulled)
+					{
+						SimRules::ApplyStatus(State, EnemyId, ESimStatus::Taunted, 1, ActorId, 0, OutEvents);
+					}
+				}
+			}
 			break;
 		}
 

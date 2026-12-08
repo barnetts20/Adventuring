@@ -1,0 +1,64 @@
+{
+  "_comment": "Interaction verbs: things the party can do with any NPC, whatever their dialogue says. A check rolls the best hero's best listed skill (utility cards apply) against dc + each trait weight times the NPC's trait + the attitude band's dc (unless attitude is false) + memory penalties. Effects come from a fixed list: attitude, coin, rumor, secretHere, personality, flag, remember, fightIf, stealCoin, rest, heal. 'minAttitude' gates the verb; 'limit' is once, daily or none; 'cost' is silver paid up front; 'service' needs the NPC to offer it. Every number is a first-pass placeholder.",
+  "verbs": [
+    {
+      "id": "ask_news", "name": "Ask for news", "minAttitude": "neutral", "limit": "daily",
+      "success": [ { "rumor": 1 } ]
+    },
+    {
+      "id": "ask_hidden", "name": "Ask what's hidden around here", "minAttitude": "friendly", "limit": "once",
+      "check": { "kind": "Social", "skills": ["persuasion", "insight"], "dc": 12, "traits": { "honesty": -1, "curiosity": -1 } },
+      "success": [ { "secretHere": 1 } ],
+      "failure": [ { "attitude": -5 } ]
+    },
+    {
+      "id": "read", "name": "Read them", "limit": "once", "attitude": false,
+      "check": { "kind": "Social", "skills": ["insight"], "dc": 11, "traits": { "honesty": -1 } },
+      "success": [ { "personality": true } ]
+    },
+    {
+      "id": "persuade", "name": "Win them over", "minAttitude": "unfriendly", "limit": "daily",
+      "check": { "kind": "Social", "skills": ["persuasion"], "dc": 12, "traits": { "warmth": -1, "temper": 1 } },
+      "success": [ { "attitude": 20 } ],
+      "failure": [ { "attitude": -10 } ]
+    },
+    {
+      "id": "entertain", "name": "Entertain them", "minAttitude": "unfriendly", "limit": "daily",
+      "check": { "kind": "Social", "skills": ["performance"], "dc": 12, "traits": { "warmth": -1, "curiosity": -1 } },
+      "success": [ { "attitude": 10 }, { "coin": 3 } ],
+      "failure": [ { "attitude": -5 } ]
+    },
+    {
+      "id": "deceive", "name": "Spin them a story", "minAttitude": "unfriendly", "limit": "daily",
+      "check": { "kind": "Social", "skills": ["deception"], "dc": 12, "traits": { "curiosity": 1, "honesty": 1 }, "memory": { "deceived": 5 } },
+      "success": [ { "attitude": 10 }, { "rumor": 1 } ],
+      "failure": [ { "attitude": -30 }, { "remember": "deceived" } ]
+    },
+    {
+      "id": "intimidate", "name": "Lean on them", "limit": "daily",
+      "check": { "kind": "Social", "skills": ["intimidation"], "dc": 13, "traits": { "courage": 2, "temper": 1 } },
+      "success": [ { "attitude": -10 }, { "secretHere": 1 }, { "rumor": 1 } ],
+      "failure": [ { "attitude": -20 }, { "fightIf": { "temper": 2 } } ]
+    },
+    {
+      "id": "bribe", "name": "Bribe them", "minAttitude": "unfriendly", "limit": "daily", "cost": 10,
+      "check": { "kind": "Social", "skills": ["persuasion"], "dc": 10, "traits": { "greed": -2, "honesty": 2 } },
+      "success": [ { "attitude": 25 }, { "secretHere": 1 } ],
+      "failure": [ { "attitude": -15 } ]
+    },
+    {
+      "id": "pickpocket", "name": "Pick their pocket", "limit": "once", "attitude": false,
+      "check": { "kind": "Stealth", "skills": ["sleight_of_hand"], "dc": 12, "traits": { "curiosity": 1 } },
+      "success": [ { "stealCoin": true } ],
+      "failure": [ { "attitude": -60 }, { "remember": "robbed" }, { "flag": "caught_stealing" }, { "fightIf": { "courage": 1 } } ]
+    },
+    {
+      "id": "rent_room", "name": "Rent a room for the night", "minAttitude": "unfriendly", "service": "room",
+      "success": [ { "rest": true } ]
+    },
+    {
+      "id": "healing", "name": "Pay for healing", "minAttitude": "neutral", "service": "healing", "limit": "daily",
+      "success": [ { "heal": true } ]
+    }
+  ]
+}

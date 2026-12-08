@@ -1,0 +1,957 @@
+{
+  "_comment": "Faith, the supernatural and the weird: 12 front tropes (same schema as tropes.json). Clue, step, flag and faction ids are prefixed with the trope id.",
+  "tropes": [
+    {
+      "id": "drowned_bell", "name": "The Drowned Bell", "uses": ["front", "situation"], "family": "drowned_past",
+      "spines": ["mystery", "recovery", "journey", "redemption"], "weight": 12,
+      "tone": { "grim": [0, 3], "weird": [1, 3], "scale": "local" }, "themes": ["guilt", "the past", "mourning"], "content": ["undead", "drowning"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["necrotic-ward", "radiant"] },
+      "llmBrief": "The drowned are sad, not vengeful; the shore folk's guilt is old and inherited. The bell is heard, never seen, until the end.",
+      "pitch": "a bell tolls under the water at {mere}, and every night another of {shore}'s folk walks into the reeds to answer it.",
+      "villain": "mere",
+      "roles": {
+        "keeper": { "kind": "npc", "archetypes": ["innkeeper", "local"], "personality": { "warmth": [0, 3] }, "zoneKinds": ["village", "town"], "location": "inn", "titles": ["ferry-keeper's widow", "innkeeper"], "giveTags": ["drowned_bell_shorefolk"],
+          "greeting": "You heard it too, then. The bell." },
+        "shore": { "kind": "zone", "zoneOf": "keeper" },
+        "mere": { "kind": "zone", "zoneKinds": ["wilds"] }
+      },
+      "factions": [
+        { "id": "drowned_bell_shorefolk", "name": "The Shore Folk", "members": { "roles": ["keeper"], "tags": ["drowned_bell_shorefolk"] }, "rivals": [], "start": 0 },
+        { "id": "drowned_bell_congregation", "name": "The Drowned Congregation", "members": { "tags": ["drowned"] }, "rivals": [], "start": -50 }
+      ],
+      "clock": {
+        "id": "drowned_bell_tolls", "name": "The bell under {mere} tolls", "faction": "drowned_bell_congregation", "segments": 6,
+        "roles": ["keeper", "shore", "mere"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Folk in {shore} wake at the water's edge with wet feet and no memory of walking there.", "changes": [ { "attitude": -10, "role": "shore" } ] },
+          { "at": 4, "text": "Three fishers of {shore} walked into the mere singing. Nobody sails now, and fish costs dear.", "changes": [ { "prices": 25, "role": "shore" }, { "danger": 1, "role": "mere" } ] }
+        ],
+        "doom": { "text": "The bell rings at noon. Half of {shore} walks into the water, and the drowned village has its congregation back.",
+          "changes": [ { "danger": 1, "role": "shore" }, { "attitude": -30, "role": "shore" }, { "closeService": "room", "role": "shore" }, { "flag": "drowned_bell_rang" } ] },
+        "revealedBy": { "clues": ["drowned_bell_hymn", "drowned_bell_chart"], "rumor": "shore", "scout": "mere" }
+      },
+      "quest": {
+        "id": "drowned_bell", "title": "The Drowned Bell", "summary": "{keeper} begs you to silence the bell that tolls under the water at {mere}.",
+        "kind": "side", "rank": "dangerous", "roles": ["keeper", "shore", "mere"],
+        "steps": [
+          { "id": "drowned_bell_listen", "text": "Learn why the bell under {mere} has begun to ring, and why it calls the folk of {shore}.",
+            "objectives": [ { "learn": "drowned_bell_why", "count": 2, "text": "Learn why the bell rings" } ], "next": "drowned_bell_choose" },
+          { "id": "drowned_bell_choose", "text": "The drowned of {mere} were never mourned. Go down and silence their bell, or give them the funeral {shore} never held.", "flags": ["drowned_bell_known"] },
+          { "id": "drowned_bell_dive", "text": "Wade out into {mere} and cut the bell from its drowned tower.",
+            "objectives": [ { "clear": "mere", "text": "Silence the bell at {mere}" } ], "next": "drowned_bell_silenced" }
+        ],
+        "conclusions": [
+          { "id": "drowned_bell_why", "text": "{shore} opened the sluice that drowned the village under {mere}, and never rang a bell for the dead.",
+            "clues": [
+              { "id": "drowned_bell_grandmother", "text": "{keeper}'s grandmother swore the dam's sluice was opened on purpose, the night the old village drowned." },
+              { "id": "drowned_bell_hymn", "text": "Folk in {shore} say the sleepwalkers all hum the same tune: the funeral hymn nobody sings any more.", "rumor": "shore" },
+              { "id": "drowned_bell_chart", "text": "Behind {keeper}'s bar: an old chart with a village marked where {mere} lies now, and a list of names beneath it.", "search": { "role": "keeper" } },
+              { "id": "drowned_bell_spire", "text": "At low water in {mere}, the top of a bell tower shows above the reeds, hung with fresh garlands.", "search": { "role": "mere", "at": "clearing" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "drowned_bell_silenced", "text": "You cut the bell down and sank it in the deep mud of {mere}. The water is quiet, and the drowned with it.", "reward": { "coin": 70, "pick": 3, "band": "uncommon" },
+            "clocks": { "drowned_bell_tolls": -6 }, "flags": ["drowned_bell_sunk"], "reputation": { "drowned_bell_shorefolk": 15 } },
+          { "id": "drowned_bell_mourned", "text": "{keeper} rang the shore bell for every name on the drowned roll, and {shore} wept at the water's edge. The bell under the mere answered once, and was still.",
+            "reward": { "coin": 40, "pick": 3, "band": "uncommon" }, "clocks": { "drowned_bell_tolls": -6 }, "reputation": { "drowned_bell_shorefolk": 25, "drowned_bell_congregation": 40 } },
+          { "id": "drowned_bell_lost", "text": "You took too long. The bell rang at noon, and {shore} is half empty.", "failed": true }
+        ],
+        "deadline": { "days": 14, "outcome": "drowned_bell_lost" }
+      },
+      "dialogue": {
+        "giver": "keeper",
+        "clues": [ { "clue": "drowned_bell_grandmother", "role": "keeper", "ask": "What happened to the village under the water?" } ],
+        "offer": "There's a bell under {mere}, and every night it takes another of us. Make it stop."
+      },
+      "resolutions": [
+        { "outcome": "drowned_bell_silenced", "via": "sabotage", "role": "keeper", "step": "drowned_bell_choose", "then": "step:drowned_bell_dive", "option": "We'll go down into {mere} and cut the bell from its tower." },
+        { "outcome": "drowned_bell_mourned", "via": "social", "role": "keeper", "step": "drowned_bell_choose", "clues": 2, "option": "Ring the shore bell for the drowned. Every name, aloud, before all of {shore}." },
+        { "outcome": "drowned_bell_lost", "via": "ignore" }
+      ],
+      "variations": [
+        { "id": "drowned_bell_sexton", "weight": 1, "roles": { "keeper": { "archetypes": ["priest"], "location": "chapel", "titles": ["sexton", "parish priest"] } } }
+      ],
+      "subversions": [
+        { "id": "drowned_bell_a_warning", "weight": 1, "budgetCost": 1,
+          "conclusion": "The drowned are not calling {shore} down: they are warning it. The dam above {shore} is cracking again.",
+          "outcomes": [ { "id": "drowned_bell_dam_shored", "text": "You heeded the drowned and shored up the dam. The bell rang once more, gently, and fell silent.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "drowned_bell_tolls": -6 }, "reputation": { "drowned_bell_shorefolk": 30 } } ],
+          "resolutions": [ { "outcome": "drowned_bell_dam_shored", "via": "bargain", "role": "keeper", "step": "drowned_bell_choose", "cost": 60, "option": "Spend 60 silver on timber and men. The dam is the danger, not the bell." } ] }
+      ]
+    },
+    {
+      "id": "false_saint", "name": "The False Saint", "uses": ["front", "situation"], "family": "false_faith",
+      "spines": ["mystery", "redemption", "hunt"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [0, 2], "scale": "local" }, "themes": ["faith", "sacrifice", "poverty"], "content": ["cult", "plague"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["radiant", "cleansing"] },
+      "llmBrief": "The saint is gentle, tired and adored; the doubter is rude and right. Miracles are real, which makes them worse.",
+      "pitch": "{saint} heals the sick of {shrine_town} with a touch, and in {doubter_home} the poor are dying of the very same ills.",
+      "villain": "saint",
+      "roles": {
+        "saint": { "kind": "npc", "archetypes": ["priest"], "personality": { "honesty": [-3, -1], "warmth": [1, 3] }, "zoneKinds": ["town", "city"], "location": "temple", "titles": ["the Barefoot Saint", "holy pilgrim"],
+          "giveTags": ["false_saint_flock"], "guardsSecret": true, "exposedFlag": "false_saint_reliquary_found", "fight": "cult_rite", "attitude": 20, "greeting": "Kneel if you like. I am only a vessel." },
+        "shrine_town": { "kind": "zone", "zoneOf": "saint" },
+        "doubter": { "kind": "npc", "archetypes": ["scholar", "local"], "personality": { "temper": [1, 3] }, "zoneKinds": ["village"], "location": "homes", "titles": ["physician", "bonesetter"], "giveTags": ["false_saint_doubters"],
+          "greeting": "Miracles. Hah. Come and count my patients' graves." },
+        "doubter_home": { "kind": "zone", "zoneOf": "doubter" }
+      },
+      "factions": [
+        { "id": "false_saint_flock", "name": "The Saint's Flock", "members": { "roles": ["saint"], "tags": ["false_saint_flock"] }, "rivals": ["false_saint_doubters"], "start": 10 },
+        { "id": "false_saint_doubters", "name": "The Poor of {doubter_home}", "members": { "roles": ["doubter"], "tags": ["false_saint_doubters"] }, "rivals": ["false_saint_flock"], "start": 0 }
+      ],
+      "clock": {
+        "id": "false_saint_miracles", "name": "{saint}'s miracles", "faction": "false_saint_flock", "segments": 6,
+        "roles": ["saint", "shrine_town", "doubter_home"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Pilgrims flood {shrine_town}; every bed is let, at three times the price.", "changes": [ { "prices": 50, "role": "shrine_town" } ] },
+          { "at": 4, "text": "In {doubter_home}, folk sicken with the very ailments the pilgrims left behind them.", "changes": [ { "attitude": -15, "role": "doubter_home" }, { "closeService": "healing", "role": "doubter_home" } ] }
+        ],
+        "doom": { "text": "The faithful proclaim {saint} a living saint, and {doubter_home} is a village of the dying that no one will visit.",
+          "changes": [ { "danger": 1, "role": "doubter_home" }, { "attitude": -30, "role": "doubter_home" }, { "flag": "false_saint_proclaimed" } ] },
+        "revealedBy": { "clues": ["false_saint_cold_hands", "false_saint_weather"], "rumor": "doubter_home" }
+      },
+      "quest": {
+        "id": "false_saint", "title": "The False Saint", "summary": "{doubter} swears {saint}'s miracles are killing the poor of {doubter_home}.",
+        "kind": "side", "rank": "formidable", "roles": ["saint", "shrine_town", "doubter", "doubter_home"],
+        "steps": [
+          { "id": "false_saint_doubt", "text": "{doubter} swears the saint's miracles are killing folk in {doubter_home}. Find out if it's true.", "mode": "any",
+            "objectives": [ { "learn": "false_saint_transfer", "count": 2, "text": "Learn what the saint's miracles really do" }, { "flag": "false_saint_reliquary_found", "text": "Find the source of the saint's power" } ],
+            "next": "false_saint_confront" },
+          { "id": "false_saint_confront", "text": "{saint}'s cures move sickness, they don't end it. Expose the saint, take the relic by force, or let the miracles go on.", "flags": ["false_saint_known"] },
+          { "id": "false_saint_unmask", "text": "{saint}'s zealots won't let you near the relic. Go through them.",
+            "objectives": [ { "defeat": "saint", "text": "Defeat {saint}" } ], "next": "false_saint_relic_broken" }
+        ],
+        "conclusions": [
+          { "id": "false_saint_transfer", "text": "{saint}'s relic does not heal: it moves sickness onto the poorest souls nearby, in {doubter_home}.",
+            "clues": [
+              { "id": "false_saint_tally", "text": "{doubter}'s tally: every time {saint} cured a fever in {shrine_town}, someone in {doubter_home} caught one the same night." },
+              { "id": "false_saint_cold_hands", "text": "Pilgrims in {shrine_town} whisper that the saint's hands go cold and black after every cure, and must be hidden.", "rumor": "shrine_town" },
+              { "id": "false_saint_reliquary", "text": "In {saint}'s cell: a reliquary holding a finger bone, wrapped in a list of names from {doubter_home}.", "search": { "role": "saint" } },
+              { "id": "false_saint_weather", "text": "In {doubter_home} they say sickness comes up the road from the shrine like weather.", "rumor": "doubter_home" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "false_saint_exposed", "text": "You laid the proof before the pilgrims of {shrine_town}. The flock scattered, and the sickness stopped moving.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "false_saint_miracles": -6 }, "flags": ["false_saint_disgraced"], "reputation": { "false_saint_flock": -30, "false_saint_doubters": 25 } },
+          { "id": "false_saint_relic_broken", "text": "You broke through the zealots and ground the relic to dust. The pilgrims curse your names; {doubter_home} does not.", "reward": { "coin": 50 },
+            "clocks": { "false_saint_miracles": -6 }, "reputation": { "false_saint_flock": -40, "false_saint_doubters": 30 } },
+          { "id": "false_saint_blessed_silence", "text": "You took a share of the offerings and said nothing. The miracles go on, and so does the dying.", "reward": { "coin": 100 },
+            "clocks": { "false_saint_miracles": 1 }, "reputation": { "false_saint_flock": 20, "false_saint_doubters": -40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "doubter",
+        "clues": [ { "clue": "false_saint_tally", "role": "doubter", "ask": "When did the sickness start here?" } ],
+        "offer": "That saint in {shrine_town} is killing my patients. Nobody believes me. Prove it."
+      },
+      "resolutions": [
+        { "outcome": "false_saint_exposed", "via": "expose", "role": "doubter", "step": "false_saint_confront", "clues": 2, "option": "We have the proof. Come with us to {shrine_town} and say it in front of the pilgrims." },
+        { "outcome": "false_saint_relic_broken", "via": "fight", "role": "saint", "step": "false_saint_confront", "then": "step:false_saint_unmask", "option": "Give us the relic, or we take it." },
+        { "outcome": "false_saint_blessed_silence", "via": "bargain", "role": "saint", "step": "false_saint_confront", "option": "Share the offerings, and your secret stays a secret." }
+      ],
+      "variations": [
+        { "id": "false_saint_seer", "weight": 1, "roles": { "saint": { "archetypes": ["mystic"], "location": "square", "titles": ["wandering seer", "the Blessed Wanderer"] } } }
+      ],
+      "subversions": [
+        { "id": "false_saint_sincere", "weight": 1, "budgetCost": 1,
+          "conclusion": "{saint} believes in every miracle: the relic deceives the one who carries it as much as the ones it heals.",
+          "outcomes": [ { "id": "false_saint_repents", "text": "{saint} broke the relic with their own hands, and walked to {doubter_home} to nurse the sick.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "false_saint_miracles": -6 }, "reputation": { "false_saint_flock": 10, "false_saint_doubters": 30 } } ],
+          "resolutions": [ { "outcome": "false_saint_repents", "via": "social", "role": "saint", "step": "false_saint_confront", "clues": 2, "option": "You don't know what your relic does. Come and see {doubter_home} with us." } ] }
+      ]
+    },
+    {
+      "id": "witchs_debt", "name": "The Witch's Debt", "uses": ["front"], "family": "bargain_due",
+      "spines": ["race_the_doom", "redemption", "recovery"], "weight": 10,
+      "tone": { "grim": [-1, 3], "weird": [1, 3], "scale": "local" }, "themes": ["bargains", "the past", "family"], "content": ["witchcraft", "disappearance"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["nature", "arcane"] },
+      "llmBrief": "The witch keeps her word to the letter and expects the same; she is amused, never ranting. The elders are ashamed and frightened.",
+      "pitch": "forty years ago {hamlet} bought good harvests from {witch}, and the bridal moon that pays for them rises this year.",
+      "villain": "witch",
+      "roles": {
+        "witch": { "kind": "npc", "archetypes": ["mystic"], "personality": { "honesty": [1, 3], "warmth": [-2, 0] }, "zoneKinds": ["wilds"], "location": "clearing", "titles": ["hedge witch", "the Lady of the Briars"],
+          "giveTags": ["witchs_debt_briars"], "fight": "beast_pack", "greeting": "Come to bargain? No. You've come to pay, I think." },
+        "wood": { "kind": "zone", "zoneOf": "witch" },
+        "elder": { "kind": "npc", "archetypes": ["local"], "personality": { "courage": [-2, 0] }, "zoneKinds": ["village"], "location": "homes", "titles": ["miller", "village elder"], "giveTags": ["witchs_debt_debtors"],
+          "greeting": "Forty years ago we asked for a good harvest. Nobody read the price." },
+        "hamlet": { "kind": "zone", "zoneOf": "elder" }
+      },
+      "factions": [
+        { "id": "witchs_debt_briars", "name": "The Court of Briars", "members": { "roles": ["witch"], "tags": ["witchs_debt_briars"] }, "rivals": [], "start": -10 },
+        { "id": "witchs_debt_debtors", "name": "The Folk of {hamlet}", "members": { "roles": ["elder"], "tags": ["witchs_debt_debtors"] }, "rivals": [], "start": 0 }
+      ],
+      "clock": {
+        "id": "witchs_debt_due", "name": "{witch} comes for what {hamlet} owes", "faction": "witchs_debt_briars", "segments": 6,
+        "roles": ["witch", "wood", "elder", "hamlet"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "Briars grow over the road from {wood} to {hamlet} overnight, thick as a man's arm.", "changes": [ { "danger": 1, "role": "wood" }, { "prices": 25, "role": "hamlet" } ] },
+          { "at": 4, "text": "The children of {hamlet} dream of a house in the briars, and one of them has walked off in the night.", "changes": [ { "attitude": -15, "role": "hamlet" }, { "closeService": "room", "role": "hamlet" } ] }
+        ],
+        "doom": { "text": "The bridal moon rises. {witch} takes her due from {hamlet}, and the briars take the rest.",
+          "changes": [ { "danger": 1, "role": "hamlet" }, { "attitude": -30, "role": "hamlet" }, { "flag": "witchs_debt_collected" } ] },
+        "revealedBy": { "clues": ["witchs_debt_cradle_song"], "rumor": "hamlet", "scout": "wood" }
+      },
+      "quest": {
+        "id": "witchs_debt", "title": "The Witch's Debt", "summary": "{elder} begs you to save {hamlet} from the price of a bargain with {witch}.",
+        "kind": "side", "rank": "dangerous", "roles": ["witch", "wood", "elder", "hamlet"],
+        "steps": [
+          { "id": "witchs_debt_terms", "text": "Learn exactly what {hamlet} promised {witch}, word for word: with a witch, the words are everything.",
+            "objectives": [ { "learn": "witchs_debt_bargain", "count": 2, "text": "Learn the words of the bargain" } ], "next": "witchs_debt_settle" },
+          { "id": "witchs_debt_settle", "text": "You know the bargain's words. Twist them, pay another way, or burn the witch out of {wood}.", "flags": ["witchs_debt_known"] },
+          { "id": "witchs_debt_burn", "text": "Go into {wood} and burn {witch}'s house in the briars.",
+            "objectives": [ { "defeat": "witch", "text": "Defeat {witch}" } ], "next": "witchs_debt_witch_burned" }
+        ],
+        "conclusions": [
+          { "id": "witchs_debt_bargain", "text": "{hamlet}'s elders promised {witch} 'the first child born under the bridal moon', and that moon rises this year.",
+            "clues": [
+              { "id": "witchs_debt_confession", "text": "{elder} admits the words were sworn at the old stone, and nobody dared write them down." },
+              { "id": "witchs_debt_cradle_song", "text": "A cradle song in {hamlet}: 'hush now, the bridal moon, the briar lady's coming soon'.", "rumor": "hamlet" },
+              { "id": "witchs_debt_birch_bark", "text": "On {witch}'s table: a strip of birch bark with the bargain cut into it, and forty years of harvests tallied beneath.", "search": { "role": "witch" } },
+              { "id": "witchs_debt_harvest_book", "text": "In {elder}'s chest: a harvest book. Forty fat years in a row, and not one lean one.", "search": { "role": "elder" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "witchs_debt_witch_burned", "text": "{witch}'s house burned, and the briars withered with her. {hamlet}'s harvests will be ordinary now.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "witchs_debt_due": -6 }, "flags": ["witchs_debt_witch_dead"], "reputation": { "witchs_debt_briars": -60, "witchs_debt_debtors": 20 } },
+          { "id": "witchs_debt_loophole", "text": "'The first child born under the bridal moon': you found it, a fox cub in {witch}'s own wood. She laughed until she wept, and tore up the debt.",
+            "reward": { "coin": 40, "pick": 3, "band": "uncommon" }, "clocks": { "witchs_debt_due": -6 }, "reputation": { "witchs_debt_briars": 20, "witchs_debt_debtors": 30 } },
+          { "id": "witchs_debt_paid_in_silver", "text": "{witch} took silver and a favour owed in place of a child. The favour will come due one day.", "reward": { "coin": 0 },
+            "clocks": { "witchs_debt_due": -4 }, "flags": ["witchs_debt_favour_owed"], "reputation": { "witchs_debt_briars": 10, "witchs_debt_debtors": 15 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "elder",
+        "clues": [ { "clue": "witchs_debt_confession", "role": "elder", "ask": "What exactly did you promise her?" } ],
+        "offer": "The briar lady is coming for her price, and the price is one of our children. Help us."
+      },
+      "resolutions": [
+        { "outcome": "witchs_debt_witch_burned", "via": "fight", "role": "elder", "step": "witchs_debt_settle", "then": "step:witchs_debt_burn", "option": "There's no bargaining with her. We'll go into {wood} and end it." },
+        { "outcome": "witchs_debt_loophole", "via": "social", "role": "witch", "step": "witchs_debt_settle", "clues": 2, "option": "The bargain says 'the first child born'. It doesn't say whose." },
+        { "outcome": "witchs_debt_paid_in_silver", "via": "bargain", "role": "witch", "step": "witchs_debt_settle", "cost": 80, "option": "Take 80 silver and a favour from us instead." }
+      ],
+      "variations": [
+        { "id": "witchs_debt_innkeeper", "weight": 1, "roles": { "elder": { "archetypes": ["innkeeper"], "location": "inn", "titles": ["innkeeper"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "sleeping_god", "name": "The Sleeping God", "uses": ["front"], "family": "cosmic",
+      "spines": ["race_the_doom", "hold_the_line", "recovery"], "weight": 8,
+      "tone": { "grim": [1, 3], "weird": [2, 3], "scale": "regional" }, "themes": ["hubris", "faith", "the unknown"], "content": ["monster", "madness"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["arcane", "radiant"] },
+      "llmBrief": "The god is never seen or named, only dreamed; the diggers are ordinary workers who can't stop. Dread, not gore.",
+      "pitch": "diggers at {camp} broke into warm stone under {deep}, and now all of {town} dreams the same dream of a dark sea.",
+      "villain": "deep",
+      "roles": {
+        "delver": { "kind": "npc", "archetypes": ["scholar"], "zoneKinds": ["town", "city"], "location": "inn", "titles": ["archivist", "scholar of the old faiths"], "giveTags": ["sleeping_god_watch"],
+          "greeting": "Do you dream of the sea? Everyone here has started to." },
+        "town": { "kind": "zone", "zoneOf": "delver" },
+        "foreman": { "kind": "npc", "archetypes": ["local", "mercenary"], "zoneKinds": ["camp"], "location": "firepit", "titles": ["dig foreman", "head digger"],
+          "greeting": "We hit something down there. Warm stone. Put your ear to it and it breathes." },
+        "camp": { "kind": "zone", "zoneOf": "foreman" },
+        "deep": { "kind": "zone", "zoneKinds": ["cave", "ruins"] }
+      },
+      "factions": [
+        { "id": "sleeping_god_watch", "name": "The Keepers of the Lullaby", "members": { "roles": ["delver"], "tags": ["sleeping_god_watch"] }, "rivals": ["sleeping_god_dreamers"], "start": 0 },
+        { "id": "sleeping_god_dreamers", "name": "The Dreamers Below", "members": { "tags": ["dreamer"] }, "rivals": ["sleeping_god_watch"], "start": -70 }
+      ],
+      "clock": {
+        "id": "sleeping_god_stirs", "name": "The sleeper under {deep} stirs", "faction": "sleeping_god_dreamers", "segments": 6,
+        "roles": ["delver", "town", "camp", "deep"],
+        "tick": { "everyRests": 2, "onFlee": 1, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "All of {town} dreams the same dream of a dark sea, and wakes more tired than it went to bed.", "changes": [ { "attitude": -10, "role": "town" }, { "prices": 25, "role": "town" } ] },
+          { "at": 4, "text": "The diggers at {camp} have thrown down their tools. They dig with their hands now, and sing while they do it.", "changes": [ { "danger": 1, "role": "camp" }, { "danger": 1, "role": "deep" } ] }
+        ],
+        "doom": { "text": "The sleeper under {deep} opens one eye. {town} dreams forever after, and does not wake.",
+          "changes": [ { "danger": 2, "role": "deep" }, { "attitude": -30, "role": "town" }, { "closeService": "room", "role": "town" }, { "flag": "sleeping_god_woke" } ] },
+        "revealedBy": { "clues": ["sleeping_god_dream_talk"], "rumor": "town", "scout": "deep" }
+      },
+      "quest": {
+        "id": "sleeping_god", "title": "The Sleeping God", "summary": "{delver} fears the diggers at {deep} are waking something that should sleep forever.",
+        "kind": "faction", "rank": "extreme", "roles": ["delver", "town", "foreman", "camp", "deep"],
+        "steps": [
+          { "id": "sleeping_god_learn", "text": "Learn what lies under {deep}, and what is waking it.",
+            "objectives": [ { "learn": "sleeping_god_lullaby", "count": 2, "text": "Learn what sleeps under {deep}" } ], "next": "sleeping_god_choose" },
+          { "id": "sleeping_god_choose", "text": "The diggers broke the sleeper's silence. Bring the dig down, sing it back to sleep, or let them dig on.", "flags": ["sleeping_god_known"] },
+          { "id": "sleeping_god_collapse", "text": "Bring down the dig at {deep}, and whatever has crawled up out of it.",
+            "objectives": [ { "clear": "deep", "text": "Collapse the dig at {deep}" } ], "next": "sleeping_god_buried" }
+        ],
+        "conclusions": [
+          { "id": "sleeping_god_lullaby", "text": "Something vast sleeps under {deep}. The old faith kept it asleep with a lullaby, and the diggers broke its quiet.",
+            "clues": [
+              { "id": "sleeping_god_hymnal", "text": "In {delver}'s books: a hymnal of the old faith. Every hymn is a lullaby, and every lullaby is sung to 'the one below'.", "search": { "role": "delver" } },
+              { "id": "sleeping_god_closed_eye", "text": "{foreman} shows you a carving from the bottom of the dig: a closed eye, ringed with old letters." },
+              { "id": "sleeping_god_dream_talk", "text": "Everyone in {town} dreams of a dark sea, and the dreams are worse each night.", "rumor": "town" },
+              { "id": "sleeping_god_warm_stone", "text": "The diggers at {camp} say the stone at the bottom is warm, and hums the same tune as the old hymns.", "rumor": "camp" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "sleeping_god_buried", "text": "You brought the dig down on whatever was climbing it. The stone cools, and {town} sleeps without dreaming.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "sleeping_god_stirs": -6 }, "reputation": { "sleeping_god_watch": 25 } },
+          { "id": "sleeping_god_sung_to_sleep", "text": "You sang the old lullaby at the bottom of the dig until your voices gave out. Below you, something vast sighed, and turned over, and slept.",
+            "reward": { "coin": 60, "pick": 3, "band": "uncommon" }, "clocks": { "sleeping_god_stirs": -6 }, "reputation": { "sleeping_god_watch": 35 } },
+          { "id": "sleeping_god_dig_on", "text": "You told {foreman} to dig on, and took a share of what came up. It was very beautiful. You do not sleep well now.", "reward": { "coin": 150 },
+            "clocks": { "sleeping_god_stirs": 2 }, "flags": ["sleeping_god_dig_deeper"], "reputation": { "sleeping_god_watch": -30 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "delver",
+        "clues": [ { "clue": "sleeping_god_closed_eye", "role": "foreman", "ask": "What did you find at the bottom?" } ],
+        "offer": "The diggers at {deep} have woken something the old faith spent a thousand years keeping asleep. Help me put it back."
+      },
+      "resolutions": [
+        { "outcome": "sleeping_god_buried", "via": "sabotage", "role": "foreman", "step": "sleeping_god_choose", "then": "step:sleeping_god_collapse", "option": "Clear your people out. We're bringing the dig down." },
+        { "outcome": "sleeping_god_sung_to_sleep", "via": "social", "role": "delver", "step": "sleeping_god_choose", "clues": 2, "option": "Teach us the lullaby. We'll sing it at the bottom of the dig." },
+        { "outcome": "sleeping_god_dig_on", "via": "bargain", "role": "foreman", "step": "sleeping_god_choose", "option": "Dig on. We want our share of what's down there." }
+      ],
+      "variations": [
+        { "id": "sleeping_god_priest", "weight": 1, "roles": { "delver": { "archetypes": ["priest"], "location": "temple", "titles": ["keeper of the old rites"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "fey_wedding", "name": "The Fey Wedding", "uses": ["front"], "family": "fey",
+      "spines": ["succession", "redemption", "journey"], "weight": 8,
+      "tone": { "grim": [-2, 2], "weird": [2, 3], "scale": "local" }, "themes": ["promises", "family", "power"], "content": ["fey", "abduction"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["nature", "noble"] },
+      "llmBrief": "The fey are courteous, beautiful and utterly literal; the lord is proud and frightened, not cruel. Wonder and dread together.",
+      "pitch": "{lord} won his great battle with fey help, and on midsummer the fey come to {mound} to marry {heir}, as he promised.",
+      "villain": "lord",
+      "roles": {
+        "lord": { "kind": "npc", "archetypes": ["noble"], "personality": { "courage": [-1, 1] }, "zoneOf": "seat", "location": "keep", "titles": ["baron", "landed knight"], "giveTags": ["fey_wedding_house"],
+          "greeting": "My daughter is to be married. You'll find the celebrations... subdued." },
+        "seat": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "heir": { "kind": "npc", "archetypes": ["noble"], "personality": { "courage": [0, 3] }, "zoneOf": "seat", "location": "temple", "titles": ["heir apparent"], "giveTags": ["fey_wedding_house"],
+          "greeting": "Father won't say who I'm to marry. Only that I can't refuse." },
+        "mound": { "kind": "zone", "zoneKinds": ["wilds", "shrine"] }
+      },
+      "factions": [
+        { "id": "fey_wedding_house", "name": "The House of {lord}", "members": { "roles": ["lord", "heir"], "tags": ["fey_wedding_house"] }, "rivals": [], "start": 0 },
+        { "id": "fey_wedding_court", "name": "The Court Under the Hill", "members": { "tags": ["fey"] }, "rivals": [], "start": -20 }
+      ],
+      "clock": {
+        "id": "fey_wedding_nears", "name": "The fey wedding at {mound} draws near", "faction": "fey_wedding_court", "segments": 6,
+        "roles": ["lord", "seat", "heir", "mound"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Milk sours and clocks run backwards in {seat}; roses bloom in the frost.", "changes": [ { "prices": 25, "role": "seat" } ] },
+          { "at": 4, "text": "Fey heralds ride through {seat} at midnight, and the guests they invite do not come home.", "changes": [ { "attitude": -15, "role": "seat" }, { "danger": 1, "role": "mound" } ] }
+        ],
+        "doom": { "text": "Midsummer. {heir} walks into {mound} in a gown of moth wings, and by morning {seat} has forgotten she was ever born.",
+          "changes": [ { "attitude": -30, "role": "seat" }, { "danger": 1, "role": "mound" }, { "flag": "fey_wedding_held" } ] },
+        "revealedBy": { "clues": ["fey_wedding_old_soldiers"], "rumor": "seat", "scout": "mound" }
+      },
+      "quest": {
+        "id": "fey_wedding", "title": "The Fey Wedding", "summary": "{heir} is promised to the fey of {mound}, and only {lord} knows why.",
+        "kind": "side", "rank": "formidable", "roles": ["lord", "seat", "heir", "mound"],
+        "steps": [
+          { "id": "fey_wedding_learn", "text": "Find out what {lord} promised, and to whom.",
+            "objectives": [ { "learn": "fey_wedding_promise", "count": 2, "text": "Learn what was promised" } ], "next": "fey_wedding_choose" },
+          { "id": "fey_wedding_choose", "text": "The bride-price was sworn to the fey. Make {lord} answer for his own oath, win {heir} free, or take her back by force.", "flags": ["fey_wedding_known"] },
+          { "id": "fey_wedding_crash", "text": "Go to {mound} on midsummer eve and take {heir} back from the fey court.",
+            "objectives": [ { "clear": "mound", "text": "Break the wedding at {mound}" } ], "next": "fey_wedding_stolen_back" }
+        ],
+        "conclusions": [
+          { "id": "fey_wedding_promise", "text": "{lord} won his greatest battle with fey help, and promised {heir}'s hand to the fey prince in return.",
+            "clues": [
+              { "id": "fey_wedding_dream", "text": "{heir} dreams every night of a hall under a hill, and a prince whose face is a stag's." },
+              { "id": "fey_wedding_old_soldiers", "text": "Old soldiers in {seat} say the baron's great victory came in a fog that smelled of crushed flowers.", "rumor": "seat" },
+              { "id": "fey_wedding_grass_ring", "text": "In {lord}'s strongbox: a ring of woven grass that has not withered in eighteen years.", "search": { "role": "lord" } },
+              { "id": "fey_wedding_gown", "text": "In {heir}'s chamber: a gown of moth wings that nobody delivered, cut exactly to her size.", "search": { "role": "heir" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "fey_wedding_stolen_back", "text": "You broke the wedding at {mound} and carried {heir} out under a rain of petals and arrows. The fey will remember.", "reward": { "coin": 80, "pick": 3, "band": "uncommon" },
+            "clocks": { "fey_wedding_nears": -6 }, "flags": ["fey_wedding_fey_grudge"], "reputation": { "fey_wedding_house": 20, "fey_wedding_court": -40 } },
+          { "id": "fey_wedding_lord_answers", "text": "Shamed before all of {seat}, {lord} rode into {mound} to answer his oath himself. He was not seen again, and {heir} rules in his place.",
+            "reward": { "coin": 60, "rank": true }, "clocks": { "fey_wedding_nears": -6 }, "flags": ["fey_wedding_new_ruler"], "reputation": { "fey_wedding_house": 10, "fey_wedding_court": 10 } },
+          { "id": "fey_wedding_riddle_won", "text": "You won {heir}'s freedom from the fey prince over a night of riddles and wine. He paid with good grace, and asked you back next year.",
+            "reward": { "coin": 40, "pick": 3, "band": "uncommon" }, "clocks": { "fey_wedding_nears": -6 }, "reputation": { "fey_wedding_house": 25, "fey_wedding_court": 20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "heir",
+        "clues": [ { "clue": "fey_wedding_dream", "role": "heir", "ask": "Do you know who you're to marry?" } ],
+        "offer": "I'm to be married on midsummer at {mound}, and my father weeps when he thinks I can't see. Find out why."
+      },
+      "resolutions": [
+        { "outcome": "fey_wedding_stolen_back", "via": "fight", "role": "heir", "step": "fey_wedding_choose", "then": "step:fey_wedding_crash", "option": "We'll come to {mound} on midsummer eve and take you back." },
+        { "outcome": "fey_wedding_lord_answers", "via": "expose", "role": "lord", "step": "fey_wedding_choose", "clues": 2, "option": "It was your oath, not hers. Answer it yourself, or we tell {seat} what you did." },
+        { "outcome": "fey_wedding_riddle_won", "via": "bargain", "role": "heir", "step": "fey_wedding_choose", "cost": 40, "option": "The fey love a wager. Let us go to the court and play for your freedom." }
+      ],
+      "variations": [
+        { "id": "fey_wedding_merchant_prince", "weight": 1, "roles": { "lord": { "archetypes": ["merchant"], "location": "market", "titles": ["merchant prince", "guildmaster"] } } }
+      ],
+      "subversions": [
+        { "id": "fey_wedding_willing_bride", "weight": 1, "budgetCost": 1,
+          "conclusion": "{heir} wants to go under the hill. It is {lord} who means to break the oath, and the fey will take {seat}'s luck if he does.",
+          "outcomes": [ { "id": "fey_wedding_willing", "text": "You stood with {heir} against her father. She walked into {mound} by her own choice, and the fey blessed {seat}'s fields for a hundred years.",
+            "reward": { "coin": 50, "pick": 3, "band": "uncommon" }, "clocks": { "fey_wedding_nears": -6 }, "reputation": { "fey_wedding_court": 40, "fey_wedding_house": -10 } } ],
+          "resolutions": [ { "outcome": "fey_wedding_willing", "via": "social", "role": "heir", "step": "fey_wedding_choose", "clues": 2, "option": "If you want to go, we'll see you there safely, whatever your father says." } ] }
+      ]
+    },
+    {
+      "id": "cursed_company", "name": "The Cursed Company", "uses": ["front", "situation"], "family": "curse",
+      "spines": ["hunt", "journey", "redemption"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [0, 2], "scale": "regional" }, "themes": ["greed", "guilt", "fellowship"], "content": ["curse", "raids"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["martial", "cleansing"] },
+      "llmBrief": "The sellswords are desperate and sleepless, not monsters; the captain still has a soldier's pride. The curse is patient.",
+      "pitch": "the sellswords of the Ashen Hand looted the shrine at {shrine}, and now they cannot sleep, cannot rest, and raid the roads near {road} to feed the curse.",
+      "villain": "captain",
+      "roles": {
+        "captain": { "kind": "npc", "archetypes": ["mercenary"], "personality": { "courage": [1, 3], "temper": [1, 3] }, "zoneKinds": ["camp"], "location": "firepit", "titles": ["captain of the Ashen Hand", "free captain"],
+          "giveTags": ["cursed_company_hand"], "fight": "bandit_captain", "greeting": "Sit. Eat. Don't touch the silver." },
+        "camp": { "kind": "zone", "zoneOf": "captain" },
+        "pilgrim": { "kind": "npc", "archetypes": ["priest"], "zoneKinds": ["town", "village", "city"], "location": "inn", "titles": ["pilgrim", "shrine keeper"], "giveTags": ["cursed_company_pilgrims"],
+          "greeting": "They took the saint's silver, and the saint's peace went with it." },
+        "road": { "kind": "zone", "zoneOf": "pilgrim" },
+        "shrine": { "kind": "zone", "zoneKinds": ["shrine", "ruins"] }
+      },
+      "factions": [
+        { "id": "cursed_company_hand", "name": "The Ashen Hand", "members": { "roles": ["captain"], "tags": ["cursed_company_hand"] }, "rivals": ["cursed_company_pilgrims"], "start": -20 },
+        { "id": "cursed_company_pilgrims", "name": "The Pilgrims of {shrine}", "members": { "roles": ["pilgrim"], "tags": ["cursed_company_pilgrims"] }, "rivals": ["cursed_company_hand"], "start": 0 }
+      ],
+      "clock": {
+        "id": "cursed_company_hunger", "name": "The Ashen Hand's curse spreads", "faction": "cursed_company_hand", "segments": 6,
+        "roles": ["captain", "camp", "road", "shrine"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 7 },
+        "portents": [
+          { "at": 2, "text": "The Ashen Hand raids a farm near {road}, and takes only bread and candles.", "changes": [ { "danger": 1, "role": "road" } ] },
+          { "at": 4, "text": "Sellswords who drank with the Hand have caught the curse; the inns at {road} bar their doors to anyone with a blade.", "changes": [ { "closeService": "room", "role": "road" }, { "attitude": -10, "role": "road" } ] }
+        ],
+        "doom": { "text": "The curse takes the whole company. Riders who cannot stop haunt every road near {road}, and nobody travels by night.",
+          "changes": [ { "danger": 2, "role": "road" }, { "attitude": -20, "role": "road" }, { "flag": "cursed_company_riders" } ] },
+        "revealedBy": { "clues": ["cursed_company_candles"], "rumor": "road", "scout": "camp" }
+      },
+      "quest": {
+        "id": "cursed_company", "title": "The Cursed Company", "summary": "{pilgrim} wants the saint's silver brought back from the Ashen Hand.",
+        "kind": "side", "rank": "formidable", "roles": ["captain", "camp", "pilgrim", "road", "shrine"],
+        "steps": [
+          { "id": "cursed_company_track", "text": "Find the Ashen Hand, and learn what they took from {shrine}.",
+            "objectives": [ { "learn": "cursed_company_silver", "count": 2, "text": "Learn what the Hand took" } ], "next": "cursed_company_choose" },
+          { "id": "cursed_company_choose", "text": "The saint's silver carries the curse. Talk {captain} into giving it up, break the company, or take the silver yourselves.", "flags": ["cursed_company_found"] },
+          { "id": "cursed_company_break", "text": "Beat {captain} and take the silver by force.",
+            "objectives": [ { "defeat": "captain", "text": "Defeat {captain}" } ], "next": "cursed_company_broken" },
+          { "id": "cursed_company_return", "text": "Carry the cursed silver back to {shrine}, and lay it where it was taken from.",
+            "objectives": [ { "reach": "shrine", "text": "Bring the silver to {shrine}" } ], "next": "cursed_company_returned" }
+        ],
+        "conclusions": [
+          { "id": "cursed_company_silver", "text": "The Ashen Hand looted the saint's silver at {shrine}, and the saint's curse rides with it.",
+            "clues": [
+              { "id": "cursed_company_tremor", "text": "{captain}'s hands shake. Nobody in the company has slept since the shrine, they say, and laugh too long." },
+              { "id": "cursed_company_inventory", "text": "In {pilgrim}'s pack: an inventory of the shrine at {shrine}, every silver piece listed, and a curse on any thief written in the margin.", "search": { "role": "pilgrim" } },
+              { "id": "cursed_company_candles", "text": "Farmers near {road} say the raiders took only candles and bread, and wept while they did it.", "rumor": "road" },
+              { "id": "cursed_company_chest", "text": "At {camp}, the company's silver sits in a chest nobody will sit near, and it is never cold to the touch.", "search": { "role": "captain" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "cursed_company_broken", "text": "You broke the Ashen Hand and buried the silver at a crossroads. The survivors sleep at last, mostly in chains.", "reward": { "coin": 80, "rank": true },
+            "clocks": { "cursed_company_hunger": -6 }, "reputation": { "cursed_company_hand": -40, "cursed_company_pilgrims": 15 } },
+          { "id": "cursed_company_returned", "text": "You laid the silver back at {shrine}. That night, for the first time in months, the whole Ashen Hand slept.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "cursed_company_hunger": -6 }, "reputation": { "cursed_company_hand": 30, "cursed_company_pilgrims": 30 } },
+          { "id": "cursed_company_took_silver", "text": "You took the silver off the Hand's hands, curse and all. It is a great deal of silver. You have not slept well since.", "reward": { "coin": 150 },
+            "clocks": { "cursed_company_hunger": -3 }, "flags": ["cursed_company_party_cursed"], "reputation": { "cursed_company_hand": 20, "cursed_company_pilgrims": -30 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "pilgrim",
+        "clues": [ { "clue": "cursed_company_tremor", "role": "captain", "ask": "When did you last sleep?" } ],
+        "offer": "Sellswords robbed the shrine at {shrine}. Bring back what they took, before the curse on it takes them and everyone near them."
+      },
+      "resolutions": [
+        { "outcome": "cursed_company_broken", "via": "fight", "role": "captain", "step": "cursed_company_choose", "then": "step:cursed_company_break", "option": "Hand over the silver, or we take it off your corpse." },
+        { "outcome": "cursed_company_returned", "via": "social", "role": "captain", "step": "cursed_company_choose", "clues": 2, "then": "step:cursed_company_return", "option": "The curse is in the silver. Give it to us, and we'll carry it back to {shrine}." },
+        { "outcome": "cursed_company_took_silver", "via": "bargain", "role": "captain", "step": "cursed_company_choose", "option": "We'll take that silver off your hands. Curse and all." }
+      ],
+      "variations": [
+        { "id": "cursed_company_deserters", "weight": 1, "roles": { "captain": { "archetypes": ["outlaw"], "titles": ["deserter captain", "highwayman"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "dead_highwayman", "name": "The Lantern Rider", "uses": ["front", "situation"], "family": "ghost",
+      "spines": ["hunt", "journey", "mystery"], "weight": 10,
+      "tone": { "grim": [-1, 2], "weird": [1, 3], "scale": "local" }, "themes": ["justice", "the past", "love"], "content": ["undead", "crime"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["roguish", "necrotic-ward"] },
+      "llmBrief": "The Rider is gallant and confused, never cruel; he talks of a world twenty years gone. The widow is brittle and guarded.",
+      "pitch": "the Lantern Rider, hanged twenty years ago, still robs the road near {haunt}, and every traveller he stops rides with his gang ever after.",
+      "villain": "rider",
+      "roles": {
+        "rider": { "kind": "npc", "archetypes": ["outlaw"], "personality": { "warmth": [1, 3], "courage": [1, 3] }, "zoneKinds": ["wilds"], "location": "clearing", "titles": ["the Lantern Rider", "highwayman"],
+          "giveTags": ["dead_highwayman_gang"], "fight": "skeleton_patrol", "greeting": "Stand and deliver. ...No? Then stand and listen." },
+        "haunt": { "kind": "zone", "zoneOf": "rider" },
+        "widow": { "kind": "npc", "archetypes": ["innkeeper", "local"], "personality": { "warmth": [-2, 1] }, "zoneKinds": ["village", "town"], "location": "inn", "titles": ["innkeeper", "the highwayman's widow"], "giveTags": ["dead_highwayman_townsfolk"],
+          "greeting": "If you've come about the Lantern Rider, I've heard every story." },
+        "inn_town": { "kind": "zone", "zoneOf": "widow" },
+        "grave": { "kind": "zone", "zoneKinds": ["cemetery", "ruins"] }
+      },
+      "factions": [
+        { "id": "dead_highwayman_gang", "name": "The Lantern Gang", "members": { "roles": ["rider"], "tags": ["dead_highwayman_gang"] }, "rivals": [], "start": -30 }
+      ],
+      "clock": {
+        "id": "dead_highwayman_rides", "name": "The Lantern Rider's gang grows", "faction": "dead_highwayman_gang", "segments": 6,
+        "roles": ["rider", "haunt", "inn_town", "grave"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "Travellers on the road to {inn_town} vanish; their horses come home with lanterns tied to the saddles.", "changes": [ { "danger": 1, "role": "haunt" }, { "prices": 25, "role": "inn_town" } ] },
+          { "at": 4, "text": "A dozen lanterns ride the road at night now, and none of their riders cast a shadow.", "changes": [ { "danger": 1, "role": "inn_town" }, { "closeService": "room", "role": "inn_town" } ] }
+        ],
+        "doom": { "text": "The Lantern Rider's gang is a hundred strong, and no living soul travels to {inn_town} after dark again.",
+          "changes": [ { "danger": 2, "role": "haunt" }, { "attitude": -30, "role": "inn_town" }, { "flag": "dead_highwayman_road_dead" } ] },
+        "revealedBy": { "clues": ["dead_highwayman_no_shadow"], "rumor": "inn_town", "scout": "haunt" }
+      },
+      "quest": {
+        "id": "dead_highwayman", "title": "The Lantern Rider", "summary": "The Lantern Rider robs the road near {haunt}, and the folk of {inn_town} want it stopped.",
+        "kind": "side", "rank": "dangerous", "roles": ["rider", "haunt", "widow", "inn_town", "grave"],
+        "steps": [
+          { "id": "dead_highwayman_hunt", "text": "Learn what the Lantern Rider is, and why he still rides.",
+            "objectives": [ { "learn": "dead_highwayman_truth", "count": 2, "text": "Learn the truth about the Rider" } ], "next": "dead_highwayman_choose" },
+          { "id": "dead_highwayman_choose", "text": "The Rider doesn't know he is dead. Tell him, lay his bones to rest, or cut him down on the road.", "flags": ["dead_highwayman_known"] },
+          { "id": "dead_highwayman_ambush", "text": "Lie in wait on the road near {haunt} and cut the Lantern Rider down.",
+            "objectives": [ { "defeat": "rider", "text": "Defeat {rider}" } ], "next": "dead_highwayman_cut_down" },
+          { "id": "dead_highwayman_bury", "text": "Find the Rider's unblessed bones at {grave} and give them a proper burial.",
+            "objectives": [ { "reach": "grave", "text": "Lay the bones to rest at {grave}" } ], "next": "dead_highwayman_laid_to_rest" }
+        ],
+        "conclusions": [
+          { "id": "dead_highwayman_truth", "text": "The Lantern Rider was hanged and buried unblessed at {grave}, and he doesn't know he is dead.",
+            "clues": [
+              { "id": "dead_highwayman_ring", "text": "{widow} still wears the Rider's ring. They hanged him at {grave}, she says, and wouldn't let her bury him." },
+              { "id": "dead_highwayman_old_king", "text": "{rider} speaks of the king who reigned twenty years ago as if he still sat the throne." },
+              { "id": "dead_highwayman_no_shadow", "text": "In {inn_town} they say the Lantern Rider casts no shadow, and his horse leaves no prints.", "rumor": "inn_town" },
+              { "id": "dead_highwayman_warrant", "text": "Under {widow}'s bed: the Rider's hanging warrant, twenty years old, signed and sealed.", "search": { "role": "widow" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "dead_highwayman_cut_down", "text": "You cut the Lantern Rider down on the road. His lantern went out, but the old folk say he'll ride again.", "reward": { "coin": 50 },
+            "clocks": { "dead_highwayman_rides": -3 }, "flags": ["dead_highwayman_rides_again"], "reputation": { "dead_highwayman_gang": -30 } },
+          { "id": "dead_highwayman_laid_to_rest", "text": "You buried the Rider's bones in blessed ground. That night every lantern on the road went out at once.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "dead_highwayman_rides": -6 } },
+          { "id": "dead_highwayman_told", "text": "{rider} looked at his own hands, and understood. He tipped his hat, and led his gang off the road into the dawn.", "reward": { "coin": 40, "pick": 3, "band": "uncommon" },
+            "clocks": { "dead_highwayman_rides": -6 }, "reputation": { "dead_highwayman_gang": 40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "widow",
+        "clues": [ { "clue": "dead_highwayman_ring", "role": "widow", "ask": "Whose ring is that?" }, { "clue": "dead_highwayman_old_king", "role": "rider", "ask": "Who rules these lands?" } ],
+        "offer": "The Lantern Rider is taking folk off the road again. Whatever he is, stop him."
+      },
+      "resolutions": [
+        { "outcome": "dead_highwayman_cut_down", "via": "fight", "role": "widow", "step": "dead_highwayman_choose", "then": "step:dead_highwayman_ambush", "option": "We'll lie in wait for him on the road." },
+        { "outcome": "dead_highwayman_laid_to_rest", "via": "sabotage", "role": "widow", "step": "dead_highwayman_choose", "clues": 2, "then": "step:dead_highwayman_bury", "option": "Tell us where they buried him. We'll put him to rest properly." },
+        { "outcome": "dead_highwayman_told", "via": "social", "role": "rider", "step": "dead_highwayman_choose", "clues": 2, "option": "They hanged you at the crossroads twenty years ago. Look at your hands." }
+      ],
+      "variations": [
+        { "id": "dead_highwayman_camp_ghost", "weight": 1, "roles": { "rider": { "zoneKinds": ["camp"], "location": "firepit" } } }
+      ],
+      "subversions": [
+        { "id": "dead_highwayman_innocent", "weight": 1, "budgetCost": 1,
+          "conclusion": "The Rider was hanged for a murder he didn't do, and he rides until the one who did it is named: {widow}.",
+          "outcomes": [ { "id": "dead_highwayman_killer_named", "text": "You named {widow} before all of {inn_town}. The Rider took off his hat to you, and rode down into the earth.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "dead_highwayman_rides": -6 }, "reputation": { "dead_highwayman_gang": 40 } } ],
+          "resolutions": [ { "outcome": "dead_highwayman_killer_named", "via": "expose", "role": "widow", "step": "dead_highwayman_choose", "clues": 3, "option": "He didn't kill anyone. You did, and he's waiting for you to say it." } ] }
+      ]
+    },
+    {
+      "id": "hungry_hearth", "name": "The Hungry Hearth", "uses": ["front", "situation"], "family": "hidden_hunger",
+      "spines": ["mystery", "redemption", "hold_the_line"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [0, 2], "scale": "local" }, "themes": ["hospitality", "complicity", "comfort"], "content": ["disappearance", "cult"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["fire", "radiant"] },
+      "llmBrief": "The inn is the coziest place on the map; the host is kind to everyone who isn't alone. The town half-knows and never asks.",
+      "pitch": "the hearth at {town}'s inn has not gone out in two hundred years, and {host} feeds it lone travellers who are too tired to leave.",
+      "villain": "host",
+      "roles": {
+        "host": { "kind": "npc", "archetypes": ["innkeeper"], "personality": { "honesty": [-3, -1], "warmth": [2, 3] }, "zoneKinds": ["town", "village"], "location": "inn", "titles": ["innkeeper", "landlady"],
+          "giveTags": ["hungry_hearth_regulars"], "guardsSecret": true, "exposedFlag": "hungry_hearth_cellar_found", "fight": "skeleton_patrol", "attitude": 20,
+          "greeting": "Warm yourselves. Nobody leaves my fire cold." },
+        "town": { "kind": "zone", "zoneOf": "host" },
+        "carter": { "kind": "npc", "archetypes": ["local", "merchant"], "zoneKinds": ["camp"], "location": "firepit", "titles": ["carter", "drover"], "giveTags": ["hungry_hearth_carters"],
+          "greeting": "My brother stopped at an inn up the road. His cart came back. He didn't." },
+        "camp": { "kind": "zone", "zoneOf": "carter" }
+      },
+      "factions": [
+        { "id": "hungry_hearth_regulars", "name": "The Regulars of the Hearth", "members": { "roles": ["host"], "tags": ["hungry_hearth_regulars"] }, "rivals": ["hungry_hearth_carters"], "start": 10 },
+        { "id": "hungry_hearth_carters", "name": "The Carters' Brotherhood", "members": { "roles": ["carter"], "tags": ["hungry_hearth_carters"] }, "rivals": ["hungry_hearth_regulars"], "start": 0 }
+      ],
+      "clock": {
+        "id": "hungry_hearth_feeds", "name": "The hearth at {town} hungers", "faction": "hungry_hearth_regulars", "segments": 6,
+        "roles": ["host", "town", "camp"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Drovers at {camp} won't stop at {town} any more, and carts go the long way round.", "changes": [ { "prices": 25, "role": "town" }, { "attitude": -10, "role": "camp" } ] },
+          { "at": 4, "text": "The hearth at {town} burns blue, and the whole town is warm in deep frost. Nobody asks why.", "changes": [ { "danger": 1, "role": "town" } ] }
+        ],
+        "doom": { "text": "Travellers are not enough any more. {town}'s own folk start to go missing, one cold night at a time.",
+          "changes": [ { "danger": 1, "role": "town" }, { "attitude": -30, "role": "town" }, { "closeService": "room", "role": "town" }, { "flag": "hungry_hearth_fed" } ] },
+        "revealedBy": { "clues": ["hungry_hearth_warm_winters"], "rumor": "town" }
+      },
+      "quest": {
+        "id": "hungry_hearth", "title": "The Hungry Hearth", "summary": "{carter}'s brother stopped at {town}'s inn and never came back.",
+        "kind": "side", "rank": "dangerous", "roles": ["host", "town", "carter", "camp"],
+        "steps": [
+          { "id": "hungry_hearth_ask", "text": "{carter}'s brother stopped at the inn at {town} and was never seen again. Find out what happened.", "mode": "any",
+            "objectives": [ { "learn": "hungry_hearth_feeding", "count": 2, "text": "Learn what happens to lone travellers at {town}" }, { "flag": "hungry_hearth_cellar_found", "text": "Find what lies under the hearth" } ],
+            "next": "hungry_hearth_confront" },
+          { "id": "hungry_hearth_confront", "text": "{host} feeds travellers to the hearth. Show {town} the truth, put the fire out yourselves, or keep the secret.", "flags": ["hungry_hearth_known"] },
+          { "id": "hungry_hearth_douse", "text": "Douse the hearth, and face what {host} and the hearth's thralls do about it.",
+            "objectives": [ { "defeat": "host", "text": "Defeat {host}" } ], "next": "hungry_hearth_doused" }
+        ],
+        "conclusions": [
+          { "id": "hungry_hearth_feeding", "text": "{host} feeds lone travellers to the inn's undying hearth, and {town} prospers on it.",
+            "clues": [
+              { "id": "hungry_hearth_letter", "text": "{carter}'s brother wrote from {town}'s inn: 'The fire here sings. I may stay another night.' He never wrote again." },
+              { "id": "hungry_hearth_guestbook", "text": "In {host}'s office: a guest book two centuries old. Every lone traveller's name is struck through.", "search": { "role": "host" } },
+              { "id": "hungry_hearth_warm_winters", "text": "Folk in {town} say nobody here has frozen in two hundred winters, and they say it a little too proudly.", "rumor": "town" },
+              { "id": "hungry_hearth_cellar", "text": "In the cellar under the hearth: boots, buckles and wedding rings, melted into the stone.", "flag": "hungry_hearth_cellar_found" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "hungry_hearth_doused", "text": "You fought through the hearth's thralls and drowned the fire. The inn is cold now, and so is {town}'s welcome.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "hungry_hearth_feeds": -6 }, "reputation": { "hungry_hearth_regulars": -40, "hungry_hearth_carters": 25 } },
+          { "id": "hungry_hearth_exposed", "text": "You brought the carters and {town}'s folk down into the cellar. They put the hearth out with their own buckets, and {host} with it.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "hungry_hearth_feeds": -6 }, "reputation": { "hungry_hearth_regulars": -30, "hungry_hearth_carters": 35 } },
+          { "id": "hungry_hearth_kept_warm", "text": "You took a free room for life and a share of the takings, and said nothing. The hearth is very warm.", "reward": { "coin": 80 },
+            "clocks": { "hungry_hearth_feeds": 1 }, "reputation": { "hungry_hearth_regulars": 30, "hungry_hearth_carters": -40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "carter",
+        "clues": [ { "clue": "hungry_hearth_letter", "role": "carter", "ask": "What was the last you heard from your brother?" } ],
+        "offer": "My brother stopped at the inn at {town}. Find out what happened to him."
+      },
+      "resolutions": [
+        { "outcome": "hungry_hearth_doused", "via": "fight", "role": "host", "step": "hungry_hearth_confront", "then": "step:hungry_hearth_douse", "option": "We're putting your fire out. Stand aside." },
+        { "outcome": "hungry_hearth_exposed", "via": "expose", "role": "carter", "step": "hungry_hearth_confront", "clues": 2, "option": "We know what happened to your brother. Bring the carters, and we'll show all of {town}." },
+        { "outcome": "hungry_hearth_kept_warm", "via": "bargain", "role": "host", "step": "hungry_hearth_confront", "option": "Your secret's safe with us. For a room, and a share." }
+      ],
+      "variations": [
+        { "id": "hungry_hearth_flamekeeper", "weight": 1, "roles": { "host": { "archetypes": ["priest"], "location": "temple", "titles": ["keeper of the eternal flame"] } } }
+      ],
+      "subversions": [
+        { "id": "hungry_hearth_first_meal", "weight": 1, "budgetCost": 1,
+          "conclusion": "{host} is not the hearth's keeper but its first meal: the thing in the fire wears them like a coat.",
+          "outcomes": [ { "id": "hungry_hearth_host_freed", "text": "Together you drowned the hearth. {host} wept as the fire died, and remembered their own name.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "hungry_hearth_feeds": -6 }, "reputation": { "hungry_hearth_regulars": 10, "hungry_hearth_carters": 20 } } ],
+          "resolutions": [ { "outcome": "hungry_hearth_host_freed", "via": "social", "role": "host", "step": "hungry_hearth_confront", "clues": 2, "option": "We know you're still in there. Help us put it out." } ] }
+      ]
+    },
+    {
+      "id": "unsleeping_watch", "name": "The Unsleeping Watch", "uses": ["front"], "family": "binding_vow",
+      "spines": ["hold_the_line", "succession", "mystery"], "weight": 8,
+      "tone": { "grim": [0, 3], "weird": [1, 3], "scale": "local" }, "themes": ["duty", "fear", "control"], "content": ["curse", "oppression"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["martial", "anti-undead"] },
+      "llmBrief": "The sergeant is loyal and haunted; the watch are good men going quietly mad. The town obeys because it is afraid of what's outside.",
+      "pitch": "the watch of {walls} swore an oath to the spirit of {ward} and have not slept since, and each night {sergeant}'s curfew closes the town a little tighter.",
+      "villain": "sergeant",
+      "roles": {
+        "sergeant": { "kind": "npc", "archetypes": ["guard"], "personality": { "courage": [2, 3], "temper": [1, 3] }, "zoneOf": "walls", "location": "square", "titles": ["sergeant of the watch", "gatewarden"],
+          "giveTags": ["unsleeping_watch_men"], "fight": "bandit_ambush", "greeting": "Curfew at dusk. No exceptions. Not for you, not for anyone." },
+        "walls": { "kind": "zone", "zoneKinds": ["town", "city"] },
+        "healer": { "kind": "npc", "archetypes": ["mystic", "scholar"], "zoneOf": "walls", "location": "temple", "titles": ["dream reader", "physician"], "giveTags": ["unsleeping_watch_townsfolk"],
+          "greeting": "You look rested. How strange that looks, here." },
+        "ward": { "kind": "zone", "zoneKinds": ["ruins", "tower", "shrine"] }
+      },
+      "factions": [
+        { "id": "unsleeping_watch_men", "name": "The Unsleeping Watch", "members": { "roles": ["sergeant"], "tags": ["unsleeping_watch_men"] }, "rivals": [], "start": 0 },
+        { "id": "unsleeping_watch_townsfolk", "name": "The Folk of {walls}", "members": { "roles": ["healer"], "tags": ["unsleeping_watch_townsfolk"] }, "rivals": [], "start": 0 }
+      ],
+      "clock": {
+        "id": "unsleeping_watch_seals", "name": "The unsleeping watch seals {walls}", "faction": "unsleeping_watch_men", "segments": 6,
+        "roles": ["sergeant", "walls", "ward"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "The watch of {walls} stands its posts red-eyed and silent, and the curfew comes earlier every night.", "changes": [ { "prices": 25, "role": "walls" }, { "attitude": -10, "role": "walls" } ] },
+          { "at": 4, "text": "The gates of {walls} are shut by day now. The watch lets few in, and nobody out.", "changes": [ { "closeService": "room", "role": "walls" }, { "danger": 1, "role": "ward" } ] }
+        ],
+        "doom": { "text": "The gates of {walls} are bricked up. The watch walks the walls forever, and the town inside slowly starves.",
+          "changes": [ { "attitude": -30, "role": "walls" }, { "danger": 1, "role": "walls" }, { "flag": "unsleeping_watch_sealed" } ] },
+        "revealedBy": { "clues": ["unsleeping_watch_gossip"], "rumor": "walls", "scout": "ward" }
+      },
+      "quest": {
+        "id": "unsleeping_watch", "title": "The Unsleeping Watch", "summary": "{healer} fears the watch of {walls} will wall the town in for good.",
+        "kind": "faction", "rank": "formidable", "roles": ["sergeant", "walls", "healer", "ward"],
+        "steps": [
+          { "id": "unsleeping_watch_learn", "text": "Find out why the watch of {walls} no longer sleeps.",
+            "objectives": [ { "learn": "unsleeping_watch_vow", "count": 2, "text": "Learn what binds the watch" } ], "next": "unsleeping_watch_choose" },
+          { "id": "unsleeping_watch_choose", "text": "The watch is bound by {sergeant}'s oath at {ward}. Talk {sergeant} into releasing them, break the ward, or take the watch from {sergeant} by force.", "flags": ["unsleeping_watch_known"] },
+          { "id": "unsleeping_watch_break_ward", "text": "Go to {ward} and break the stone the oath was sworn on.",
+            "objectives": [ { "clear": "ward", "text": "Break the ward at {ward}" } ], "next": "unsleeping_watch_ward_broken" },
+          { "id": "unsleeping_watch_depose", "text": "Beat {sergeant} in front of the watch, and break the oath with them.",
+            "objectives": [ { "defeat": "sergeant", "text": "Defeat {sergeant}" } ], "next": "unsleeping_watch_overthrown" }
+        ],
+        "conclusions": [
+          { "id": "unsleeping_watch_vow", "text": "{sergeant} swore the whole watch to the spirit of {ward} to keep {walls} safe, and the spirit holds them to the letter of it.",
+            "clues": [
+              { "id": "unsleeping_watch_pulse", "text": "{healer} says the watchmen have not slept in forty nights, and their hearts all beat in time." },
+              { "id": "unsleeping_watch_oath_scroll", "text": "In {sergeant}'s chest: an oath in old letters, every watchman's name signed beneath it in blood.", "search": { "role": "sergeant" } },
+              { "id": "unsleeping_watch_gossip", "text": "In {walls} they say the watch marched up to {ward} the night of the raid, and came back changed.", "rumor": "walls" },
+              { "id": "unsleeping_watch_rubbing", "text": "Among {healer}'s papers: a rubbing from the stone at {ward}. 'Keep the gate. Keep it forever.'", "search": { "role": "healer" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "unsleeping_watch_ward_broken", "text": "You broke the stone at {ward}. Down in {walls}, a hundred watchmen fell asleep where they stood.", "reward": { "coin": 70, "pick": 3, "band": "uncommon" },
+            "clocks": { "unsleeping_watch_seals": -6 }, "reputation": { "unsleeping_watch_townsfolk": 25, "unsleeping_watch_men": 10 } },
+          { "id": "unsleeping_watch_released", "text": "{sergeant} climbed to {ward} and unsaid the oath, word by word. The watch slept for three days, and the gates stood open.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "unsleeping_watch_seals": -6 }, "reputation": { "unsleeping_watch_townsfolk": 20, "unsleeping_watch_men": 30 } },
+          { "id": "unsleeping_watch_overthrown", "text": "You beat {sergeant} before the watch, and the oath cracked with their pride. A new sergeant was chosen. The old one still cannot sleep.", "reward": { "coin": 60 },
+            "clocks": { "unsleeping_watch_seals": -4 }, "flags": ["unsleeping_watch_new_sergeant"], "reputation": { "unsleeping_watch_townsfolk": 15, "unsleeping_watch_men": -20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "healer",
+        "clues": [ { "clue": "unsleeping_watch_pulse", "role": "healer", "ask": "What's wrong with the watchmen?" } ],
+        "offer": "The watch hasn't slept in forty nights, and the gates close a little more every day. Find out why, before they close for good."
+      },
+      "resolutions": [
+        { "outcome": "unsleeping_watch_ward_broken", "via": "sabotage", "role": "healer", "step": "unsleeping_watch_choose", "then": "step:unsleeping_watch_break_ward", "option": "The oath lives in the stone at {ward}. We'll break it." },
+        { "outcome": "unsleeping_watch_released", "via": "social", "role": "sergeant", "step": "unsleeping_watch_choose", "clues": 2, "option": "Your men are dying on their feet. Unsay the oath, sergeant." },
+        { "outcome": "unsleeping_watch_overthrown", "via": "fight", "role": "sergeant", "step": "unsleeping_watch_choose", "then": "step:unsleeping_watch_depose", "option": "You're not fit to lead them. We'll prove it, here, in front of them." }
+      ],
+      "variations": [
+        { "id": "unsleeping_watch_hired_company", "weight": 1, "roles": { "sergeant": { "archetypes": ["mercenary"], "location": "inn", "titles": ["captain of the hired watch"] } } }
+      ],
+      "subversions": [
+        { "id": "unsleeping_watch_enemy_is_real", "weight": 1, "budgetCost": 1,
+          "conclusion": "The watch guards against a real enemy: something that comes at night, which only sleepless eyes can see.",
+          "outcomes": [ { "id": "unsleeping_watch_relieved", "text": "You stood a night's watch in their place and saw it too. Together you drove it back to {ward}, and the spirit let the watch sleep.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "unsleeping_watch_seals": -6 }, "reputation": { "unsleeping_watch_men": 40 } } ],
+          "resolutions": [ { "outcome": "unsleeping_watch_relieved", "via": "social", "role": "sergeant", "step": "unsleeping_watch_choose", "clues": 2, "option": "Let us stand the watch tonight, so your men can sleep. We'll see what you see." } ] }
+      ]
+    },
+    {
+      "id": "scarecrow_harvest", "name": "The Scarecrow Harvest", "uses": ["front", "situation"], "family": "folk_horror",
+      "spines": ["hunt", "hold_the_line", "race_the_doom"], "weight": 10,
+      "tone": { "grim": [1, 3], "weird": [1, 3], "scale": "local" }, "themes": ["greed", "nature", "community"], "content": ["monster", "disappearance"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["fire", "nature"] },
+      "llmBrief": "Sunlit, golden and wrong. The farmer is proud of the harvest and won't hear a word against it; the scarecrows are only ever seen still.",
+      "pitch": "{farmer}'s fields at {farm} give the best harvest in living memory, and at night the scarecrows walk the roads to {market_town}.",
+      "villain": "farmer",
+      "roles": {
+        "farmer": { "kind": "npc", "archetypes": ["local"], "personality": { "warmth": [-3, 0], "greed": [1, 3] }, "zoneKinds": ["village"], "location": "homes", "titles": ["farmer", "smallholder"],
+          "giveTags": ["scarecrow_harvest_field"], "fight": "blight_brood", "greeting": "Best harvest in the valley. Don't touch the scarecrows." },
+        "farm": { "kind": "zone", "zoneOf": "farmer" },
+        "reeve": { "kind": "npc", "archetypes": ["official", "guard"], "zoneKinds": ["town"], "location": "square", "titles": ["reeve", "hayward"], "giveTags": ["scarecrow_harvest_town"],
+          "greeting": "Folk go missing every harvest. A few. This year it's a lot." },
+        "market_town": { "kind": "zone", "zoneOf": "reeve" }
+      },
+      "factions": [
+        { "id": "scarecrow_harvest_town", "name": "The Folk of {market_town}", "members": { "roles": ["reeve"], "tags": ["scarecrow_harvest_town"] }, "rivals": [], "start": 0 },
+        { "id": "scarecrow_harvest_field", "name": "The Straw Men", "members": { "roles": ["farmer"], "tags": ["scarecrow_harvest_field"] }, "rivals": [], "start": -30 }
+      ],
+      "clock": {
+        "id": "scarecrow_harvest_walks", "name": "The scarecrows of {farm} walk", "faction": "scarecrow_harvest_field", "segments": 6,
+        "roles": ["farmer", "farm", "market_town"],
+        "tick": { "everyRests": 2, "onFlee": 1, "dailyPercent": 8 },
+        "portents": [
+          { "at": 2, "text": "Scarecrows stand in fields all round {farm} that nobody put there.", "changes": [ { "danger": 1, "role": "farm" } ] },
+          { "at": 4, "text": "Folk in {market_town} wake to straw in their beds, and a scarecrow at the window.", "changes": [ { "attitude": -15, "role": "market_town" }, { "prices": 25, "role": "market_town" } ] }
+        ],
+        "doom": { "text": "Harvest moon: the scarecrows walk into {market_town}, and in the morning the fields are full of new ones.",
+          "changes": [ { "danger": 2, "role": "farm" }, { "danger": 1, "role": "market_town" }, { "flag": "scarecrow_harvest_reaped" } ] },
+        "revealedBy": { "clues": ["scarecrow_harvest_facing", "scarecrow_harvest_whispering_wheat"], "rumor": "market_town" }
+      },
+      "quest": {
+        "id": "scarecrow_harvest", "title": "The Scarecrow Harvest", "summary": "{reeve} wants to know why folk vanish on the roads past {farm} every harvest.",
+        "kind": "side", "rank": "dangerous", "roles": ["farmer", "farm", "reeve", "market_town"],
+        "steps": [
+          { "id": "scarecrow_harvest_track", "text": "Find where the walking scarecrows come from, and where they take people.",
+            "objectives": [ { "learn": "scarecrow_harvest_seed", "count": 2, "text": "Track the scarecrows to their source" } ], "next": "scarecrow_harvest_choose" },
+          { "id": "scarecrow_harvest_choose", "text": "{farmer}'s harvest is fed on sleepers. Dig out the seed at its heart, burn the fields with {farmer} in them, or take a share.", "flags": ["scarecrow_harvest_known"] },
+          { "id": "scarecrow_harvest_burn", "text": "Burn {farmer}'s fields, and cut down whatever stands up out of the smoke.",
+            "objectives": [ { "defeat": "farmer", "text": "Defeat {farmer} and the straw men" } ], "next": "scarecrow_harvest_burned" }
+        ],
+        "conclusions": [
+          { "id": "scarecrow_harvest_seed", "text": "{farmer} planted a stranger's seed, and the harvest it gives is paid for by sleepers dragged into the fields.",
+            "clues": [
+              { "id": "scarecrow_harvest_tally", "text": "{reeve}'s tally: every one of the missing lived on a road that runs past {farmer}'s fields." },
+              { "id": "scarecrow_harvest_seed_sack", "text": "In {farmer}'s barn: an empty seed sack stitched all over with eyes, and a receipt signed with a thorn.", "search": { "role": "farmer" } },
+              { "id": "scarecrow_harvest_facing", "text": "In {farm} they say {farmer}'s scarecrows face the houses, not the fields.", "rumor": "farm" },
+              { "id": "scarecrow_harvest_whispering_wheat", "text": "Folk in {market_town} say {farmer}'s wheat stands taller than a man, and whispers when the wind is still.", "rumor": "market_town" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "scarecrow_harvest_burned", "text": "The fields burned for two days. When the smoke cleared, {farmer} was gone, and so were the scarecrows.", "reward": { "coin": 60, "rank": true },
+            "clocks": { "scarecrow_harvest_walks": -6 }, "reputation": { "scarecrow_harvest_town": 20, "scarecrow_harvest_field": -50 } },
+          { "id": "scarecrow_harvest_dug_up", "text": "With {market_town}'s folk holding the scarecrows back with torches, you dug the seed out of the heart of the field: a black thing, warm and beating. You burned it on the reeve's own hearth.",
+            "reward": { "coin": 50, "pick": 3, "band": "uncommon" }, "clocks": { "scarecrow_harvest_walks": -6 }, "reputation": { "scarecrow_harvest_town": 30 } },
+          { "id": "scarecrow_harvest_share", "text": "{farmer} paid you well in grain and silver to keep away. The harvest is magnificent. The roads are quiet, and getting quieter.", "reward": { "coin": 90 },
+            "clocks": { "scarecrow_harvest_walks": 1 }, "reputation": { "scarecrow_harvest_town": -30, "scarecrow_harvest_field": 20 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "reeve",
+        "clues": [ { "clue": "scarecrow_harvest_tally", "role": "reeve", "ask": "Where did the missing live?" } ],
+        "offer": "Folk vanish every harvest on the roads past {farm}. This year, too many. Find out why."
+      },
+      "resolutions": [
+        { "outcome": "scarecrow_harvest_burned", "via": "fight", "role": "farmer", "step": "scarecrow_harvest_choose", "then": "step:scarecrow_harvest_burn", "option": "We're burning your fields. All of them." },
+        { "outcome": "scarecrow_harvest_dug_up", "via": "sabotage", "role": "reeve", "step": "scarecrow_harvest_choose", "clues": 2, "option": "Rouse {market_town}. Hold the scarecrows off with torches while we dig the seed out of the field." },
+        { "outcome": "scarecrow_harvest_share", "via": "bargain", "role": "farmer", "step": "scarecrow_harvest_choose", "option": "Share the harvest, and we'll look the other way." }
+      ],
+      "variations": [
+        { "id": "scarecrow_harvest_city_reeve", "weight": 1, "roles": { "reeve": { "zoneKinds": ["city"], "location": "keep", "titles": ["warden of the granaries"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "bone_merchant", "name": "The Bone Merchant", "uses": ["front"], "family": "possession",
+      "spines": ["recovery", "hunt", "journey"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [1, 3], "scale": "regional" }, "themes": ["greed", "faith", "corruption"], "content": ["possession", "crime"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["radiant", "cleansing"] },
+      "llmBrief": "The dealer is charming and shameless; the bones' owners are ordinary folk who speak, at night, in someone else's voice.",
+      "pitch": "{dealer} sells the bones of the saint of {tomb} as lucky relics, and every buyer starts to speak at night in the same stranger's voice.",
+      "villain": "dealer",
+      "roles": {
+        "dealer": { "kind": "npc", "archetypes": ["merchant"], "personality": { "greed": [2, 3], "honesty": [-3, -1] }, "zoneKinds": ["city", "town"], "location": "market", "titles": ["relic dealer", "purveyor of holy bones"],
+          "giveTags": ["bone_merchant_buyers"], "fight": "cult_rite", "greeting": "Saints' bones, certified. Every one a miracle. Mind the knuckles, they bite." },
+        "mart": { "kind": "zone", "zoneOf": "dealer" },
+        "abbess": { "kind": "npc", "archetypes": ["priest"], "personality": { "piety": [2, 3] }, "zoneKinds": ["town", "city", "village"], "location": "inn", "titles": ["abbess", "prior"], "giveTags": ["bone_merchant_order"],
+          "greeting": "Someone has sold our saint, piece by piece." },
+        "tomb": { "kind": "zone", "zoneKinds": ["cemetery", "ruins", "shrine"] }
+      },
+      "factions": [
+        { "id": "bone_merchant_order", "name": "The Order of the Chained Saint", "members": { "roles": ["abbess"], "tags": ["bone_merchant_order"] }, "rivals": ["bone_merchant_buyers"], "start": 0 },
+        { "id": "bone_merchant_buyers", "name": "The Relic Trade", "members": { "roles": ["dealer"], "tags": ["bone_merchant_buyers"] }, "rivals": ["bone_merchant_order"], "start": -10 }
+      ],
+      "clock": {
+        "id": "bone_merchant_sales", "name": "The saint's bones are sold across the land", "faction": "bone_merchant_buyers", "segments": 6,
+        "roles": ["dealer", "mart", "tomb"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "A buyer of a holy knucklebone in {mart} murders her husband, and swears the saint told her to.", "changes": [ { "attitude": -10, "role": "mart" } ] },
+          { "at": 4, "text": "Whole households in {mart} speak with one voice at night, and the watch won't go near them.", "changes": [ { "danger": 1, "role": "mart" }, { "prices": 25, "role": "mart" } ] }
+        ],
+        "doom": { "text": "The last bone is sold. What the saint held chained in death walks again, in a hundred bodies at once.",
+          "changes": [ { "danger": 1, "role": "mart" }, { "danger": 1, "role": "tomb" }, { "attitude": -30, "role": "mart" }, { "flag": "bone_merchant_unchained" } ] },
+        "revealedBy": { "clues": ["bone_merchant_sleep_talk"], "rumor": "mart", "scout": "tomb" }
+      },
+      "quest": {
+        "id": "bone_merchant", "title": "The Bone Merchant", "summary": "{abbess} needs the saint's scattered bones gathered and returned to {tomb}.",
+        "kind": "faction", "rank": "formidable", "roles": ["dealer", "mart", "abbess", "tomb"],
+        "steps": [
+          { "id": "bone_merchant_trace", "text": "Find where the holy bones sold in {mart} came from, and who sells them.",
+            "objectives": [ { "learn": "bone_merchant_source", "count": 2, "text": "Trace the bones" } ], "next": "bone_merchant_choose" },
+          { "id": "bone_merchant_choose", "text": "The saint's bones must lie together, or what she chained gets free. Buy them back, take them, or go into business with {dealer}.", "flags": ["bone_merchant_known"] },
+          { "id": "bone_merchant_seize", "text": "Break into {dealer}'s strongroom and take the bones.",
+            "objectives": [ { "defeat": "dealer", "text": "Defeat {dealer}" } ], "next": "bone_merchant_seized" },
+          { "id": "bone_merchant_reinter", "text": "Carry the bones back to {tomb}, and lay the saint whole again.",
+            "objectives": [ { "reach": "tomb", "text": "Bring the bones to {tomb}" } ], "next": "bone_merchant_reinterred" }
+        ],
+        "conclusions": [
+          { "id": "bone_merchant_source", "text": "{dealer}'s relics are the bones of the saint of {tomb}, who held something chained inside her even in death.",
+            "clues": [
+              { "id": "bone_merchant_chains", "text": "{abbess} says the saint of {tomb} was buried in chains, 'for what she carries'." },
+              { "id": "bone_merchant_receipts", "text": "In {dealer}'s books: thirty sales of 'the blessed bones of {tomb}', a small fortune each.", "search": { "role": "dealer" } },
+              { "id": "bone_merchant_sleep_talk", "text": "In {mart}, the folk who bought holy bones talk in their sleep in a language none of them know.", "rumor": "mart" },
+              { "id": "bone_merchant_chronicle", "text": "In {abbess}'s chronicle: the saint's last words. 'Keep me whole, or it will be whole instead.'", "search": { "role": "abbess" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "bone_merchant_seized", "text": "You took the bones from {dealer}'s strongroom by force. Most of them. The rest are out there, whispering.", "reward": { "coin": 70 },
+            "clocks": { "bone_merchant_sales": -4 }, "flags": ["bone_merchant_bones_missing"], "reputation": { "bone_merchant_buyers": -40, "bone_merchant_order": 15 } },
+          { "id": "bone_merchant_reinterred", "text": "You bought back every bone and laid the saint whole in {tomb}. Across {mart}, a hundred sleepers fell quiet at once.", "reward": { "coin": 40, "pick": 3, "band": "uncommon" },
+            "clocks": { "bone_merchant_sales": -6 }, "reputation": { "bone_merchant_order": 35 } },
+          { "id": "bone_merchant_partners", "text": "You went into the relic trade with {dealer}. Business is very good, and the voices are very loud.", "reward": { "coin": 140 },
+            "clocks": { "bone_merchant_sales": 2 }, "reputation": { "bone_merchant_buyers": 30, "bone_merchant_order": -40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "abbess",
+        "clues": [ { "clue": "bone_merchant_chains", "role": "abbess", "ask": "Why was your saint buried in chains?" } ],
+        "offer": "Someone robbed our saint's tomb at {tomb} and is selling her, bone by bone. Bring her back before what she carries gets loose."
+      },
+      "resolutions": [
+        { "outcome": "bone_merchant_seized", "via": "fight", "role": "dealer", "step": "bone_merchant_choose", "then": "step:bone_merchant_seize", "option": "Those bones are coming with us. Every one." },
+        { "outcome": "bone_merchant_reinterred", "via": "bargain", "role": "dealer", "step": "bone_merchant_choose", "cost": 80, "then": "step:bone_merchant_reinter", "option": "We'll buy every bone you have left. Name your price." },
+        { "outcome": "bone_merchant_partners", "via": "bargain", "role": "dealer", "step": "bone_merchant_choose", "option": "Cut us in, and we'll find you more saints." }
+      ],
+      "variations": [
+        { "id": "bone_merchant_fence", "weight": 1, "roles": { "dealer": { "archetypes": ["outlaw"], "titles": ["fence of stolen goods", "grave robber"] } } }
+      ],
+      "subversions": [
+        { "id": "bone_merchant_possessed", "weight": 1, "budgetCost": 1,
+          "conclusion": "{dealer} kept the first bone for luck. It is the thing in the bones that is doing the selling.",
+          "outcomes": [ { "id": "bone_merchant_exorcised", "text": "You and {abbess} drove the voice out of {dealer}, who wept and gave you a list of every buyer.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" },
+            "clocks": { "bone_merchant_sales": -6 }, "reputation": { "bone_merchant_order": 30 } } ],
+          "resolutions": [ { "outcome": "bone_merchant_exorcised", "via": "social", "role": "abbess", "step": "bone_merchant_choose", "clues": 2, "option": "The dealer isn't selling the bones. The bones are selling themselves. Help us drive it out." } ] }
+      ]
+    },
+    {
+      "id": "counted_stars", "name": "The Counted Stars", "uses": ["front"], "family": "celestial",
+      "spines": ["race_the_doom", "recovery", "journey"], "weight": 8,
+      "tone": { "grim": [-1, 2], "weird": [2, 3], "scale": "regional" }, "themes": ["hubris", "knowledge", "wonder"], "content": ["madness", "omens"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["arcane"] },
+      "llmBrief": "The astrologer is brilliant, polite and sleepless; the sums are beautiful. The stars really are going out.",
+      "pitch": "{astrologer} has counted the comet's road to the night it stands over {observatory}, and the stars over {seat} go out one by one to pay for the door he is building.",
+      "villain": "astrologer",
+      "roles": {
+        "astrologer": { "kind": "npc", "archetypes": ["scholar"], "personality": { "curiosity": [3, 3], "warmth": [-1, 1] }, "zoneOf": "seat", "location": "square", "titles": ["astrologer", "astronomer royal"],
+          "giveTags": ["counted_stars_circle"], "fight": "sharpshooter_nest", "greeting": "Ah. You're early. Or I'm late. One of us is out of true." },
+        "seat": { "kind": "zone", "zoneKinds": ["city", "town"] },
+        "apprentice": { "kind": "npc", "archetypes": ["scholar", "local"], "personality": { "courage": [-2, 0] }, "zoneOf": "seat", "location": "inn", "titles": ["apprentice astrologer", "star-clerk"], "giveTags": ["counted_stars_townsfolk"],
+          "greeting": "The master has stopped sleeping. He says there isn't time." },
+        "observatory": { "kind": "zone", "zoneKinds": ["tower", "ruins"] }
+      },
+      "factions": [
+        { "id": "counted_stars_circle", "name": "The Circle of the Counted Stars", "members": { "roles": ["astrologer"], "tags": ["counted_stars_circle"] }, "rivals": [], "start": 0 }
+      ],
+      "clock": {
+        "id": "counted_stars_dim", "name": "The stars go out over {observatory}", "faction": "counted_stars_circle", "segments": 6,
+        "roles": ["astrologer", "seat", "observatory"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "A star goes out over {seat}. Then another. The comet's tail grows a little every night.", "changes": [ { "attitude": -10, "role": "seat" } ] },
+          { "at": 4, "text": "Folk in {seat} lose their shadows at noon, and {astrologer} buys every mirror in the market.", "changes": [ { "prices": 25, "role": "seat" }, { "danger": 1, "role": "observatory" } ] }
+        ],
+        "doom": { "text": "The comet stands at its height, and the door at {observatory} opens. Night falls on {seat}, and does not lift.",
+          "changes": [ { "danger": 2, "role": "observatory" }, { "attitude": -30, "role": "seat" }, { "closeService": "room", "role": "seat" }, { "flag": "counted_stars_door_open" } ] },
+        "revealedBy": { "clues": ["counted_stars_dark_sky"], "rumor": "seat", "scout": "observatory" }
+      },
+      "quest": {
+        "id": "counted_stars", "title": "The Counted Stars", "summary": "{apprentice} fears what {astrologer} is building at {observatory}.",
+        "kind": "faction", "rank": "extreme", "roles": ["astrologer", "seat", "apprentice", "observatory"],
+        "steps": [
+          { "id": "counted_stars_reckon", "text": "Learn what {astrologer} has calculated, and what the door needs to open.",
+            "objectives": [ { "learn": "counted_stars_door", "count": 2, "text": "Learn what the master is building" } ], "next": "counted_stars_choose" },
+          { "id": "counted_stars_choose", "text": "The door needs the comet and a price in light. Break the instruments at {observatory}, prove the sums wrong, or help him finish.", "flags": ["counted_stars_known"] },
+          { "id": "counted_stars_smash", "text": "Go to {observatory} and smash the mirrors and the door before the comet climbs.",
+            "objectives": [ { "clear": "observatory", "text": "Break the door at {observatory}" } ], "next": "counted_stars_door_broken" }
+        ],
+        "conclusions": [
+          { "id": "counted_stars_door", "text": "{astrologer} means to open a door at {observatory} when the comet stands at its height, and the price is the light of {seat}.",
+            "clues": [
+              { "id": "counted_stars_candle", "text": "{apprentice} says the master's last sums only balance if 'the town counts as a candle'." },
+              { "id": "counted_stars_charts", "text": "On {astrologer}'s desk: a star chart with a door drawn over {observatory}, and the comet's road counted down to the night.", "search": { "role": "astrologer" } },
+              { "id": "counted_stars_dark_sky", "text": "In {seat} they say the stars go out above the old tower, one a night, and nobody has the nerve to count what's left.", "rumor": "seat" },
+              { "id": "counted_stars_mirrors", "text": "In {apprentice}'s satchel: an order for three hundred mirrors, to be carried up to {observatory}.", "search": { "role": "apprentice" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "counted_stars_door_broken", "text": "You smashed the mirrors at {observatory} and toppled the door. That night the stars came back over {seat}, one by one.", "reward": { "coin": 100, "rank": true },
+            "clocks": { "counted_stars_dim": -6 }, "reputation": { "counted_stars_circle": -30 } },
+          { "id": "counted_stars_sums_wrong", "text": "You showed {astrologer} the error, carried through nine pages of sums: the door would open onto nothing. He wept, and burned his charts.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "counted_stars_dim": -6 }, "reputation": { "counted_stars_circle": 20 } },
+          { "id": "counted_stars_door_opened", "text": "You helped {astrologer} finish. The door opened, and for one night you saw the country above the stars. {seat} has been dim ever since.", "reward": { "coin": 20, "pick": 3, "band": "uncommon" },
+            "clocks": { "counted_stars_dim": 3 }, "flags": ["counted_stars_saw_beyond"], "reputation": { "counted_stars_circle": 40 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "apprentice",
+        "clues": [ { "clue": "counted_stars_candle", "role": "apprentice", "ask": "What's in the master's sums?" } ],
+        "offer": "The stars are going out, and the master is counting the nights until something. Find out what, please, before he finishes."
+      },
+      "resolutions": [
+        { "outcome": "counted_stars_door_broken", "via": "sabotage", "role": "apprentice", "step": "counted_stars_choose", "then": "step:counted_stars_smash", "option": "Show us the way up to {observatory}. We'll break his door." },
+        { "outcome": "counted_stars_sums_wrong", "via": "expose", "role": "astrologer", "step": "counted_stars_choose", "clues": 2, "option": "Your sums are wrong. Look: the door opens onto nothing, and the price is {seat} itself." },
+        { "outcome": "counted_stars_door_opened", "via": "bargain", "role": "astrologer", "step": "counted_stars_choose", "option": "Show us the country above the stars. We'll help you finish." }
+      ],
+      "variations": [
+        { "id": "counted_stars_seer", "weight": 1, "roles": { "astrologer": { "archetypes": ["mystic"], "titles": ["star-seer", "bone reader"] } } }
+      ],
+      "subversions": []
+    }
+  ]
+}

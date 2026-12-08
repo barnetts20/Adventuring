@@ -5,8 +5,11 @@
 #include "CoreMinimal.h"
 #include "SimCombatTypes.h"
 
+struct FSimCardDef;
 struct FSimContent;
+struct FSimForetoldHeal;
 struct FSimState;
+struct FSimUnit;
 
 enum class ESimApplyResult : uint8
 {
@@ -52,6 +55,21 @@ namespace SimCombat
 	 */
 	ADVENTURINGSIM_API ESimApplyResult ApplyCommandEx(FSimState& State, const FSimContent& Content, const FSimCommand& Command,
 		TArray<FSimEvent>& OutEvents, FString& OutError, FSimDecision& OutDecision, FSimState* OutDecisionState = nullptr);
+
+	/**
+	 * Whether the unit may take its Fury action now (Reckless Impulse: Fury Strike, which needs its attack
+	 * still unused; Protective Instinct: Taunting Throw, which also needs a valid target; Battle Command: Press the Attack,
+	 * on an ally within reach). Once per turn, costs SimFormulas::FuryActionCost Fury.
+	 */
+	ADVENTURINGSIM_API bool CanUseFuryAction(const FSimUnit& Unit, FString& OutError);
+
+	/**
+	 * Foretell (Oracle, a primary basic action whose command carries the heal card in Discards): whether Unit can bank
+	 * Card now. It must be a heal for an ally or the party, affordable, with fewer than SimFormulas::ForetellMax banked.
+	 */
+	ADVENTURINGSIM_API bool IsForetellHeal(const FSimCardDef& Card);
+	ADVENTURINGSIM_API bool CanForetell(const FSimUnit& Unit, const FSimCardDef& Card, FString& OutError);
+	ADVENTURINGSIM_API FSimForetoldHeal MakeForetoldHeal(const FSimCardDef& Card);
 
 	/**
 	 * ApplyCommandEx with every open decision answered "take the first option" (react

@@ -1,0 +1,31 @@
+{
+  "_comment": "Threat clocks (story step 2): a faction's or danger's agenda, ticking toward its doom unless the party sets it back. Ticks: one segment every 'everyRests' long rests, 'onFlee' segments when the party loses or runs from a fight, and a 'dailyPercent' chance each new day (a faction turn). Portents fire as the clock passes them: the warning signs, which change the world ('changes': danger, attitude, closeService, prices on a role's zone or NPC, or a story flag). The doom at the last segment does the same; only the primary clock's doom may end the campaign. Clocks are hidden until 'revealedBy' a clue, a flag, a rumour told in a role's zone, or the party reaching ('scout') a role's zone; every clock starts hidden, the primary one too, unless it sets 'startRevealed': true. Dialogue: { 'clock': { id: n } } moves one (minus its full length ends it), { 'reveal': id } shows one; conditions { 'clock': { id: n } } and { 'reveal': [ids] }. Text can name roles as {role}.",
+  "clocks": [
+    {
+      "id": "the_well_hungers",
+      "name": "The well beneath {place} hungers",
+      "faction": "well_cult",
+      "segments": 6,
+      "roles": {
+        "culprit": { "npc": "brother_aldric" },
+        "place": { "zoneOf": "culprit" }
+      },
+      "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+      "portents": [
+        {
+          "at": 2, "text": "Folk in {place} bar their doors at night, and the inn there turns travellers away.",
+          "changes": [ { "closeService": "room", "role": "place" }, { "prices": 25, "role": "place" } ]
+        },
+        {
+          "at": 4, "text": "The dead walk the roads near {place}.",
+          "changes": [ { "danger": 1, "role": "place" }, { "attitude": -15, "role": "place" } ]
+        }
+      ],
+      "doom": {
+        "text": "The well opens beneath {place}. What climbed out of it rules the parish now.",
+        "changes": [ { "danger": 1, "role": "place" }, { "attitude": -30, "role": "place" }, { "flag": "well_opened" } ]
+      },
+      "revealedBy": { "clues": ["old_well", "cult_below"], "rumor": "place" }
+    }
+  ]
+}

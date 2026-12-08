@@ -1,0 +1,409 @@
+{
+  "_comment": "Overworld build step 3: site templates for SimSite::Generate. 'encounters' and 'partyScaling' are the numeric campaign tuning from the balance sweep (2026-11-29): per-encounter enemy HP percent (times the campaign's EnemyHPPercent), to-hit and flat damage, and per-level tables by party size (index = heroes) for regular enemies and for elites and bosses. Regenerate with Tools/SimShim/balance/calibrate_all.sh. Enemy to-hit lowered by 2 on every encounter on 2026-11-29 (Sam: target about 50% over a 20-long-rest campaign, about 4% wipes per 6-battle day).",
+  "sites": [
+    {
+      "id": "bandit_hideout",
+      "name": "Bandit hideout",
+      "mainRooms": [
+        4,
+        5
+      ],
+      "branches": [
+        1,
+        2
+      ],
+      "branchLength": [
+        1,
+        2
+      ],
+      "fights": [
+        2,
+        3
+      ],
+      "maxElites": 1,
+      "roomWeights": {
+        "Fight": 5,
+        "Elite": 1,
+        "Treasure": 2,
+        "Trap": 2,
+        "Event": 2,
+        "Rest": 1,
+        "Empty": 2
+      },
+      "events": [
+        "Captive",
+        "Tracks",
+        "Chasm"
+      ],
+      "lockedDoorPercent": 20,
+      "lockAndKey": true,
+      "chestLockedPercent": 60,
+      "chestTrappedPercent": 20,
+      "cachePercent": 30,
+      "wanderPercent": 35,
+      "levels": {
+        "1": {
+          "fights": [
+            "bandit_ambush_l1",
+            "orc_warband_l1",
+            "beast_pack_l1"
+          ],
+          "elites": [
+            "ogre_den_l1",
+            "barrow_l1",
+            "sharpshooter_nest_l1"
+          ],
+          "boss": "bandit_captain_l1"
+        },
+        "5": {
+          "fights": [
+            "bandit_ambush_l5",
+            "orc_warband_l5",
+            "beast_pack_l5"
+          ],
+          "elites": [
+            "watchtower_l5",
+            "crypt_l5",
+            "sharpshooter_nest_l5"
+          ],
+          "boss": "bandit_captain_l5"
+        },
+        "11": {
+          "fights": [
+            "bandit_ambush_l11",
+            "beast_pack_l11"
+          ],
+          "elites": [
+            "watchtower_l11",
+            "crypt_l11"
+          ],
+          "boss": "bandit_captain_l11"
+        },
+        "16": {
+          "fights": [
+            "bandit_ambush_l16",
+            "beast_pack_l16"
+          ],
+          "elites": [
+            "watchtower_l16",
+            "crypt_l16"
+          ],
+          "boss": "bandit_captain_l16"
+        }
+      }
+    },
+    {
+      "id": "old_crypt",
+      "name": "Old crypt",
+      "mainRooms": [
+        4,
+        6
+      ],
+      "branches": [
+        2,
+        3
+      ],
+      "branchLength": [
+        1,
+        2
+      ],
+      "fights": [
+        2,
+        3
+      ],
+      "maxElites": 1,
+      "roomWeights": {
+        "Fight": 3,
+        "Elite": 1,
+        "Treasure": 2,
+        "Trap": 4,
+        "Event": 2,
+        "Rest": 1,
+        "Empty": 3
+      },
+      "events": [
+        "Shrine",
+        "Chasm"
+      ],
+      "lockedDoorPercent": 30,
+      "lockAndKey": true,
+      "chestLockedPercent": 50,
+      "chestTrappedPercent": 40,
+      "cachePercent": 40,
+      "wanderPercent": 25,
+      "trapDice": 2,
+      "levels": {
+        "1": {
+          "fights": [
+            "skeleton_patrol_l1",
+            "bandit_ambush_l1",
+            "cult_rite_l1",
+            "blight_brood_l1"
+          ],
+          "elites": [
+            "barrow_l1"
+          ],
+          "boss": "bandit_captain_l1"
+        },
+        "5": {
+          "fights": [
+            "skeleton_patrol_l5",
+            "bandit_ambush_l5",
+            "cult_rite_l5",
+            "blight_brood_l5"
+          ],
+          "elites": [
+            "crypt_l5",
+            "watchtower_l5"
+          ],
+          "boss": "bandit_captain_l5"
+        },
+        "11": {
+          "fights": [
+            "bandit_ambush_l11",
+            "cult_rite_l11",
+            "blight_brood_l11"
+          ],
+          "elites": [
+            "watchtower_l11",
+            "crypt_l11"
+          ],
+          "boss": "bandit_captain_l11"
+        },
+        "16": {
+          "fights": [
+            "bandit_ambush_l16",
+            "cult_rite_l16",
+            "blight_brood_l16"
+          ],
+          "elites": [
+            "watchtower_l16",
+            "crypt_l16"
+          ],
+          "boss": "bandit_captain_l16"
+        }
+      }
+    },
+    {
+      "id": "goblin_warren",
+      "name": "Goblin warren",
+      "mainRooms": [
+        5,
+        6
+      ],
+      "branches": [
+        1,
+        3
+      ],
+      "branchLength": [
+        1,
+        1
+      ],
+      "fights": [
+        3,
+        4
+      ],
+      "maxElites": 1,
+      "roomWeights": {
+        "Fight": 6,
+        "Elite": 1,
+        "Treasure": 2,
+        "Trap": 1,
+        "Event": 1,
+        "Rest": 1,
+        "Empty": 2
+      },
+      "events": [
+        "Captive",
+        "Tracks"
+      ],
+      "lockedDoorPercent": 10,
+      "lockAndKey": false,
+      "chestLockedPercent": 30,
+      "chestTrappedPercent": 15,
+      "cachePercent": 25,
+      "wanderPercent": 45,
+      "levels": {
+        "1": {
+          "fights": [
+            "goblin_raid_l1",
+            "orc_warband_l1",
+            "bandit_ambush_l1",
+            "beast_pack_l1",
+            "blight_brood_l1"
+          ],
+          "elites": [
+            "ogre_den_l1",
+            "barrow_l1"
+          ],
+          "boss": "bandit_captain_l1"
+        },
+        "5": {
+          "fights": [
+            "goblin_raid_l5",
+            "orc_warband_l5",
+            "bandit_ambush_l5",
+            "beast_pack_l5",
+            "blight_brood_l5"
+          ],
+          "elites": [
+            "watchtower_l5",
+            "crypt_l5"
+          ],
+          "boss": "bandit_captain_l5"
+        },
+        "11": {
+          "fights": [
+            "bandit_ambush_l11",
+            "beast_pack_l11",
+            "blight_brood_l11"
+          ],
+          "elites": [
+            "watchtower_l11",
+            "crypt_l11"
+          ],
+          "boss": "bandit_captain_l11"
+        },
+        "16": {
+          "fights": [
+            "bandit_ambush_l16",
+            "beast_pack_l16",
+            "blight_brood_l16"
+          ],
+          "elites": [
+            "watchtower_l16",
+            "crypt_l16"
+          ],
+          "boss": "bandit_captain_l16"
+        }
+      }
+    }
+  ],
+  "encounters": {
+    "bandit_ambush_l1": {
+      "hp": 64,
+      "accuracy": -7,
+      "damage": -1
+    },
+    "bandit_ambush_l5": {
+      "hp": 66,
+      "accuracy": -6
+    },
+    "bandit_captain_l1": {
+      "hp": 58,
+      "accuracy": -6
+    },
+    "bandit_captain_l5": {
+      "hp": 91,
+      "accuracy": -6
+    },
+    "barrow_l1": {
+      "hp": 58,
+      "accuracy": -5,
+      "parley": false
+    },
+    "crypt_l5": {
+      "hp": 100,
+      "accuracy": -6,
+      "parley": false
+    },
+    "goblin_raid_l1": {
+      "hp": 162,
+      "accuracy": -5
+    },
+    "goblin_raid_l5": {
+      "hp": 250,
+      "accuracy": -2,
+      "damage": 1
+    },
+    "ogre_den_l1": {
+      "hp": 249,
+      "accuracy": -1,
+      "damage": 3
+    },
+    "orc_warband_l1": {
+      "hp": 57,
+      "accuracy": -5
+    },
+    "orc_warband_l5": {
+      "hp": 124,
+      "accuracy": -6
+    },
+    "sharpshooter_nest_l1": {
+      "hp": 56,
+      "accuracy": -6
+    },
+    "sharpshooter_nest_l5": {
+      "hp": 100,
+      "accuracy": -7
+    },
+    "skeleton_patrol_l1": {
+      "hp": 50,
+      "accuracy": -5,
+      "parley": false
+    },
+    "skeleton_patrol_l5": {
+      "hp": 100,
+      "accuracy": -6,
+      "parley": false
+    },
+    "watchtower_l5": {
+      "hp": 50,
+      "accuracy": -8
+    }
+  },
+  "partyScaling": {
+    "exactEnemyBudget": true,
+    "levels": {
+      "1": {
+        "regularHP": {
+          "3": 62,
+          "5": 117,
+          "6": 200
+        },
+        "regularAccuracy": {
+          "3": -1,
+          "5": 0,
+          "6": 0
+        },
+        "leaderHP": {
+          "3": 60,
+          "5": 186,
+          "6": 184
+        },
+        "leaderAccuracy": {
+          "3": -2,
+          "5": 2,
+          "6": 3
+        },
+        "leaderDamage": {
+          "3": 0,
+          "5": 0,
+          "6": 1
+        }
+      },
+      "5": {
+        "regularHP": {
+          "3": 86,
+          "5": 117,
+          "6": 148
+        },
+        "leaderHP": {
+          "3": 54,
+          "5": 200,
+          "6": 200
+        },
+        "leaderAccuracy": {
+          "3": -3,
+          "5": 1,
+          "6": 3
+        },
+        "leaderDamage": {
+          "3": 0,
+          "5": 0,
+          "6": 3
+        }
+      }
+    }
+  }
+}

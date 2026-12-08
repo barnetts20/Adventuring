@@ -8,6 +8,7 @@
 #include "SimCombatMath.h"
 #include "SimContent.h"
 #include "SimContentLoader.h"
+#include "SimFormulas.h"
 #include "SimGrid.h"
 #include "SimState.h"
 #include "SimUnit.h"
@@ -114,7 +115,7 @@ namespace
 	}
 
 	bool CardTestPlay(FSimState& State, const FSimContent& Content, int32 ActorId, const TCHAR* CardId, int32 TargetId,
-		FIntPoint Tile, TArray<FSimEvent>& Events, FString& Error)
+		const FSimPos& Tile, TArray<FSimEvent>& Events, FString& Error)
 	{
 		return SimCombat::ApplyCommand(State, Content, FSimCommand::MakePlayCard(ActorId, FName(CardId), TargetId, Tile), Events, Error);
 	}
@@ -136,32 +137,33 @@ bool FSimCardContentTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	TestEqual(TEXT("Bash effects"), Bash->Effects.Num(), 4);
+	TestEqual(TEXT("Bash effects"), Bash->Effects.Num(), 3);
 	TestTrue(TEXT("Bash needs a shield"), EnumHasAnyFlags(Bash->RequiresWeapon, ESimWeaponTags::Shield));
 	TestTrue(TEXT("Bash is melee"), Bash->RangeKind == ESimCardRange::Melee);
-	TestTrue(TEXT("Bash stuns on 17+"), Bash->Effects[2].Condition.Type == ESimConditionType::NaturalAtLeast && Bash->Effects[2].Condition.Value == 17);
+	TestTrue(TEXT("Bash pushes 1.5 m on a hit"), Bash->Effects[1].Type == ESimEffectType::Push && Bash->Effects[1].Condition.Type == ESimConditionType::OnHit);
 	TestTrue(TEXT("Bash is an attack"), Bash->IsAttack());
 
 	const FSimCardDef* Provoke = Content.FindCard(FName(TEXT("provoke")));
 	if (TestNotNull(TEXT("provoke exists"), Provoke))
 	{
-		TestTrue(TEXT("Fixed range"), Provoke->RangeKind == ESimCardRange::Fixed && Provoke->Range == 3);
+		TestTrue(TEXT("Fixed range"), Provoke->RangeKind == ESimCardRange::Fixed && FMath::IsNearlyEqual(Provoke->Range, 4.5));
 	}
 
 	const FSimCardDef* Volley = Content.FindCard(FName(TEXT("volley")));
 	if (TestNotNull(TEXT("volley exists"), Volley))
 	{
 		TestTrue(TEXT("Volley targets a tile"), Volley->Target == ESimCardTarget::Tile);
-		TestTrue(TEXT("Volley hits an area at half damage"),
-			Volley->Effects[0].Who == ESimEffectWho::EnemiesNearTarget && Volley->Effects[0].Radius == 2 && Volley->Effects[0].bHalfDamage);
+		TestTrue(TEXT("Volley is a storm of 10 arrows over 2.5 m, at half damage"),
+			Volley->Delivery.Kind == ESimDeliveryKind::Drop && Volley->Delivery.Strikes == 10 && FMath::IsNearlyEqual(Volley->Delivery.Area, 2.5)
+			&& Volley->Effects[0].Who == ESimEffectWho::Target && Volley->Effects[0].bHalfDamage);
 		TestEqual(TEXT("Volley costs 2"), Volley->Cost, 2);
 	}
 
 	const FSimCardDef* Rally = Content.FindCard(FName(TEXT("rally")));
 	if (TestNotNull(TEXT("rally exists"), Rally))
 	{
-		TestEqual(TEXT("Flat number dice"), Rally->Effects[0].Dice.Bonus, 3);
-		TestEqual(TEXT("No dice"), Rally->Effects[0].Dice.Count, 0);
+		TestTrue(TEXT("A bare number is a flat range"), Rally->Effects[0].Value == FSimRange::Flat(3));
+		TestFalse(TEXT("Nothing to roll"), Rally->Effects[0].Value.IsRolled());
 	}
 
 	// Rogue Energy: 3 + Agility modifier, full at the start; warriors start with 0 Fury.
@@ -179,7 +181,7 @@ bool FSimCardContentTest::RunTest(const FString& Parameters)
 	const FSimUnit& Rogue = *State.FindUnit(Assassin);
 	TestEqual(TEXT("Energy max"), Rogue.ResourceMax, 3 + Rogue.Attributes.Modifier(ESimAttribute::Agility));
 	TestEqual(TEXT("Energy starts full"), Rogue.ResourceCurrent, Rogue.ResourceMax);
-	TestEqual(TEXT("Rogue deck"), Rogue.Deck.Num(), 7);
+	TestEqual(TEXT("Rogue deck"), Rogue.Deck.Num(), SimFormulas::DeckSlots);
 	TestEqual(TEXT("Fury starts at 0"), State.FindUnit(Guardian)->ResourceCurrent, 0);
 	TestEqual(TEXT("Fury cap"), State.FindUnit(Guardian)->ResourceMax, 8 + State.FindUnit(Guardian)->Attributes.Modifier(ESimAttribute::Might));
 	return true;
@@ -240,7 +242,7 @@ bool FSimCardDrawRhythmTest::RunTest(const FString& Parameters)
 	TArray<FSimEvent> Events;
 	SimCombat::StartCombat(State, Content, Events);
 	TestEqual(TEXT("Opening hand of 3"), State.FindUnit(Guardian)->Hand.Num(), 3);
-	TestEqual(TEXT("Rest in the draw pile"), State.FindUnit(Guardian)->DrawPile.Num(), 5);
+	TestEqual(TEXT("Rest in the draw pile"), State.FindUnit(Guardian)->DrawPile.Num(), State.FindUnit(Guardian)->Deck.Num() - 3);
 	TestEqual(TEXT("Monster deck opening hand of 3"), State.FindUnit(Brute)->Hand.Num(), 3);
 
 	// End turns until round 4 starts: that's the first rhythm draw (every 3 rounds).
@@ -302,7 +304,7 @@ bool FSimCardPlayTest::RunTest(const FString& Parameters)
 
 	TArray<FSimEvent> Events;
 	FString Error;
-	if (!TestTrue(TEXT("Play Shield Bash"), CardTestPlay(State, Content, Guardian, TEXT("shield_bash"), Brute, FIntPoint(-1, -1), Events, Error)))
+	if (!TestTrue(TEXT("Play Shield Bash"), CardTestPlay(State, Content, Guardian, TEXT("shield_bash"), Brute, FSimPos::Unset(), Events, Error)))
 	{
 		AddInfo(Error);
 		return false;
@@ -325,13 +327,13 @@ bool FSimCardPlayTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Fury on a hit"), G.ResourceCurrent, Attack->bHit ? 1 + (bLanded ? 2 : 0) : 0);
 	}
 
-	TestFalse(TEXT("Can't play a card twice"), CardTestPlay(State, Content, Guardian, TEXT("shield_bash"), Brute, FIntPoint(-1, -1), Events, Error));
+	TestFalse(TEXT("Can't play a card twice"), CardTestPlay(State, Content, Guardian, TEXT("shield_bash"), Brute, FSimPos::Unset(), Events, Error));
 	TestFalse(TEXT("No basic attack after a primary card"),
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeAttack(Guardian, Brute), Events, Error));
 
 	if (B.IsAlive())
 	{
-		TestTrue(TEXT("Provoke (bonus, range 3)"), CardTestPlay(State, Content, Guardian, TEXT("provoke"), Brute, FIntPoint(-1, -1), Events, Error));
+		TestTrue(TEXT("Provoke (bonus, range 3)"), CardTestPlay(State, Content, Guardian, TEXT("provoke"), Brute, FSimPos::Unset(), Events, Error));
 		const FSimStatusInstance* Taunt = State.FindUnit(Brute)->FindStatus(ESimStatus::Taunted);
 		TestTrue(TEXT("Brute is Taunted by the Guardian"), Taunt && Taunt->SourceId == Guardian);
 	}
@@ -392,7 +394,7 @@ bool FSimCardStatusRulesTest::RunTest(const FString& Parameters)
 	B.Budget.bPrimaryUsed = false;
 	CardTestAddStatus(State, Brute, ESimStatus::Silenced, 1, Guardian);
 	TestFalse(TEXT("Silenced can't play cards"),
-		CardTestPlay(State, Content, Brute, TEXT("brutal_swing"), Guardian, FIntPoint(-1, -1), Events, Error));
+		CardTestPlay(State, Content, Brute, TEXT("brutal_swing"), Guardian, FSimPos::Unset(), Events, Error));
 
 	// Rooted: no moving.
 	CardTestAddStatus(State, Brute, ESimStatus::Rooted, 1, Guardian);
@@ -488,21 +490,18 @@ bool FSimCardAreaAndMovementTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// Volley: every enemy within 2 of the point.
+	// Volley: a storm of 10 arrows over the point; each one strikes whoever it comes down on (or next to).
 	CardTestGiveTurn(State, Marksman);
 	FSimUnit& M = *State.FindUnit(Marksman);
 	M.Hand = { FName(TEXT("volley")) };
-	const FSimCardDef& Volley = *Content.FindCard(FName(TEXT("volley")));
-	TArray<int32> Affected;
-	SimCards::CollectAffected(State, M, Volley, Volley.Effects[0], INDEX_NONE, FIntPoint(7, 2), Affected);
-	const TArray<int32> Expected = { G1, G2, G3 };
-	TestTrue(TEXT("Volley area: three goblins, not the far one"), Affected == Expected);
 
 	TArray<FSimEvent> Events;
 	FString Error;
 	const int32 EnergyBefore = M.ResourceCurrent;
 	TestTrue(TEXT("Play Volley"), CardTestPlay(State, Content, Marksman, TEXT("volley"), INDEX_NONE, FIntPoint(7, 2), Events, Error));
-	TestEqual(TEXT("Three attacks"), CardTestCount(Events, ESimEventType::AttackRolled), 3);
+	const int32 Arrows = Events.FilterByPredicate([](const FSimEvent& E) { return E.Type == ESimEventType::Traced && E.Trace == ESimTraceKind::Drop; }).Num();
+	TestEqual(TEXT("Ten arrows come down"), Arrows, 10);
+	TestTrue(TEXT("At most one blow an arrow"), CardTestCount(Events, ESimEventType::AttackRolled) <= 10);
 	TestEqual(TEXT("Paid 2 Energy"), State.FindUnit(Marksman)->ResourceCurrent, EnergyBefore - 2);
 
 	// Leap: jump over an enemy, no opportunity attack.
@@ -519,7 +518,7 @@ bool FSimCardAreaAndMovementTest::RunTest(const FString& Parameters)
 
 	// CreateTerrain, from a card defined in the test.
 	const FString Json = TEXT(R"json({ "cards": [ { "id": "test_caltrops", "name": "Caltrops", "pool": "global", "slot": "Bonus",
-		"target": "Tile", "range": 3, "effects": [ { "type": "CreateTerrain", "terrain": "Difficult", "radius": 1, "duration": 2 } ] } ] })json");
+		"target": "Tile", "range": 4.5, "effects": [ { "type": "CreateTerrain", "terrain": "Difficult", "radius": 1.5, "duration": 2 } ] } ] })json");
 	TArray<FString> Errors;
 	if (!TestTrue(TEXT("Test card loads"), FSimContentLoader::LoadFromString(TEXT("cards.json"), Json, Content, Errors)))
 	{
@@ -531,10 +530,20 @@ bool FSimCardAreaAndMovementTest::RunTest(const FString& Parameters)
 	}
 	State.FindUnit(Berserker)->Hand = { FName(TEXT("test_caltrops")) };
 	TestTrue(TEXT("Throw caltrops"), CardTestPlay(State, Content, Berserker, TEXT("test_caltrops"), INDEX_NONE, FIntPoint(5, 3), Events, Error));
-	TestTrue(TEXT("Center is difficult"), State.Grid.GetTile(FIntPoint(5, 3)).Type == ESimTileType::Difficult);
-	TestTrue(TEXT("Edge is difficult"), State.Grid.GetTile(FIntPoint(4, 2)).Type == ESimTileType::Difficult);
-	TestTrue(TEXT("Outside is untouched"), State.Grid.GetTile(FIntPoint(3, 3)).Type == ESimTileType::Open);
-	TestEqual(TEXT("Nine tiles recorded"), State.TerrainChanges.Num(), 9);
+	// A true circle of hard going, 1.5 m round the spot, that goes again when it runs out.
+	const FSimPos Spot(FIntPoint(5, 3));
+	TestEqual(TEXT("Center is difficult"), State.Grid.MoveMultiplierAt(Spot), 2.0);
+	TestEqual(TEXT("Just inside the edge is difficult"), State.Grid.MoveMultiplierAt(Spot + FSimPos(1.4, 0.0)), 2.0);
+	TestEqual(TEXT("Diagonally inside too (a circle, not a square)"), State.Grid.MoveMultiplierAt(Spot + FSimPos(0.95, 0.95)), 2.0);
+	TestEqual(TEXT("A square's corner is outside"), State.Grid.MoveMultiplierAt(Spot + FSimPos(1.3, 1.3)), 1.0);
+	TestEqual(TEXT("Outside is untouched"), State.Grid.MoveMultiplierAt(Spot + FSimPos(-1.7, 0.0)), 1.0);
+	TestEqual(TEXT("Walking across costs double inside"), State.Grid.SegmentCost(Spot + FSimPos(-3.0, 0.0), Spot + FSimPos(3.0, 0.0)), 9.0, 0.05);
+	if (TestEqual(TEXT("One change recorded"), State.TerrainChanges.Num(), 1))
+	{
+		TestEqual(TEXT("It lasts 2 rounds"), State.TerrainChanges[0].ExpiresRound, State.Round + 2);
+		TestTrue(TEXT("Its patch goes when it runs out"), State.Grid.RemoveTagged(State.TerrainChanges[0].Tag) == 1);
+		TestEqual(TEXT("Back to open ground"), State.Grid.MoveMultiplierAt(Spot), 1.0);
+	}
 	return true;
 }
 

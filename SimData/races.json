@@ -1,11 +1,11 @@
 {
 	"races": [
-		{ "id": "human",    "name": "Human",    "size": "Medium", "speed": 6, "flexibleBonus": true,                   "trait": "adaptable" },
-		{ "id": "dwarf",    "name": "Dwarf",    "size": "Medium", "speed": 6, "plusTwo": "Spirit",   "plusOne": "Might",    "trait": "stoneblood" },
-		{ "id": "elf",      "name": "Elf",      "size": "Medium", "speed": 6, "plusTwo": "Wits",     "plusOne": "Agility",  "trait": "keen_senses" },
-		{ "id": "halfling", "name": "Halfling", "size": "Small",  "speed": 5, "plusTwo": "Agility",  "plusOne": "Luck",     "trait": "underfoot" },
-		{ "id": "orc",      "name": "Orc",      "size": "Medium", "speed": 6, "plusTwo": "Might",    "plusOne": "Presence", "trait": "relentless" },
-		{ "id": "gnome",    "name": "Gnome",    "size": "Small",  "speed": 5, "plusTwo": "Luck",     "plusOne": "Wits",     "trait": "tinkerer" },
-		{ "id": "half_elf", "name": "Half-elf", "size": "Medium", "speed": 6, "plusTwo": "Presence", "plusOne": "Spirit",   "trait": "silver_tongue" }
+		{ "id": "human",    "name": "Human",    "size": "Medium", "speed": 9, "flexibleBonus": true,                   "trait": "adaptable" },
+		{ "id": "dwarf",    "name": "Dwarf",    "size": "Medium", "speed": 9, "plusTwo": "Spirit",   "plusOne": "Might",    "trait": "stoneblood" },
+		{ "id": "elf",      "name": "Elf",      "size": "Medium", "speed": 9, "plusTwo": "Wits",     "plusOne": "Agility",  "trait": "keen_senses" },
+		{ "id": "halfling", "name": "Halfling", "size": "Small",  "speed": 7.5, "plusTwo": "Agility",  "plusOne": "Luck",     "trait": "underfoot" },
+		{ "id": "orc",      "name": "Orc",      "size": "Medium", "speed": 9, "plusTwo": "Might",    "plusOne": "Presence", "trait": "relentless" },
+		{ "id": "gnome",    "name": "Gnome",    "size": "Small",  "speed": 7.5, "plusTwo": "Luck",     "plusOne": "Wits",     "trait": "tinkerer" },
+		{ "id": "half_elf", "name": "Half-elf", "size": "Medium", "speed": 9, "plusTwo": "Presence", "plusOne": "Spirit",   "trait": "silver_tongue" }
 	]
 }

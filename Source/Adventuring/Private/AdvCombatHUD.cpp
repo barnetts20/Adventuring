@@ -8,8 +8,12 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "SimCardDefs.h"
+#include "SimCardGen.h"
 #include "SimCards.h"
 #include "SimCombat.h"
+#include "SimDelivery.h"
+#include "SimFormulas.h"
+#include "SimGeo.h"
 #include "SimState.h"
 #include "SimTypes.h"
 
@@ -27,11 +31,16 @@ namespace
 		switch (Reaction)
 		{
 		case ESimReaction::OpportunityAttack:  return TEXT("Opportunity attack");
-		case ESimReaction::Dodge:              return TEXT("Dodge (+2 Evasion against this attack)");
+		case ESimReaction::Dodge:              return TEXT("Dodge (cut the damage by proficiency + Agility + 1)");
 		case ESimReaction::Parry:              return TEXT("Parry (reduce the damage)");
 		case ESimReaction::ProtectiveInstinct: return TEXT("Protective Instinct (contest it, take the blow, counter)");
 		case ESimReaction::Intercept:          return TEXT("Intercept (card: take the hit instead)");
+		case ESimReaction::BodyBlock:          return TEXT("Body Block (card: step into the line and take it)");
 		case ESimReaction::Overwatch:          return TEXT("Overwatch (card: shoot it)");
+		case ESimReaction::Shield:             return TEXT("Shield (Mana: a ward that cuts every hit until your next turn)");
+		case ESimReaction::ShieldOfFaith:      return TEXT("Shield of Faith (reduce the damage)");
+		case ESimReaction::WardingPrayer:     return TEXT("Warding Prayer (heal them now)");
+		case ESimReaction::Forewarn:            return TEXT("Forewarn (spend an omen to push this blow off)");
 		default:                               return SimEnums::ToString(Reaction);
 		}
 	}
@@ -163,6 +172,15 @@ void AAdvCombatHUD::DrawHUD()
 	{
 		return;
 	}
+	if (Controller->IsWorldMapOpen())
+	{
+		// The world screen has its own panel; over a walkable zone only the step messages show here.
+		if (Director->GetToastTimeLeft() > 0.f && !Director->GetToast().IsEmpty())
+		{
+			DrawCenteredBanner(Director->GetToast(), AdvHudGold, Canvas->ClipY * 0.12f);
+		}
+		return;
+	}
 	if (!Director->IsReady())
 	{
 		DrawCenteredBanner(TEXT("Combat failed to start: see the output log (LogAdvCombat)"), AdvHudEnemy, 80.f * UIScale);
@@ -212,8 +230,26 @@ void AAdvCombatHUD::DrawHUD()
 	if (State.bCombatOver)
 	{
 		const float W = 220.f * UIScale;
-		Button(TEXT("New fight (R)"), (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.22f + 70.f * UIScale, W, 40.f * UIScale,
+		const bool bCarry = Director->HasParty() && !Director->GetParty().IsWiped();
+		Button(Director->IsWorldFight() ? TEXT("Back to the map (O)") : (bCarry ? TEXT("Next fight (R)") : TEXT("New fight (R)")), (Canvas->ClipX - W) * 0.5f, Canvas->ClipY * 0.22f + 70.f * UIScale, W, 40.f * UIScale,
 			EAdvHudAction::Restart, INDEX_NONE, true);
+		// The post-fight recovery phase: what the prayers healed, who got up, who died, and the party as it stands.
+		const TArray<FString>& Recovery = Director->GetRecoveryLines();
+		if (Recovery.Num() > 0)
+		{
+			UFont* Font = GEngine->GetSmallFont();
+			const float Line = 18.f * UIScale;
+			const float PanelW = 560.f * UIScale;
+			const float PanelX = (Canvas->ClipX - PanelW) * 0.5f;
+			const float PanelY = Canvas->ClipY * 0.22f + 120.f * UIScale;
+			Box(PanelX, PanelY, PanelW, Recovery.Num() * Line + 12.f * UIScale, AdvHudPanel, AdvHudBorder);
+			float RowY = PanelY + 6.f * UIScale;
+			for (int32 Index = 0; Index < Recovery.Num(); ++Index)
+			{
+				Text(Recovery[Index], PanelX + 10.f * UIScale, RowY, Index == 0 ? AdvHudGold : FLinearColor(0.85f, 0.85f, 0.85f), Font, 1.2f);
+				RowY += Line;
+			}
+		}
 	}
 }
 
@@ -229,7 +265,8 @@ void AAdvCombatHUD::DrawTurnOrder(const AAdvCombatDirector& Director, float& Y)
 	const float PanelW = bShowIntents ? W + 260.f * UIScale : W;
 	Box(X, Y, PanelW, Line * (Rows + 1) + 12.f * UIScale, AdvHudPanel, AdvHudBorder);
 
-	Text(FString::Printf(TEXT("Round %d    %s"), State.Round, *Director.GetScenarioId().ToString()), X + 8.f * UIScale, Y + 4.f * UIScale, AdvHudGold);
+	const FString DayText = Director.HasParty() ? FString::Printf(TEXT("    Day %d"), Director.GetParty().Day) : FString();
+	Text(FString::Printf(TEXT("Round %d    %s%s"), State.Round, *Director.GetScenarioId().ToString(), *DayText), X + 8.f * UIScale, Y + 4.f * UIScale, AdvHudGold);
 	float RowY = Y + 6.f * UIScale + Line;
 	for (int32 Index = 0; Index < Rows; ++Index)
 	{
@@ -285,14 +322,15 @@ void AAdvCombatHUD::DrawUnitPanel(const AAdvCombatDirector& Director, int32 Unit
 	}
 	TArray<FString> Lines;
 	Lines.Add(FString::Printf(TEXT("%s  (level %d)"), *Unit->Name, Unit->Level));
-	Lines.Add(FString::Printf(TEXT("HP %d / %d    Guard %d    Armor %d    Evasion %d"), Unit->HP, Unit->Stats.MaxHP, Unit->Guard, Unit->Stats.Armor, Unit->Stats.Evasion));
+	Lines.Add(FString::Printf(TEXT("HP %d / %d    Guard %d    Armor %d    Evasion %d (slips %s)"), Unit->HP, Unit->Stats.MaxHP, Unit->Guard,
+		Unit->Stats.Armor, Unit->GetEvasion(), *SimGeo::Metres(SimDelivery::JinkMetres(*Unit))));
 	if (!Unit->Resource.IsNone())
 	{
-		Lines.Add(FString::Printf(TEXT("%s %d / %d    Move %d / %d"), *Unit->Resource.ToString(), Unit->ResourceCurrent, Unit->ResourceMax, Unit->Budget.MoveLeft, Unit->Stats.Speed));
+		Lines.Add(FString::Printf(TEXT("%s %d / %d    Move %.1f / %.1f m"), *Unit->Resource.ToString(), Unit->ResourceCurrent, Unit->ResourceMax, Unit->Budget.MoveLeft, Unit->Stats.Speed));
 	}
 	else
 	{
-		Lines.Add(FString::Printf(TEXT("Move %d / %d"), Unit->Budget.MoveLeft, Unit->Stats.Speed));
+		Lines.Add(FString::Printf(TEXT("Move %.1f / %.1f m"), Unit->Budget.MoveLeft, Unit->Stats.Speed));
 	}
 	auto Slot = [](const TCHAR* Name, bool bUsed) { return FString::Printf(TEXT("%s %s"), Name, bUsed ? TEXT("used") : TEXT("ready")); };
 	Lines.Add(Slot(TEXT("Quick"), Unit->Budget.bQuickUsed) + TEXT("   ") + Slot(TEXT("Primary"), Unit->Budget.bPrimaryUsed) + TEXT("   ")
@@ -340,12 +378,37 @@ void AAdvCombatHUD::DrawHand(const AAdvCombatDirector& Director, const AAdvComba
 		FString Error;
 		const bool bPlayable = Card && SimCards::CanPlayNow(State, Content, *Unit, *Card, Error);
 		const bool bSelected = Controller.GetSelectedCard() == CardId;
+		const bool bPicking = Controller.IsPickingDiscards();
+		const bool bMarked = Controller.IsMarkedForDiscard(Index);
 
 		Box(X, Y, CardW, CardH, bPlayable ? FLinearColor(0.06f, 0.09f, 0.16f, 0.94f) : FLinearColor(0.07f, 0.07f, 0.07f, 0.88f),
-			bSelected ? AdvHudGold : AdvHudBorder);
-		if (bPlayable)
+			bMarked ? AdvHudEnemy : (bSelected ? AdvHudGold : AdvHudBorder));
+		if (bPlayable || bPicking)
 		{
 			AddButton(X, Y, CardW, CardH, EAdvHudAction::Card, Index);
+		}
+		// Deck tier above Common (design doc, Deck system): the tier name, and a generated instance's quality roll.
+		if (Card && Unit->CardTier(*Card) > 0)
+		{
+			FName GenBase;
+			int32 GenTier = 0;
+			int32 GenQuality = 0;
+			int32 GenSeed = 0;
+			const FString Tier = SimCardGen::ParseInstanceId(Card->Id, GenBase, GenTier, GenQuality, GenSeed)
+				? FString::Printf(TEXT("%s Q%d"), SimFormulas::RarityName(Unit->CardTier(*Card)), GenQuality)
+				: FString(SimFormulas::RarityName(Unit->CardTier(*Card)));
+			Text(Tier.ToUpper(), X + 8.f * UIScale, Y + CardH - 48.f * UIScale, AdvHudGold, Small, 1.1f);
+		}
+		// Wild Surge: drawn this turn, so it hits harder if it's played now.
+		if (Unit->Path == ESimPath::WildMagic && Unit->FreshDraws.Contains(CardId))
+		{
+			const FString Surge = FString::Printf(TEXT("SURGE +%d"), Card ? SimFormulas::WildSurgeDice(Card->Cost) : 0);
+			Text(Surge, X + CardW - Measure(Surge, Small, 1.1f).X - 8.f * UIScale, Y + 28.f * UIScale, AdvHudGold, Small, 1.1f);
+		}
+		if (bMarked)
+		{
+			const FString Discard = TEXT("DISCARD");
+			Text(Discard, X + (CardW - Measure(Discard).X) * 0.5f, Y + CardH - 26.f * UIScale, AdvHudEnemy);
 		}
 
 		const FLinearColor TitleColor = bPlayable ? FLinearColor::White : AdvHudDim;
@@ -359,16 +422,31 @@ void AAdvCombatHUD::DrawHand(const AAdvCombatDirector& Director, const AAdvComba
 			}
 			Text(Frame, X + 8.f * UIScale, Y + 28.f * UIScale, bPlayable ? AdvHudGold : AdvHudDim, Small, 1.1f);
 
+			// The card's text, then one line per rarity tier in its tier's colour (stacked rarity, SimCardGen).
 			TArray<FString> Lines;
+			TArray<FLinearColor> Colors;
+			const FLinearColor Plain = bPlayable ? FLinearColor(0.85f, 0.85f, 0.85f) : AdvHudDim;
 			Wrap(Card->Text, CardW - 16.f * UIScale, Small, 1.1f, Lines);
+			Colors.Init(Plain, Lines.Num());
+			for (const FSimCardTierLine& TierLine : Card->TierLines)
+			{
+				static const FLinearColor TierColors[] = { FLinearColor(0.35f, 0.85f, 0.4f), FLinearColor(0.4f, 0.65f, 1.f), FLinearColor(1.f, 0.6f, 0.18f) };
+				TArray<FString> Wrapped;
+				Wrap(TierLine.Text, CardW - 16.f * UIScale, Small, 1.1f, Wrapped);
+				Lines.Append(Wrapped);
+				for (int32 Each = 0; Each < Wrapped.Num(); ++Each)
+				{
+					Colors.Add(bPlayable ? TierColors[FMath::Clamp(TierLine.Tier, 1, 3) - 1] : AdvHudDim);
+				}
+			}
 			float LineY = Y + 48.f * UIScale;
-			for (const FString& Line : Lines)
+			for (int32 LineIndex = 0; LineIndex < Lines.Num(); ++LineIndex)
 			{
 				if (LineY > Y + CardH - 18.f * UIScale)
 				{
 					break;
 				}
-				Text(Line, X + 8.f * UIScale, LineY, bPlayable ? FLinearColor(0.85f, 0.85f, 0.85f) : AdvHudDim, Small, 1.1f);
+				Text(Lines[LineIndex], X + 8.f * UIScale, LineY, Colors[LineIndex], Small, 1.1f);
 				LineY += 15.f * UIScale;
 			}
 		}
@@ -382,12 +460,80 @@ void AAdvCombatHUD::DrawActionButtons(const AAdvCombatDirector& Director, int32 
 	const float W = 170.f * UIScale;
 	const float H = 38.f * UIScale;
 	const float X = Canvas->ClipX - W - 16.f * UIScale;
-	float Y = Canvas->ClipY - 3.f * (H + 8.f * UIScale) - 8.f * UIScale;
+	float Y = Canvas->ClipY - 6.f * (H + 8.f * UIScale) - 8.f * UIScale;
 	const bool bCanAct = Unit && Director.IsPlayerTurn();
+	const AAdvCombatPlayerController* PC = Cast<AAdvCombatPlayerController>(GetOwningPlayerController());
 
+	// Above the fixed buttons: the class basic actions (Z X C V), then the empower control for the Evoker and Zealot.
+	const int32 NumBasic = Unit ? FMath::Min(Unit->BasicActions.Num(), 4) : 0;
+	const bool bEmpowerPath = Unit && (Unit->Path == ESimPath::Overchannel || Unit->Path == ESimPath::RighteousSmite);
+	float TopY = Y - NumBasic * (H + 8.f * UIScale) - (bEmpowerPath ? H + 8.f * UIScale : 0.f);
+	static const TCHAR* const BasicKeys[4] = { TEXT("Z"), TEXT("X"), TEXT("C"), TEXT("V") };
+	for (int32 Index = 0; Index < NumBasic; ++Index)
+	{
+		const FSimCardDef* Action = Director.GetContent().FindCard(Unit->BasicActions[Index]);
+		FString Error;
+		const bool bUsable = bCanAct && Action && SimCards::CanUseBasicAction(Director.GetState(), Director.GetContent(), *Unit, *Action, Error);
+		const bool bSelected = PC && Action && PC->GetSelectedBasicAction() == Action->Id;
+		FString Label = Action ? Action->Name : Unit->BasicActions[Index].ToString();
+		if (Action && Action->Cost > 0)
+		{
+			Label += FString::Printf(TEXT(" %d"), Action->Cost);
+		}
+		if (bSelected && PC->IsPickingDiscards())
+		{
+			Label += FString::Printf(TEXT(" [%d]"), PC->GetDiscardCount());
+		}
+		Button(FString::Printf(TEXT("%s (%s)"), *Label, BasicKeys[Index]), X, TopY, W, H, EAdvHudAction::BasicAction, Index, bUsable || bSelected, bSelected);
+		TopY += H + 8.f * UIScale;
+	}
+	if (bEmpowerPath)
+	{
+		const float Small = H;
+		const bool bOver = Unit->Path == ESimPath::Overchannel;
+		const int32 Amount = PC ? PC->GetEmpower() : 0;
+		Button(TEXT("-"), X, TopY, Small, H, EAdvHudAction::EmpowerDown, INDEX_NONE, bCanAct && Amount > 0);
+		Button(TEXT("+"), X + W - Small, TopY, Small, H, EAdvHudAction::EmpowerUp, INDEX_NONE, bCanAct && !Unit->Budget.bPathBonusUsed);
+		const FString Label = FString::Printf(TEXT("%s +%d [ ]"), bOver ? TEXT("Mana") : TEXT("Faith"), Amount);
+		const FVector2D Size = Measure(Label, GEngine->GetSmallFont(), 1.2f);
+		Box(X + Small + 4.f * UIScale, TopY, W - 2.f * Small - 8.f * UIScale, H, AdvHudPanel, Amount > 0 ? AdvHudGold : AdvHudBorder);
+		Text(Label, X + (W - Size.X) * 0.5f, TopY + (H - Size.Y) * 0.5f, Amount > 0 ? AdvHudGold : FLinearColor::White, GEngine->GetSmallFont(), 1.2f);
+	}
+
+	{
+		const FSimUnit* Hero = Director.GetState().FindUnit(Director.GetHeroUnitId());
+		const FString Mode = Director.IsSoloHero()
+			? FString::Printf(TEXT("Play: %s + AI (M)"), Hero ? *Hero->Name : TEXT("-"))
+			: FString(TEXT("Play: all heroes (M)"));
+		Button(Mode, X, Y, W, H, EAdvHudAction::ControlMode, INDEX_NONE, true, Director.IsSoloHero());
+	}
+	Y += H + 8.f * UIScale;
 	Button(Director.IsAutoParty() ? TEXT("Autopilot: ON (P)") : TEXT("Autopilot: off (P)"), X, Y, W, H, EAdvHudAction::AutoParty, INDEX_NONE, true, Director.IsAutoParty());
 	Y += H + 8.f * UIScale;
 	Button(TEXT("Brace (B)"), X, Y, W, H, EAdvHudAction::Brace, INDEX_NONE, bCanAct && !Unit->Budget.bQuickUsed);
+	Y += H + 8.f * UIScale;
+	{
+		const TCHAR* FuryLabel = TEXT("Fury action (G)");
+		if (Unit && Unit->Path == ESimPath::RecklessImpulse)
+		{
+			FuryLabel = Unit->Budget.bFuryStrikeReady ? TEXT("Fury Strike armed") : TEXT("Fury Strike (G)");
+		}
+		else if (Unit && Unit->Path == ESimPath::ProtectiveInstinct)
+		{
+			const AAdvCombatPlayerController* AimController = Cast<AAdvCombatPlayerController>(GetOwningPlayerController());
+			FuryLabel = (AimController && AimController->IsAimingFuryThrow()) ? TEXT("Throw: click an enemy") : TEXT("Taunting Throw (G)");
+		}
+		else if (Unit && Unit->Path == ESimPath::BattleCommand)
+		{
+			const AAdvCombatPlayerController* AimController = Cast<AAdvCombatPlayerController>(GetOwningPlayerController());
+			FuryLabel = (AimController && AimController->IsAimingFuryThrow()) ? TEXT("Stand Fast: click an ally") : TEXT("Stand Fast (G)");
+		}
+		FString FuryError;
+		Button(FuryLabel, X, Y, W, H, EAdvHudAction::FuryAction, INDEX_NONE, bCanAct && SimCombat::CanUseFuryAction(*Unit, FuryError));
+	}
+	Y += H + 8.f * UIScale;
+	Button(PC && PC->IsAimingFace() ? FString(TEXT("Turn: click a direction")) : FString::Printf(TEXT("Turn, %s (T)"), *SimGeo::Metres(SimFormulas::FaceMoveCost)), X, Y, W, H, EAdvHudAction::Face, INDEX_NONE,
+		bCanAct && Unit->Budget.MoveLeft >= SimFormulas::FaceMoveCost, PC && PC->IsAimingFace());
 	Y += H + 8.f * UIScale;
 	Button(TEXT("End turn (Space)"), X, Y, W, H, EAdvHudAction::EndTurn, INDEX_NONE, bCanAct);
 }
@@ -405,13 +551,22 @@ void AAdvCombatHUD::DrawDecision(const AAdvCombatDirector& Director)
 		Title = FString::Printf(TEXT("%s attacks %s"), *Trigger, *AdvUnitName(State, Decision.TargetId));
 		break;
 	case ESimReactionWindow::AttackHit:
-		Title = FString::Printf(TEXT("%s hits %s (%d to hit, natural %d)"), *Trigger, *AdvUnitName(State, Decision.TargetId), Decision.AttackTotal, Decision.Natural);
+		// Collision combat: the blow has already connected; the roll only decides the crit.
+		Title = FString::Printf(TEXT("%s's blow lands on %s (crit roll %d)"), *Trigger, *AdvUnitName(State, Decision.TargetId), Decision.Roll);
 		break;
 	case ESimReactionWindow::LeavingReach:
 		Title = FString::Printf(TEXT("%s is leaving %s's reach"), *Trigger, *Reactor);
 		break;
 	case ESimReactionWindow::EnteredRange:
 		Title = FString::Printf(TEXT("%s moves into %s's range"), *Trigger, *Reactor);
+		break;
+	case ESimReactionWindow::AllyWounded:
+		Title = FString::Printf(TEXT("%s wounds %s badly"), *Trigger, *AdvUnitName(State, Decision.TargetId));
+		break;
+	case ESimReactionWindow::AttackRolled:
+		// Forewarn: offered before the blow is made (nothing is rolled yet).
+		Title = FString::Printf(TEXT("%s is about to %s %s"), *Trigger, Decision.bMeleeAttack ? TEXT("strike") : TEXT("shoot at"),
+			*AdvUnitName(State, Decision.TargetId));
 		break;
 	default:
 		break;
@@ -430,7 +585,20 @@ void AAdvCombatHUD::DrawDecision(const AAdvCombatDirector& Director)
 	float RowY = Y + 62.f * UIScale;
 	for (int32 Index = 0; Index < Decision.Options.Num(); ++Index)
 	{
-		Button(FString::Printf(TEXT("%d.  %s"), Index + 1, *AdvReactionLabel(Decision.Options[Index].Reaction)),
+		const FSimReactionOption& Option = Decision.Options[Index];
+		FString Label = AdvReactionLabel(Option.Reaction);
+		if (Option.Reaction == ESimReaction::WardingPrayer)
+		{
+			Label = FString::Printf(TEXT("%s: %s"), *Label, *Option.CardId.ToString());
+		}
+		else if (Option.Reaction == ESimReaction::Forewarn)
+		{
+			// The lowest omen is spent and the blow's aim is pushed off: a swing as if the ally sidestepped, a shot veers.
+			const bool bSwing = Decision.bMeleeAttack;
+			Label = FString::Printf(TEXT("Forewarn: spend omen %d, the %s"), Option.Value,
+				bSwing ? TEXT("swing lands as if they sidestepped 1 m") : TEXT("shot veers off its mark"));
+		}
+		Button(FString::Printf(TEXT("%d.  %s"), Index + 1, *Label),
 			X + 12.f * UIScale, RowY, W - 24.f * UIScale, RowH, EAdvHudAction::DecisionOption, Index, true);
 		RowY += RowH + 6.f * UIScale;
 	}
@@ -532,13 +700,24 @@ void AAdvCombatHUD::DrawHelp(const AAdvCombatPlayerController& Controller)
 		return;
 	}
 	const TCHAR* Lines[] = {
-		TEXT("Left click: walk to a blue tile, attack a red one"),
+		TEXT("Left click: walk anywhere in the blue area (the cyan line is the path), attack a unit marked red; the white ring is your reach"),
 		TEXT("1-9 or click: pick a card, then click its target"),
-		TEXT("Right click: cancel the card"),
-		TEXT("B: brace    Space: end turn    Tab: next party member"),
+		TEXT("Right click: cancel the card or action"),
+		TEXT("Z X C V: class actions (Haste, Mind Spike, Chaotic Bolt, Tempt Fate...)"),
+		TEXT("Mind Spike / Tempt Fate: click cards to discard, then a target / the action again"),
+		TEXT("[ ]: extra Mana (Overchannel) or Faith (Smite) on the next attack or card"),
+		TEXT("B: brace    G: Fury action, 4 Fury (Fury Strike / Taunting Throw: G, then click an enemy)    Space: end turn    Tab: next party member"),
+		TEXT("T: turn to face any direction (click a point), 1.5 m of movement; enemies behind you get openings"),
+		TEXT("Aiming a card: the white ring is its range, orange rings its area, red marks who it would hit"),
+		TEXT("Aimed spells and shots: the dots are sampled casts, the hover text gives each unit's odds (allies too)"),
+		TEXT("Traces: shots, swings, blasts and chain jumps draw on the board; console AdvTraces 0|1|2 (2 holds them), AdvTracesClear"),
 		TEXT("WASD: pan    Q/E: rotate    Wheel: zoom    F: find unit"),
-		TEXT("P: autopilot    F5: new fight    H: hide help"),
+		TEXT("M: control mode (you play all heroes / one hero with AI companions / the AI plays all)    Tab (one hero): change hero"),
+		TEXT("P: autopilot    R (fight over) or F5: next fight, the party keeps its wounds    H: hide help"),
+		TEXT("Console: AdvShortRest  AdvLongRest  AdvParty  AdvReset (fresh party)  AdvControl all|solo|ai  AdvAttrition 0|1  AdvTuned 0|1"),
 		TEXT("I: show enemy intents (debug)"),
+		TEXT("K: deck manager (decks, active deck, card pool)"),
+		TEXT("O: world map (travel, areas, dungeons); AdvWorldNew <seed>"),
 	};
 	const float Line = 17.f * UIScale;
 	const int32 Count = UE_ARRAY_COUNT(Lines);

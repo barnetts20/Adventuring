@@ -30,12 +30,28 @@ struct ADVENTURINGSIM_API FSimUnitFightStats
 	int32 DamagePrevented = 0;
 	/** Hits this unit took in an ally's place (Intercept, Protective Instinct). */
 	int32 BlowsTakenForAllies = 0;
+	/** HP this unit restored, to anyone on its side (overhealing not counted). */
+	int32 HealingDone = 0;
+	/** Guard this unit's cards gave to others on its side (after the shared cap). */
+	int32 GuardGiven = 0;
+	/** Healer counters (class roles rework): Foretell heals fired, the ones whose target was still up after the blow
+	 *  (downs prevented), Warding Prayer uses, Redemptions and Divine Boosts. */
+	int32 ForetellsFired = 0;
+	int32 DownsPrevented = 0;
+	int32 WardingPrayers = 0;
+	int32 Redemptions = 0;
+	int32 DivineBoosts = 0;
+	/** Turns an enemy started under a control status this unit applied (Slowed, Rooted, Stunned, Silenced, Marked), one per status. */
+	int32 ControlTurns = 0;
 	bool bAlive = false;
 
 	/** Snapshots taken as each round begins (index 0 = round 1): resource and hand size. Down units stop recording. */
 	TArray<int32> ResourceByRound;
 	TArray<int32> HandByRound;
 };
+
+/** Number of ESimReaction values, for arrays indexed by reaction. */
+inline constexpr int32 SimReactionKinds = static_cast<int32>(ESimReaction::Forewarn) + 1;
 
 struct ADVENTURINGSIM_API FSimFightResult
 {
@@ -66,6 +82,13 @@ struct ADVENTURINGSIM_API FSimFightResult
 	int32 EnemyReactionPrompts = 0;
 	/** Reactions actually used, opportunity attacks included. */
 	int32 ReactionsUsed = 0;
+	/**
+	 * Party prompts split by reaction, indexed by ESimReaction (size SimReactionKinds). A prompt that offers
+	 * two reactions counts for both, so the entries can add up to more than PartyReactionPrompts.
+	 */
+	TArray<int32> PartyPromptsByReaction;
+	/** Party prompts answered with each reaction, indexed by ESimReaction. */
+	TArray<int32> PartyChosenByReaction;
 
 	/** Enemy intents committed, and how each played out (see SimIntents). Pending ones at the end aren't counted. */
 	int32 IntentsCommitted = 0;

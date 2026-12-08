@@ -1,0 +1,794 @@
+{
+  "_comment": "Trope library and story shapes for the campaign generator (story step 4; Saved/Research/campaign-narrative-research.md sections 3 and 5.2). SimSaga reads this. A trope is a storylet with roles: 'roles' are cast at generation onto real NPCs (an NPC the generator makes from an archetype, or a hand-written named NPC that fits) and real zones of the generated world (a zone of one of 'zoneKinds', or the zone of another role: 'zoneOf'). 'factions', 'clock' and 'quest' are in the same shapes as factions.json, clocks.json and quests.json, except that roles are listed by id (the generator writes them from the cast) and faction members name roles. A trope with a clock can be a front (the primary one sets the campaign's spine); one without is a situation. 'dialogue' is the skeleton the generator builds for the NPCs it makes: clues they give when asked, and the resolutions (the quest's outcomes) they offer, by 'via' (fight, social, expose, bargain, sabotage, ignore). Option and faction text can name roles as {role}: the generator fills those with names. Quest and clock text keeps its {role} slots, which the campaign fills at play. 'variations' change who is cast (same shape, new surface); 'subversions' change what is true (a twist, from the campaign's twist budget). Outcome clocks can name '@primary': the campaign's primary clock. Every number is a placeholder until tuning.",
+  "include": ["Tropes/supernatural.json", "Tropes/political.json", "Tropes/situations.json", "Tropes/situations_settlements.json", "Tropes/situations_wilds.json", "Tropes/situations_dark.json", "Tropes/hooks.json"],
+  "npcNames": ["Aldo", "Bryn", "Cass", "Dorran", "Edda", "Fenn", "Garrick", "Hilde", "Ivo", "Jory", "Kesh", "Lisbet", "Marta", "Nils", "Odo", "Pell", "Quill", "Rosa", "Silas", "Tamsin", "Ulf", "Vera", "Wynn", "Yorick", "Zelda", "Bram", "Corra", "Dag", "Elske", "Hob", "Ansel", "Brisa", "Cobb", "Dara", "Emeric", "Flint", "Greta", "Harrow", "Idris", "Juno", "Kit", "Linnet", "Mags", "Nim", "Orla", "Piet", "Rook", "Sable", "Tobin", "Una", "Adela", "Aldous", "Almer", "Ambrose", "Anneke", "Arlo", "Astrid", "Audra", "Baldric", "Barnaby", "Beatrix", "Bertil", "Blythe", "Bodil", "Brannoc", "Brigid", "Caddoc", "Calla", "Cedric", "Clemence", "Coralie", "Crispin", "Dagny", "Delphine", "Dunstan", "Eadric", "Eira", "Elric", "Ember", "Esk", "Fallon", "Fenna", "Ferris", "Gisela", "Godric", "Gunnhild", "Gwen", "Halvard", "Hester", "Hollin", "Idony", "Ingram", "Isolde", "Jessamy", "Joss", "Katrin", "Kendrick", "Leofric", "Lorcan", "Lowell", "Maelis", "Magnus", "Mabyn", "Merritt", "Mirela", "Morwen", "Nessa", "Noll", "Odile", "Orrin", "Osgar", "Petra", "Piran", "Primrose", "Radulf", "Ragna", "Renna", "Roderick", "Rowan", "Saoirse", "Seren", "Sigrun", "Solveig", "Sten", "Sybil", "Talfryn", "Tegan", "Thane", "Theda", "Ulla", "Ursel", "Valen", "Venna", "Wilmot", "Winifred", "Wren", "Yara", "Yestin", "Ysolde", "Zev", "Alys", "Bevan", "Cador", "Dilys", "Eamon", "Fiora", "Gethin", "Hale", "Ione"],
+  "spines": [
+    {
+      "id": "race_the_doom", "name": "Race the doom", "weight": 3,
+      "premise": "Three threats close on the land at once, and there is not time to stop them all. The worst of them: {pitch}",
+      "question": "Which fires can be put out, and which must be left to burn?",
+      "vow": "Stop {villain} before the end comes.",
+      "end": "The primary front is resolved, or its doom lands.",
+      "epilogue": "{villain} is stopped, and the worst of the threats is gone. The others still stir, but the land has time to breathe, and it knows whom to thank.",
+      "secondary": [2, 2], "situations": [1, 2], "twists": [0, 1],
+      "primaryClock": { "segments": 8, "everyRests": 3, "onFlee": 1, "dailyPercent": 6 },
+      "secondaryClock": { "segments": 6, "everyRests": 4, "onFlee": 0, "dailyPercent": 4 }
+    },
+    {
+      "id": "mystery", "name": "Mystery", "weight": 3,
+      "premise": "Something is wrong, and nobody will say what. {pitch}",
+      "question": "What is really happening, and who is behind it?",
+      "vow": "Uncover the truth about {villain} and act on it.",
+      "end": "The truth is exposed and acted on, or the doom lands first.",
+      "epilogue": "The truth about {villain} is out, and it has been acted on. Folk will argue over the tale for years, but they will tell it with your names in it.",
+      "secondary": [1, 1], "situations": [2, 3], "twists": [1, 1],
+      "primaryClock": { "segments": 8, "everyRests": 5, "onFlee": 0, "dailyPercent": 3 },
+      "secondaryClock": { "segments": 6, "everyRests": 5, "onFlee": 0, "dailyPercent": 3 }
+    },
+    {
+      "id": "hunt", "name": "Hunt", "weight": 2,
+      "premise": "The quarry moves, and leaves signs wherever it goes. {pitch}",
+      "question": "Can the quarry be run down before it strikes?",
+      "vow": "Run {villain} to ground.",
+      "end": "The quarry is brought down or bargained with, or its doom lands.",
+      "epilogue": "{villain} is run to ground. The signs stop, the roads go quiet, and the hunters come home.",
+      "secondary": [1, 1], "situations": [1, 2], "twists": [0, 1],
+      "primaryClock": { "segments": 8, "everyRests": 4, "onFlee": 2, "dailyPercent": 8 },
+      "secondaryClock": { "segments": 6, "everyRests": 4, "onFlee": 0, "dailyPercent": 4 }
+    },
+    {
+      "id": "hold_the_line", "name": "Hold the line", "weight": 2,
+      "premise": "Everything comes back to one place, and it will not hold on its own. {pitch}",
+      "question": "What can be spared to keep the rest standing?",
+      "vow": "Hold out against {villain}, and break it before it breaks you.",
+      "end": "The siege is broken, or the doom lands.",
+      "epilogue": "{villain} is broken, and the walls still stand. Folk come out to count what is left, and find it is more than they feared.",
+      "secondary": [1, 2], "situations": [1, 2], "twists": [0, 1],
+      "primaryClock": { "segments": 10, "everyRests": 3, "onFlee": 1, "dailyPercent": 5 },
+      "secondaryClock": { "segments": 6, "everyRests": 4, "onFlee": 1, "dailyPercent": 4 }
+    },
+    {
+      "id": "journey", "name": "Journey", "weight": 2,
+      "premise": "The road is long, and trouble rides ahead of you. {pitch}",
+      "question": "What will the road cost, and who will still be walking at the end of it?",
+      "vow": "Make the crossing, and answer {villain} on the way.",
+      "end": "The far end is reached with the threat answered, or the doom lands first.",
+      "epilogue": "{villain} is answered and the road is behind you. The tale grows a little every time it is told at an inn.",
+      "secondary": [1, 1], "situations": [3, 4], "twists": [0, 1],
+      "primaryClock": { "segments": 8, "everyRests": 4, "onFlee": 1, "dailyPercent": 4 },
+      "secondaryClock": { "segments": 6, "everyRests": 5, "onFlee": 0, "dailyPercent": 3 }
+    },
+    {
+      "id": "succession", "name": "Succession", "weight": 2,
+      "premise": "The old order has fallen, and every faction smells its chance. {pitch}",
+      "question": "Who should rule when the dust settles, and what will they owe you?",
+      "vow": "Settle who rules, and see {villain} denied.",
+      "end": "One claim stands, or the doom lands.",
+      "epilogue": "{villain} is denied and a claim stands. The new order remembers who put it there, for good and ill.",
+      "secondary": [2, 2], "situations": [1, 2], "twists": [1, 1],
+      "primaryClock": { "segments": 8, "everyRests": 4, "onFlee": 0, "dailyPercent": 5 },
+      "secondaryClock": { "segments": 6, "everyRests": 4, "onFlee": 0, "dailyPercent": 5 }
+    },
+    {
+      "id": "recovery", "name": "Recovery", "weight": 2,
+      "premise": "What was lost is scattered, and you are not the only ones looking. {pitch}",
+      "question": "Should what was lost be found at all?",
+      "vow": "Find what matters before {villain} does.",
+      "end": "What was lost is found and used or destroyed, or the doom lands.",
+      "epilogue": "{villain} came too late. What was lost is found, and what you did with it will be argued over long after you are gone.",
+      "secondary": [1, 1], "situations": [2, 3], "twists": [0, 1],
+      "primaryClock": { "segments": 8, "everyRests": 4, "onFlee": 1, "dailyPercent": 5 },
+      "secondaryClock": { "segments": 6, "everyRests": 4, "onFlee": 0, "dailyPercent": 4 }
+    },
+    {
+      "id": "redemption", "name": "Redemption", "weight": 2,
+      "premise": "Your names are mud in these parts, and you will have to earn them back. {pitch}",
+      "question": "What will it take to be trusted again, and is it worth it?",
+      "vow": "Clear your names by bringing {villain} to account.",
+      "end": "The party's names are cleared by a final act, or the doom lands.",
+      "epilogue": "{villain} is brought to account, and the doors that slammed on you open again. Some still mutter, but they buy you a drink first.",
+      "secondary": [1, 1], "situations": [2, 3], "twists": [0, 2],
+      "primaryClock": { "segments": 8, "everyRests": 5, "onFlee": 0, "dailyPercent": 3 },
+      "secondaryClock": { "segments": 6, "everyRests": 5, "onFlee": 0, "dailyPercent": 3 }
+    }
+  ],
+  "tropes": [
+    {
+      "id": "wolf_in_the_fold", "name": "Wolf in the Fold", "uses": ["front", "situation"], "family": "betrayal",
+      "spines": ["race_the_doom", "mystery", "hunt", "redemption"], "weight": 10,
+      "tone": { "grim": [0, 3], "weird": [0, 3], "scale": "local" }, "themes": ["faith", "trust"], "content": ["cult", "disappearance"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["radiant", "anti-undead"] },
+      "llmBrief": "The culprit is warm in public; never states guilt before the reveal; each clue must be deniable alone.",
+      "pitch": "folk go missing on the roads near {place}, and {culprit}, whom everyone trusts, knows why.",
+      "villain": "culprit",
+      "roles": {
+        "giver": { "kind": "npc", "archetypes": ["guard"], "tags": ["law"], "zoneKinds": ["city", "town"], "location": "keep", "titles": ["captain of the guard", "sergeant of the watch"], "giveTags": ["law"],
+          "greeting": "Trouble on the roads, and not enough swords to go round." },
+        "culprit": { "kind": "npc", "archetypes": ["priest"], "personality": { "honesty": [-3, -1] }, "zoneKinds": ["town", "village"], "location": "chapel", "titles": ["priest", "shrine keeper"],
+          "giveTags": ["cult"], "guardsSecret": true, "exposedFlag": "found_cult", "fight": "skeleton_patrol", "attitude": 10, "greeting": "Peace be with you, friends." },
+        "place": { "kind": "zone", "zoneOf": "culprit" }
+      },
+      "factions": [
+        { "id": "garrison", "name": "The Garrison", "members": { "roles": ["giver"], "tags": ["law"] }, "rivals": ["well_cult"], "start": 0 },
+        { "id": "well_cult", "name": "The Cult of the Well", "members": { "roles": ["culprit"], "tags": ["cult"] }, "rivals": ["garrison"], "start": -10 }
+      ],
+      "clock": {
+        "id": "the_well_hungers", "name": "The well beneath {place} hungers", "faction": "well_cult", "segments": 6,
+        "roles": ["culprit", "place"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Folk in {place} bar their doors at night, and the inn there turns travellers away.",
+            "changes": [ { "closeService": "room", "role": "place" }, { "prices": 25, "role": "place" } ] },
+          { "at": 4, "text": "The dead walk the roads near {place}.",
+            "changes": [ { "danger": 1, "role": "place" }, { "attitude": -15, "role": "place" } ] }
+        ],
+        "doom": { "text": "The well opens beneath {place}. What climbed out of it rules the parish now.",
+          "changes": [ { "danger": 1, "role": "place" }, { "attitude": -30, "role": "place" }, { "flag": "well_opened" } ] },
+        "revealedBy": { "clues": ["old_well", "cult_below"], "rumor": "place" }
+      },
+      "quest": {
+        "id": "missing_folk", "title": "The Missing Folk", "summary": "{giver} wants to know who is taking folk on the roads near {place}.",
+        "kind": "side", "rank": "dangerous", "roles": ["giver", "culprit", "place"],
+        "steps": [
+          { "id": "investigate", "text": "Folk are going missing on the roads near {place}. Find out who is behind it: {giver} pays for proof, not stories.", "mode": "any",
+            "objectives": [ { "learn": "priest_behind_it", "count": 2, "text": "Gather clues to who is behind it" }, { "flag": "found_cult", "text": "Find where the missing are taken" } ],
+            "next": "report" },
+          { "id": "report", "text": "You know enough: {culprit} is behind it. Take the proof to {giver}, or let {culprit} buy your silence." }
+        ],
+        "conclusions": [
+          { "id": "priest_behind_it", "text": "{culprit}, the chapel's priest, is behind the disappearances.",
+            "clues": [
+              { "id": "aldric_nervous", "text": "{culprit}'s smile never reaches his eyes, and he hurries you off when you press him." },
+              { "id": "old_well", "text": "Folk in {place} say the old well behind the chapel is cursed, and the missing were last seen near it.", "rumor": "place" },
+              { "id": "chapel_ledger", "text": "Hidden in the chapel: a ledger of names. Every one of the missing is in it, marked with the sign of a well.", "search": { "role": "culprit" } },
+              { "id": "cult_below", "text": "Under the well: a hidden shrine, and fresh signs of the missing.", "flag": "found_cult" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "exposed", "text": "You laid the proof before {giver}. The garrison moves on the chapel.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" }, "flags": ["cult_exposed"],
+            "clocks": { "the_well_hungers": -6 }, "reputation": { "garrison": 20, "well_cult": -30 } },
+          { "id": "sided_with_cult", "text": "You took {culprit}'s silver and told {giver} nothing. The roads stay dangerous.", "reward": { "coin": 80 }, "flags": ["cult_protected"],
+            "clocks": { "the_well_hungers": 1 }, "reputation": { "well_cult": 30, "garrison": -20 } },
+          { "id": "too_late", "text": "You took too long. The disappearances stop, and so does any hope of finding the missing.", "failed": true }
+        ],
+        "deadline": { "days": 12, "outcome": "too_late" }
+      },
+      "dialogue": {
+        "giver": "giver",
+        "clues": [ { "clue": "aldric_nervous", "role": "culprit", "ask": "Ask about the folk who went missing." } ],
+        "offer": "Folk are vanishing on the roads near {place}. Find out who is taking them, and bring me proof."
+      },
+      "resolutions": [
+        { "outcome": "exposed", "via": "expose", "role": "giver", "step": "report", "option": "We have proof. {culprit} is behind the disappearances." },
+        { "outcome": "sided_with_cult", "via": "bargain", "role": "culprit", "step": "report", "option": "Your silver for our silence." },
+        { "outcome": "too_late", "via": "ignore" }
+      ],
+      "variations": [
+        { "id": "guard_captain", "weight": 1, "roles": { "culprit": { "archetypes": ["guard"], "location": "keep", "titles": ["sergeant", "gatewarden"] } } },
+        { "id": "beloved_innkeeper", "weight": 1, "roles": { "culprit": { "archetypes": ["innkeeper"], "location": "inn", "titles": ["innkeeper"] } } }
+      ],
+      "subversions": [
+        { "id": "unwilling", "weight": 1, "budgetCost": 1,
+          "conclusion": "{culprit} is behind the disappearances, but only because the thing under the well holds them to it.",
+          "outcomes": [ { "id": "freed", "text": "You broke the well's hold on {culprit}, who helped you seal it.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" },
+            "clocks": { "the_well_hungers": -6 }, "reputation": { "well_cult": -30, "garrison": 10 } } ],
+          "resolutions": [ { "outcome": "freed", "via": "social", "role": "culprit", "step": "report", "option": "We know what holds you. Let us end it together." } ] }
+      ]
+    },
+    {
+      "id": "gathering_horde", "name": "The Gathering Horde", "uses": ["front"], "family": "threat",
+      "spines": ["race_the_doom", "hunt", "hold_the_line", "journey"], "weight": 10,
+      "tone": { "grim": [-1, 3], "weird": [-3, 0], "scale": "regional" }, "themes": ["war", "unity"], "content": ["war", "raids"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["martial"] },
+      "llmBrief": "The horde is a gathering of clans, not one monster; the survivor is frightened, not heroic.",
+      "pitch": "war bands gather at {staging}, and when the last clans arrive they will fall on {target}.",
+      "villain": "staging",
+      "roles": {
+        "giver": { "kind": "npc", "archetypes": ["guard", "official"], "zoneKinds": ["city", "town"], "location": "keep", "titles": ["marshal", "warden of the roads"], "giveTags": ["law"],
+          "greeting": "Every road east is a raiders' road now." },
+        "survivor": { "kind": "npc", "archetypes": ["local", "commoner"], "zoneKinds": ["village", "town", "camp"], "location": "homes", "titles": ["survivor of the raids", "burned-out farmer"],
+          "greeting": "Did they send you? Tell them I've nothing left to take." },
+        "target": { "kind": "zone", "zoneOf": "survivor" },
+        "staging": { "kind": "zone", "zoneKinds": ["ruins", "cave", "tower"] }
+      },
+      "factions": [
+        { "id": "garrison", "name": "The Garrison", "members": { "roles": ["giver"], "tags": ["law"] }, "rivals": ["the_horde"], "start": 0 },
+        { "id": "the_horde", "name": "The Red Horde", "members": { "tags": ["horde"] }, "rivals": ["garrison"], "start": -40 }
+      ],
+      "clock": {
+        "id": "horde_gathers", "name": "The horde gathers at {staging}", "faction": "the_horde", "segments": 6,
+        "roles": ["survivor", "target", "staging"],
+        "tick": { "everyRests": 2, "onFlee": 1, "dailyPercent": 10 },
+        "portents": [
+          { "at": 2, "text": "Raiders strike the roads near {target}; fewer travellers come.", "changes": [ { "danger": 1, "role": "target" } ] },
+          { "at": 4, "text": "Smoke over {staging}: the war bands have joined.", "changes": [ { "danger": 1, "role": "staging" }, { "prices": 25, "role": "target" } ] }
+        ],
+        "doom": { "text": "The horde falls on {target}. What is left of it pays tribute now.",
+          "changes": [ { "danger": 2, "role": "target" }, { "attitude": -30, "role": "target" }, { "closeService": "room", "role": "target" }, { "flag": "horde_marched" } ] },
+        "revealedBy": { "clues": ["raid_tracks", "war_drums"], "rumor": "target", "scout": "staging" }
+      },
+      "quest": {
+        "id": "break_the_horde", "title": "The Gathering Horde", "summary": "{giver} needs the war bands at {staging} broken before they march on {target}.",
+        "kind": "faction", "rank": "formidable", "roles": ["giver", "survivor", "target", "staging"],
+        "steps": [
+          { "id": "scout", "text": "Find out what is gathering at {staging}. {survivor}, in {target}, saw the raiders up close.", "mode": "any",
+            "objectives": [ { "learn": "horde_plan", "count": 2, "text": "Learn what the horde plans" }, { "reach": "staging", "text": "Scout {staging}" } ], "next": "strike" },
+          { "id": "strike", "text": "Strike before they march: clear the war camp at {staging}, or turn the clans on each other.", "flags": ["horde_scouted"],
+            "objectives": [ { "clear": "staging", "text": "Clear the war camp at {staging}" } ], "next": "broken" }
+        ],
+        "conclusions": [
+          { "id": "horde_plan", "text": "The horde means to fall on {target} once its last clans arrive.",
+            "clues": [
+              { "id": "raid_tracks", "text": "Tracks of many boots lead from the raided farms toward {staging}.", "rumor": "target" },
+              { "id": "survivor_tale", "text": "{survivor} counted the banners: five clans, and more coming." },
+              { "id": "marshal_maps", "text": "On {giver}'s map table, the raided farms form a ring round {staging}.", "search": { "role": "giver" } },
+              { "id": "war_drums", "text": "War drums sound from {staging} every night now.", "flag": "horde_scouted" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "broken", "text": "The war camp at {staging} is broken and the clans scatter.", "reward": { "coin": 120, "rank": true }, "clocks": { "horde_gathers": -6 }, "reputation": { "garrison": 25 } },
+          { "id": "split_clans", "text": "You turned the clans on each other; they will not march together now.", "reward": { "coin": 80 }, "clocks": { "horde_gathers": -6 }, "reputation": { "garrison": 15 } },
+          { "id": "fortified", "text": "{target} is walled and watched. The horde will pay dearly for it.", "reward": { "coin": 20 }, "clocks": { "horde_gathers": -2 }, "reputation": { "garrison": 10 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "giver",
+        "clues": [ { "clue": "survivor_tale", "role": "survivor", "ask": "Tell us about the raiders." } ],
+        "offer": "War bands are gathering at {staging}. Break them before they march on {target}."
+      },
+      "resolutions": [
+        { "outcome": "broken", "via": "fight" },
+        { "outcome": "split_clans", "via": "social", "role": "survivor", "step": "strike", "clues": 2, "option": "You know the clans' feuds. Help us set them at each other." },
+        { "outcome": "fortified", "via": "bargain", "role": "giver", "step": "strike", "cost": 60, "option": "Spend 60 silver on walls and watchmen for {target}." }
+      ],
+      "variations": [
+        { "id": "burned_out_camp", "weight": 1, "roles": { "survivor": { "zoneKinds": ["camp"], "location": "firepit" } } },
+        { "id": "reeve_asks", "weight": 1, "roles": { "giver": { "archetypes": ["official"], "location": "guildhall", "titles": ["reeve"] } } }
+      ],
+      "subversions": [
+        { "id": "fleeing_something_worse", "weight": 1, "budgetCost": 1,
+          "conclusion": "The horde is not marching to conquer: it is fleeing something worse, and {target} stands in its way.",
+          "outcomes": [ { "id": "alliance", "text": "You made terms with the clans: they pass {target} by, and will stand with it against what follows them.", "reward": { "coin": 60 },
+            "clocks": { "horde_gathers": -6 }, "reputation": { "the_horde": 40, "garrison": -10 } } ],
+          "resolutions": [ { "outcome": "alliance", "via": "social", "role": "survivor", "step": "strike", "clues": 2, "option": "Take us to the clans. We'll talk, not fight." } ] }
+      ]
+    },
+    {
+      "id": "creeping_blight", "name": "The Creeping Blight", "uses": ["front"], "family": "pestilence",
+      "spines": ["race_the_doom", "mystery", "hold_the_line", "recovery"], "weight": 10,
+      "tone": { "grim": [1, 3], "weird": [0, 3], "scale": "local" }, "themes": ["sacrifice", "nature"], "content": ["plague"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "extreme", "packTags": ["nature", "cleansing"] },
+      "llmBrief": "The healer is exhausted and honest; the blight is a place's sickness, not a monster.",
+      "pitch": "a blight creeps out of {source} toward {home}, and {healer} cannot keep up with the sick.",
+      "villain": "source",
+      "roles": {
+        "healer": { "kind": "npc", "archetypes": ["priest"], "zoneKinds": ["town", "village"], "location": "chapel", "titles": ["healer", "sister of mercy"],
+          "greeting": "If you're sick, wait your turn. If you're not, help me." },
+        "home": { "kind": "zone", "zoneOf": "healer" },
+        "source": { "kind": "zone", "zoneKinds": ["wilds", "cemetery", "ruins", "cave"] }
+      },
+      "factions": [],
+      "clock": {
+        "id": "blight_spreads", "name": "The blight spreads from {source}", "segments": 6,
+        "roles": ["healer", "home", "source"],
+        "tick": { "everyRests": 2, "onFlee": 0, "dailyPercent": 10 },
+        "portents": [
+          { "at": 2, "text": "Crops wither around {home}, and bread costs twice what it did.", "changes": [ { "prices": 50, "role": "home" } ] },
+          { "at": 4, "text": "The sick fill {healer}'s chapel, and the inn at {home} shuts its doors.", "changes": [ { "closeService": "room", "role": "home" }, { "attitude": -10, "role": "home" } ] }
+        ],
+        "doom": { "text": "The blight takes {home}. Those who are left curse the road you came in on.",
+          "changes": [ { "danger": 1, "role": "home" }, { "attitude": -30, "role": "home" }, { "closeService": "healing", "role": "home" }, { "flag": "blight_everywhere" } ] },
+        "revealedBy": { "clues": ["withered_fields", "sick_ledger"], "rumor": "home" }
+      },
+      "quest": {
+        "id": "cure_the_blight", "title": "The Creeping Blight", "summary": "{healer} begs for a cure before the blight takes {home}.",
+        "kind": "faction", "rank": "formidable", "roles": ["healer", "home", "source"],
+        "steps": [
+          { "id": "learn", "text": "Find where the blight comes from. {healer} has kept notes on every one of the sick.",
+            "objectives": [ { "learn": "blight_source", "count": 2, "text": "Learn where the blight comes from" } ], "next": "cleanse" },
+          { "id": "cleanse", "text": "The blight wells up at {source}. Go there and burn it out.", "flags": ["knows_source"],
+            "objectives": [ { "reach": "source", "text": "Reach {source}" } ], "next": "cured" }
+        ],
+        "conclusions": [
+          { "id": "blight_source", "text": "The blight comes from {source}.",
+            "clues": [
+              { "id": "withered_fields", "text": "The fields wither worst on the side of {home} that faces {source}.", "rumor": "home" },
+              { "id": "sick_ledger", "text": "{healer}'s ledger of the sick: every one of them drank from streams that run down from {source}.", "search": { "role": "healer" } },
+              { "id": "healer_tale", "text": "{healer} has seen the same black veins in every patient, and in the animals brought down from {source}." }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "cured", "text": "You burned out the rot at {source}. The blight recedes.", "reward": { "coin": 100, "rank": true }, "clocks": { "blight_spreads": -6 } },
+          { "id": "quarantined", "text": "{home} shut its gates and burned its own fields. Fewer died than might have.", "reward": { "coin": 30 }, "clocks": { "blight_spreads": -3 } },
+          { "id": "lost", "text": "The blight outran you.", "failed": true }
+        ],
+        "deadline": { "days": 16, "outcome": "lost" }
+      },
+      "dialogue": {
+        "giver": "healer",
+        "clues": [ { "clue": "healer_tale", "role": "healer", "ask": "What do the sick have in common?" } ],
+        "offer": "There's a sickness on the land, and it is getting worse. Find where it comes from."
+      },
+      "resolutions": [
+        { "outcome": "cured", "via": "sabotage" },
+        { "outcome": "quarantined", "via": "bargain", "role": "healer", "step": "cleanse", "option": "Shut the gates. Burn the fields nearest {source}." },
+        { "outcome": "lost", "via": "ignore" }
+      ],
+      "variations": [
+        { "id": "village_wisewoman", "weight": 1, "roles": { "healer": { "archetypes": ["local"], "location": "homes", "titles": ["wisewoman", "herbalist"] } } }
+      ],
+      "subversions": [
+        { "id": "blight_is_a_mercy", "weight": 1, "budgetCost": 1,
+          "conclusion": "The blight comes from {source}, and it is sealing something under it that is worse.",
+          "outcomes": [ { "id": "let_it_seal", "text": "You let the blight finish its work at {source}, and helped {home} endure it.", "reward": { "coin": 40 }, "clocks": { "blight_spreads": -4 }, "flags": ["blight_sealed"] } ],
+          "resolutions": [ { "outcome": "let_it_seal", "via": "social", "role": "healer", "step": "cleanse", "option": "The blight is a seal. Help {home} hold out until it closes." } ] }
+      ]
+    },
+    {
+      "id": "broken_oath", "name": "The Broken Oath", "uses": ["front", "situation", "quest"], "family": "restless_dead",
+      "spines": ["mystery", "hunt", "redemption"], "weight": 10,
+      "tone": { "grim": [0, 2], "weird": [1, 3], "scale": "local" }, "themes": ["duty", "honour", "the past"], "content": ["undead"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["necrotic-ward"] },
+      "llmBrief": "The oathbreaker is ashamed, not evil; the dead want the promise kept, not revenge.",
+      "pitch": "the dead of {grave} walk, and {oathbreaker} knows why.",
+      "villain": "oathbreaker",
+      "roles": {
+        "oathbreaker": { "kind": "npc", "archetypes": ["official", "noble"], "personality": { "honesty": [-2, 1] }, "zoneKinds": ["town", "village", "city"], "location": "guildhall", "titles": ["reeve", "elder", "steward"],
+          "greeting": "If it's about the graveyard, I've nothing to say." },
+        "seat": { "kind": "zone", "zoneOf": "oathbreaker" },
+        "grave": { "kind": "zone", "zoneKinds": ["cemetery", "ruins"] }
+      },
+      "factions": [],
+      "factions": [
+        { "id": "restless_dead", "name": "The Restless Dead", "members": { "tags": ["undead"] }, "rivals": [], "start": -60 }
+      ],
+      "clock": {
+        "id": "the_dead_rise", "name": "The dead of {grave} rise", "faction": "restless_dead", "segments": 6, "roles": ["oathbreaker", "seat", "grave"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Graves at {grave} lie open in the morning, and nobody will dig there.", "changes": [ { "danger": 1, "role": "grave" } ] },
+          { "at": 4, "text": "The dead walk the lanes of {seat} after dark; doors stay barred.", "changes": [ { "closeService": "room", "role": "seat" }, { "prices": 25, "role": "seat" } ] }
+        ],
+        "doom": { "text": "The dead of {grave} march on {seat}, and {oathbreaker}'s house falls with it.", "changes": [ { "danger": 2, "role": "seat" }, { "attitude": -30, "role": "seat" }, { "flag": "dead_march" } ] },
+        "revealedBy": { "rumor": "seat", "scout": "grave" }
+      },
+      "quest": {
+        "id": "broken_oath", "title": "The Broken Oath", "summary": "The dead of {grave} walk, and {oathbreaker} knows why.",
+        "kind": "side", "rank": "dangerous", "roles": ["oathbreaker", "seat", "grave"],
+        "steps": [
+          { "id": "visit", "text": "The dead have risen at {grave}. See for yourselves.", "objectives": [ { "reach": "grave", "text": "Go to {grave}" } ], "next": "learn" },
+          { "id": "learn", "text": "The dead keep an old oath. Learn its terms.", "flags": ["dead_seen"],
+            "objectives": [ { "learn": "oath_terms", "count": 2, "text": "Learn the terms of the oath" } ], "next": "settle" },
+          { "id": "settle", "text": "Make {oathbreaker} keep the oath, or put the dead of {grave} down for good." },
+          { "id": "lay_to_rest", "text": "Clear {grave} of the walking dead.", "objectives": [ { "clear": "grave", "text": "Clear {grave}" } ], "next": "put_down" }
+        ],
+        "conclusions": [
+          { "id": "oath_terms", "text": "{oathbreaker}'s forebears swore to tend {grave}; the oath was sold for coin.",
+            "clues": [
+              { "id": "oath_stone", "text": "Carved on a stone at {grave}: an oath to tend the dead, sworn by {oathbreaker}'s family.", "flag": "dead_seen" },
+              { "id": "old_charter", "text": "In {oathbreaker}'s strongbox: the old charter, and a bill of sale for {grave}'s land.", "search": { "role": "oathbreaker" } },
+              { "id": "old_wives", "text": "The old folk of {seat} say the dead were promised tending, and the promise was sold.", "rumor": "seat" },
+              { "id": "oathbreaker_slip", "text": "{oathbreaker} goes pale at the word 'oath', and changes the subject." }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "oath_kept", "text": "{oathbreaker} knelt at {grave} and swore the oath again. The dead lie quiet.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" }, "clocks": { "the_dead_rise": -6 } },
+          { "id": "put_down", "text": "You put the dead of {grave} back in the earth. For now.", "reward": { "coin": 40 }, "clocks": { "the_dead_rise": -3 }, "flags": ["dead_return_later"] }
+        ]
+      },
+      "dialogue": {
+        "giver": "oathbreaker",
+        "clues": [ { "clue": "oathbreaker_slip", "role": "oathbreaker", "ask": "Ask about the old oath." } ],
+        "offer": "The dead are walking at {grave}. Someone has to see to it, and it won't be me."
+      },
+      "resolutions": [
+        { "outcome": "oath_kept", "via": "social", "role": "oathbreaker", "step": "settle", "clues": 2, "option": "Keep your family's oath, or we tell {seat} why the dead walk." },
+        { "outcome": "put_down", "via": "fight", "role": "oathbreaker", "step": "settle", "then": "step:lay_to_rest", "option": "We'll put them down ourselves." }
+      ],
+      "variations": [
+        { "id": "debt_to_the_priesthood", "weight": 1, "roles": { "oathbreaker": { "archetypes": ["priest"], "location": "chapel", "titles": ["prior"] } } }
+      ],
+      "subversions": []
+    },
+    {
+      "id": "outlaw_with_cause", "name": "The Outlaw with a Cause", "uses": ["front", "situation"], "family": "moral_grey",
+      "spines": ["race_the_doom", "mystery", "hunt", "redemption", "journey"], "weight": 10,
+      "tone": { "grim": [-2, 2], "weird": [-3, -1], "scale": "local" }, "themes": ["justice", "greed"], "content": ["crime", "oppression"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["roguish"] },
+      "llmBrief": "Neither side is spotless; the outlaw is likeable, the official is reasonable in public.",
+      "pitch": "{outlaw} robs the tax wagons near {hideout}, and {oppressor} has put a price on their head.",
+      "villain": "oppressor",
+      "roles": {
+        "oppressor": { "kind": "npc", "archetypes": ["official", "noble"], "personality": { "greed": [1, 3] }, "zoneKinds": ["town", "city"], "location": "guildhall", "titles": ["tax reeve", "steward of the march"], "giveTags": ["law"],
+          "greeting": "Taxes keep the roads safe. Mostly." },
+        "seat": { "kind": "zone", "zoneOf": "oppressor" },
+        "outlaw": { "kind": "npc", "archetypes": ["local"], "personality": { "warmth": [0, 3] }, "zoneKinds": ["camp", "wilds", "village"], "location": "tents", "titles": ["outlaw", "highwayman"],
+          "giveTags": ["outlaw"], "fight": "bandit_ambush", "greeting": "Easy. If you were tax men you'd have come in armour." },
+        "hideout": { "kind": "zone", "zoneOf": "outlaw" }
+      },
+      "factions": [
+        { "id": "garrison", "name": "The Garrison", "members": { "roles": ["oppressor"], "tags": ["law"] }, "rivals": ["outlaws"], "start": 0 },
+        { "id": "outlaws", "name": "The Free Company", "members": { "roles": ["outlaw"], "tags": ["outlaw"] }, "rivals": ["garrison"], "start": 0 }
+      ],
+      "clock": {
+        "id": "taxes_bleed", "name": "{oppressor}'s taxes bleed {seat}", "faction": "garrison", "segments": 6,
+        "roles": ["oppressor", "seat"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Tax men strip {seat}'s market, and prices climb.", "changes": [ { "prices": 25, "role": "seat" } ] },
+          { "at": 4, "text": "Folk in {seat} spit at any stranger who might be a tax man.", "changes": [ { "attitude": -15, "role": "seat" } ] }
+        ],
+        "doom": { "text": "{seat} rises against {oppressor}, and the roads burn.",
+          "changes": [ { "danger": 1, "role": "seat" }, { "closeService": "room", "role": "seat" }, { "flag": "seat_in_revolt" } ] },
+        "revealedBy": { "clues": ["market_talk", "second_ledger"], "rumor": "seat" }
+      },
+      "quest": {
+        "id": "the_outlaw", "title": "The Outlaw with a Cause", "summary": "{oppressor} pays a bounty on {outlaw}, who robs the tax wagons near {hideout}.",
+        "kind": "side", "rank": "dangerous", "roles": ["oppressor", "seat", "outlaw", "hideout"],
+        "steps": [
+          { "id": "meet", "text": "Find {outlaw} near {hideout}.", "objectives": [ { "talk": "outlaw", "text": "Find {outlaw}" } ], "next": "choose" },
+          { "id": "choose", "text": "Bring {outlaw} in, ride with them, or find proof of what {oppressor} is really doing.", "flags": ["met_outlaw"] },
+          { "id": "hunt", "text": "Beat {outlaw} in a fight and bring them in.", "objectives": [ { "defeat": "outlaw", "text": "Defeat {outlaw}" } ], "next": "bounty" }
+        ],
+        "conclusions": [
+          { "id": "tax_ledgers", "text": "{oppressor} keeps two ledgers: one for the crown, one for themself.",
+            "clues": [
+              { "id": "outlaw_story", "text": "{outlaw} shows you the wagons' tallies: they never match what was collected." },
+              { "id": "second_ledger", "text": "Under {oppressor}'s desk: a second ledger, fatter than the first.", "search": { "role": "oppressor" } },
+              { "id": "market_talk", "text": "Half of what the tax men take never reaches the crown, they say in {seat}.", "rumor": "seat" },
+              { "id": "tally_marks", "text": "Every wagon {outlaw} robbed was carrying more than its manifest.", "flag": "met_outlaw" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "bounty", "text": "You brought {outlaw} in and collected the bounty.", "reward": { "coin": 80 }, "clocks": { "taxes_bleed": 1 }, "reputation": { "garrison": 15, "outlaws": -40 } },
+          { "id": "joined", "text": "You threw in with {outlaw}. The tax wagons run lighter now.", "reward": { "coin": 20 }, "clocks": { "taxes_bleed": -2 }, "reputation": { "outlaws": 30, "garrison": -30 } },
+          { "id": "peace", "text": "With the second ledger in hand, you made {oppressor} open the books.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" }, "clocks": { "taxes_bleed": -6 }, "reputation": { "outlaws": 20, "garrison": 10 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "oppressor",
+        "clues": [ { "clue": "outlaw_story", "role": "outlaw", "ask": "Why rob the tax wagons?" } ],
+        "offer": "An outlaw robs my tax wagons near {hideout}. Bring them in and the bounty is yours."
+      },
+      "resolutions": [
+        { "outcome": "bounty", "via": "fight", "role": "oppressor", "step": "choose", "then": "step:hunt", "option": "We'll bring {outlaw} in." },
+        { "outcome": "joined", "via": "social", "role": "outlaw", "step": "choose", "option": "We'll ride with you." },
+        { "outcome": "peace", "via": "expose", "role": "oppressor", "step": "choose", "clues": 2, "option": "We've seen your second ledger. Open the books." }
+      ],
+      "variations": [
+        { "id": "guild_tyrant", "weight": 1, "roles": { "oppressor": { "archetypes": ["merchant"], "location": "market", "titles": ["guildmaster"] } } }
+      ],
+      "subversions": [
+        { "id": "cause_is_a_lie", "weight": 1, "budgetCost": 1,
+          "conclusion": "{oppressor} skims the taxes, but {outlaw} sells what they steal to slavers.",
+          "outcomes": [ { "id": "both_exposed", "text": "You exposed {oppressor}'s skimming and {outlaw}'s slavers both.", "reward": { "coin": 70 }, "clocks": { "taxes_bleed": -6 }, "reputation": { "outlaws": -40, "garrison": 5 } } ],
+          "resolutions": [ { "outcome": "both_exposed", "via": "expose", "role": "oppressor", "step": "choose", "clues": 3, "option": "You're both thieves, and we can prove it." } ] }
+      ]
+    },
+    {
+      "id": "debt_called_in", "name": "A Debt Called In", "uses": ["front", "hook", "situation"], "family": "past",
+      "spines": ["mystery", "redemption", "succession"], "weight": 8,
+      "tone": { "grim": [-1, 2], "weird": [-3, 0], "scale": "local" }, "themes": ["greed", "the past"], "content": ["crime"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "dangerous", "packTags": ["roguish"] },
+      "llmBrief": "The creditor is polite and never cartoonish; the collector does the job without relish.",
+      "pitch": "{creditor} says the party's late patron owed a fortune, and means to collect it from them.",
+      "villain": "creditor",
+      "roles": {
+        "creditor": { "kind": "npc", "archetypes": ["merchant", "noble"], "personality": { "greed": [1, 3] }, "zoneKinds": ["town", "city", "village"], "location": "market", "titles": ["moneylender", "factor"], "giveTags": ["trade"],
+          "greeting": "Ah. I've been hoping you'd come by." },
+        "mart": { "kind": "zone", "zoneOf": "creditor" },
+        "collector": { "kind": "npc", "archetypes": ["local", "guard"], "zoneKinds": ["village", "camp", "town"], "location": "homes", "titles": ["debt collector", "bailiff"], "fight": "bandit_ambush",
+          "greeting": "Nothing personal. I just carry the paper." }
+      },
+      "factions": [],
+      "factions": [
+        { "id": "creditor_house", "name": "The Counting House", "members": { "roles": ["creditor", "collector"], "tags": ["trade"] }, "rivals": [], "start": -20 }
+      ],
+      "clock": {
+        "id": "the_debt_grows", "name": "The debt to {creditor} grows", "faction": "creditor_house", "segments": 6, "roles": ["creditor", "mart", "collector"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 6 },
+        "portents": [
+          { "at": 2, "text": "Shopkeepers in {mart} know your names, and charge you for them.", "changes": [ { "prices": 25, "role": "mart" } ] },
+          { "at": 4, "text": "{collector}'s men watch the roads out of {mart}.", "changes": [ { "danger": 1, "role": "mart" }, { "attitude": -20, "role": "mart" } ] }
+        ],
+        "doom": { "text": "{creditor} owns your names now: every door in {mart} is shut to you, and the bailiffs hunt you on the roads.", "changes": [ { "closeService": "room", "role": "mart" }, { "attitude": -30, "role": "mart" }, { "danger": 1, "role": "mart" }, { "flag": "debt_owned" } ] },
+        "revealedBy": { "rumor": "mart", "scout": "collector" }
+      },
+      "quest": {
+        "id": "old_debt", "title": "A Debt Called In", "summary": "{creditor} says your late patron owed a fortune, and means to collect it from you.",
+        "kind": "side", "rank": "dangerous", "roles": ["creditor", "mart", "collector"],
+        "steps": [
+          { "id": "terms", "text": "{creditor} wants 60 silver or a job done. Or you could find out what {creditor} is hiding." },
+          { "id": "pay", "text": "Pay {creditor} 60 silver.", "objectives": [ { "coin": 60, "text": "Pay 60 silver" } ], "next": "paid" },
+          { "id": "job", "text": "Work off the debt: clear a band of highwaymen for {creditor}.", "objectives": [ { "win": "bandit_ambush", "text": "Beat a band of highwaymen" } ], "next": "worked" }
+        ],
+        "conclusions": [
+          { "id": "creditor_crime", "text": "{creditor} forged the debt: your patron owed nothing.",
+            "clues": [
+              { "id": "fresh_seal", "text": "In {creditor}'s ledgers: your patron's seal, pressed in fresh wax.", "search": { "role": "creditor" } },
+              { "id": "collector_doubt", "text": "{collector} admits the paper was 'found' only last month." },
+              { "id": "market_gossip", "text": "{creditor} has found old debts before, folk in {mart} say.", "rumor": "mart" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "paid", "text": "You paid. {creditor} smiles a little too widely.", "clocks": { "the_debt_grows": -6 } },
+          { "id": "worked", "text": "You worked the debt off on the roads.", "reward": { "coin": 20 }, "clocks": { "the_debt_grows": -3 } },
+          { "id": "debt_exposed", "text": "You proved the debt a forgery, and {creditor} paid you to keep quiet about it.", "reward": { "coin": 80 }, "clocks": { "the_debt_grows": -6 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "creditor",
+        "clues": [ { "clue": "collector_doubt", "role": "collector", "ask": "Where did this paper come from?" } ],
+        "offer": "Your patron died owing me a great deal. Someone has to settle it."
+      },
+      "resolutions": [
+        { "outcome": "paid", "via": "bargain", "role": "creditor", "step": "terms", "then": "step:pay", "option": "We'll pay." },
+        { "outcome": "worked", "via": "fight", "role": "creditor", "step": "terms", "then": "step:job", "option": "We'll work it off." },
+        { "outcome": "debt_exposed", "via": "expose", "role": "creditor", "step": "terms", "clues": 2, "option": "This seal is fresh wax. The debt is forged." }
+      ],
+      "variations": [],
+      "subversions": []
+    },
+    {
+      "id": "rival_company", "name": "The Rival Company", "uses": ["front", "texture", "situation"], "family": "rivalry",
+      "spines": ["race_the_doom", "recovery", "journey"], "weight": 8,
+      "tone": { "grim": [-3, 1], "weird": [-3, 1], "scale": "local" }, "themes": ["pride", "fellowship"], "content": [],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["martial"] },
+      "llmBrief": "The rival leader is a mirror of the party: proud, capable, not cruel.",
+      "pitch": "{leader}'s company is after the same prize at {prize}.",
+      "villain": "leader",
+      "roles": {
+        "leader": { "kind": "npc", "archetypes": ["mercenary", "guard"], "personality": { "courage": [1, 3] }, "zoneKinds": ["town", "village", "camp"], "location": "inn", "titles": ["captain of the Silver Spurs", "sellsword captain"],
+          "giveTags": ["rivals"], "greeting": "You're the other lot. Thought you'd be taller." },
+        "haunt": { "kind": "zone", "zoneOf": "leader" },
+        "prize": { "kind": "zone", "zoneKinds": ["ruins", "cave", "tower", "cemetery"] }
+      },
+      "factions": [
+        { "id": "rival_company", "name": "The Silver Spurs", "members": { "roles": ["leader"], "tags": ["rivals"] }, "rivals": [], "start": 0 }
+      ],
+      "clock": {
+        "id": "rivals_take_the_prize", "name": "{leader}'s company closes on {prize}", "faction": "rival_company", "segments": 6, "roles": ["leader", "haunt", "prize"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 8 },
+        "portents": [
+          { "at": 2, "text": "{leader}'s company has bought up every rope and lantern in {haunt}.", "changes": [ { "prices": 25, "role": "haunt" } ] },
+          { "at": 4, "text": "The Silver Spurs have camped at {prize}, and they shoot at strangers.", "changes": [ { "danger": 1, "role": "prize" } ] }
+        ],
+        "doom": { "text": "{leader}'s company carries off the prize of {prize}, and sells the tale of how they beat you to it.", "changes": [ { "attitude": -20, "role": "haunt" }, { "flag": "rivals_won" } ] },
+        "revealedBy": { "rumor": "haunt", "scout": "prize" }
+      },
+      "quest": {
+        "id": "race_for_prize", "title": "The Rival Company", "summary": "{leader}'s company is after the same prize at {prize}.",
+        "kind": "side", "rank": "dangerous", "roles": ["leader", "haunt", "prize"],
+        "steps": [
+          { "id": "race", "text": "Clear {prize} before {leader}'s company does, or strike a deal with them.", "objectives": [ { "clear": "prize", "text": "Clear {prize}" } ], "next": "won_race" }
+        ],
+        "conclusions": [
+          { "id": "rival_plans", "text": "{leader} means to strike {prize} at the new moon, short-handed.",
+            "clues": [
+              { "id": "spurs_boast", "text": "The Silver Spurs boast in {haunt} that {prize} is theirs by the new moon.", "rumor": "haunt" },
+              { "id": "spurs_map", "text": "In {leader}'s room: a map of {prize}, the way in marked.", "search": { "role": "leader" } },
+              { "id": "leader_brag", "text": "{leader} lets slip that half their company is laid up with fever." }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "won_race", "text": "You beat {leader}'s company to {prize}.", "reward": { "coin": 80 }, "clocks": { "rivals_take_the_prize": -6 }, "reputation": { "rival_company": -10 } },
+          { "id": "allied", "text": "You and {leader} split {prize} between you.", "reward": { "coin": 40 }, "clocks": { "rivals_take_the_prize": -6 }, "reputation": { "rival_company": 30 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "leader",
+        "clues": [ { "clue": "leader_brag", "role": "leader", "ask": "How's the company holding up?" } ],
+        "offer": "There's a prize at {prize}, and it's ours. Stay out of our way."
+      },
+      "resolutions": [
+        { "outcome": "won_race", "via": "fight" },
+        { "outcome": "allied", "via": "social", "role": "leader", "step": "race", "option": "Why race? Split it with us." }
+      ],
+      "variations": [],
+      "subversions": []
+    },
+    {
+      "id": "monster_was_guarding", "name": "The Monster Was Guarding It", "uses": ["front", "twist", "situation"], "family": "inversion",
+      "spines": ["mystery", "recovery", "hold_the_line"], "weight": 8,
+      "tone": { "grim": [0, 3], "weird": [0, 3], "scale": "local" }, "themes": ["hubris"], "content": ["monster"],
+      "incompatibleWith": [], "rewardHooks": { "rank": "formidable", "packTags": ["arcane"] },
+      "llmBrief": "Before the twist, the clues read as flavour: the beast never left its den, it never hunted far.",
+      "pitch": "{elder} wants the beast of {lair} dead, though it has never left its den.",
+      "villain": "lair",
+      "roles": {
+        "elder": { "kind": "npc", "archetypes": ["local", "mystic"], "personality": { "curiosity": [0, 3] }, "zoneKinds": ["village", "camp"], "location": "homes", "titles": ["hunter", "old trapper"],
+          "greeting": "You're here about the beast? About time." },
+        "village": { "kind": "zone", "zoneOf": "elder" },
+        "lair": { "kind": "zone", "zoneKinds": ["cave", "ruins", "tower"] }
+      },
+      "factions": [],
+      "factions": [
+        { "id": "what_sleeps_below", "name": "What Sleeps Below", "members": { "tags": ["deep"] }, "rivals": [], "start": -80 }
+      ],
+      "clock": {
+        "id": "the_seal_weakens", "name": "The seal under {lair} weakens", "faction": "what_sleeps_below", "segments": 6, "roles": ["elder", "village", "lair"],
+        "tick": { "everyRests": 3, "onFlee": 1, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "The beast of {lair} howls all night, and the ground shakes under {village}.", "changes": [ { "danger": 1, "role": "lair" } ] },
+          { "at": 4, "text": "Pale things crawl out of {lair} and the beast cannot hold them all.", "changes": [ { "danger": 1, "role": "village" }, { "prices": 25, "role": "village" } ] }
+        ],
+        "doom": { "text": "The beast of {lair} falls, and what it guarded walks out into the light.", "changes": [ { "danger": 2, "role": "lair" }, { "danger": 1, "role": "village" }, { "attitude": -20, "role": "village" }, { "flag": "seal_broken" } ] },
+        "revealedBy": { "rumor": "village", "scout": "lair" }
+      },
+      "quest": {
+        "id": "beast_of_the_lair", "title": "The Beast in the Hills", "summary": "{elder} wants the beast at {lair} dead.",
+        "kind": "side", "rank": "dangerous", "roles": ["elder", "village", "lair"],
+        "steps": [
+          { "id": "hunt", "text": "Kill the beast at {lair}.", "objectives": [ { "clear": "lair", "text": "Clear {lair}" } ], "next": "aftermath" },
+          { "id": "aftermath", "text": "The beast is dead, but it was guarding something. Find out what.", "flags": ["beast_slain"],
+            "objectives": [ { "learn": "what_it_guarded", "count": 2, "text": "Learn what the beast guarded" } ], "next": "choose" },
+          { "id": "choose", "text": "Seal what lies under {lair}, or plunder it." }
+        ],
+        "conclusions": [
+          { "id": "what_it_guarded", "text": "The beast was guarding a sealed tomb under {lair}.",
+            "clues": [
+              { "id": "cracked_seal", "text": "Behind the beast's den at {lair}: a door, its seal cracked.", "flag": "beast_slain" },
+              { "id": "elder_memory", "text": "{elder} remembers a grandmother's tale: the beast of {lair} keeps the door." },
+              { "id": "old_song", "text": "An old song in {village}: the beast of {lair} keeps the door, and the door keeps the dead.", "rumor": "village" },
+              { "id": "elder_charm", "text": "On {elder}'s mantel: a charm carved with the same sign as the door.", "search": { "role": "elder" } }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "resealed", "text": "You sealed the door under {lair} again.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" }, "clocks": { "the_seal_weakens": -6 } },
+          { "id": "plundered", "text": "You broke the seal and took what was buried. Something else came out with it.", "reward": { "coin": 150 }, "clocks": { "@primary": 2 }, "flags": ["tomb_opened"] }
+        ]
+      },
+      "dialogue": {
+        "giver": "elder",
+        "clues": [ { "clue": "elder_memory", "role": "elder", "ask": "Tell us the old stories about {lair}." } ],
+        "offer": "There's a beast at {lair}. Kill it and the village will see you right."
+      },
+      "resolutions": [
+        { "outcome": "resealed", "via": "expose", "role": "elder", "step": "choose", "option": "Help us seal it again." },
+        { "outcome": "plundered", "via": "fight", "role": "elder", "step": "choose", "option": "We're opening it." }
+      ],
+      "variations": [],
+      "subversions": []
+    },
+    {
+      "id": "heir_in_hiding", "name": "Heir in Hiding", "uses": ["front", "situation"], "family": "succession",
+      "spines": ["race_the_doom", "mystery", "hunt", "succession", "journey"], "weight": 10,
+      "tone": { "grim": [-2, 2], "weird": [-3, 1], "scale": "regional" }, "themes": ["power", "duty"], "content": ["politics"],
+      "incompatibleWith": ["two_towns_feud"], "rewardHooks": { "rank": "extreme", "packTags": ["noble"] },
+      "llmBrief": "The steward protects the heir out of love, not ambition; the claimant is ruthless, never mad.",
+      "pitch": "the last heir of the old line hides somewhere in {refuge}, and {claimant}'s riders are searching.",
+      "villain": "claimant",
+      "roles": {
+        "steward": { "kind": "npc", "archetypes": ["innkeeper", "priest"], "personality": { "warmth": [1, 3] }, "zoneKinds": ["village", "town"], "location": "inn", "titles": ["innkeeper", "old steward"],
+          "greeting": "Bed and board, or just passing through?" },
+        "refuge": { "kind": "zone", "zoneOf": "steward" },
+        "claimant": { "kind": "npc", "archetypes": ["noble", "mercenary"], "zoneKinds": ["city", "town"], "location": "keep", "titles": ["lord of the march", "regent"], "giveTags": ["court"],
+          "greeting": "You have the look of people who find things." },
+        "court": { "kind": "zone", "zoneOf": "claimant" }
+      },
+      "factions": [
+        { "id": "march_court", "name": "The March Court", "members": { "roles": ["claimant"], "tags": ["court"] }, "rivals": [], "start": 0 }
+      ],
+      "clock": {
+        "id": "claimant_hunts", "name": "{claimant} hunts the lost heir", "faction": "march_court", "segments": 6,
+        "roles": ["claimant", "court", "refuge"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "{claimant}'s riders search every inn in {refuge}.", "changes": [ { "attitude": -10, "role": "refuge" } ] },
+          { "at": 4, "text": "Riders burn a farm near {refuge}: someone talked.", "changes": [ { "danger": 1, "role": "refuge" }, { "prices": 25, "role": "refuge" } ] }
+        ],
+        "doom": { "text": "{claimant} finds the heir. There is no more talk of the old line.",
+          "changes": [ { "attitude": -20, "role": "refuge" }, { "flag": "heir_taken" } ] },
+        "revealedBy": { "clues": ["riders_asking", "court_whisper"], "rumor": "court" }
+      },
+      "quest": {
+        "id": "lost_heir", "title": "Heir in Hiding", "summary": "Someone in {refuge} is the last of the old line, and {claimant} wants them found.",
+        "kind": "faction", "rank": "formidable", "roles": ["steward", "refuge", "claimant", "court"],
+        "steps": [
+          { "id": "find", "text": "Find the heir before {claimant}'s riders do.", "objectives": [ { "learn": "heir_identity", "count": 2, "text": "Work out who the heir is" } ], "next": "protect" },
+          { "id": "protect", "text": "You know who the heir is. Hide them, crown them, or sell them." }
+        ],
+        "conclusions": [
+          { "id": "heir_identity", "text": "{steward} has hidden the heir in plain sight for years.",
+            "clues": [
+              { "id": "riders_asking", "text": "{claimant}'s riders keep asking after {steward}.", "rumor": "refuge" },
+              { "id": "signet", "text": "Under {steward}'s floorboards: a signet ring of the old line.", "search": { "role": "steward" } },
+              { "id": "steward_slip", "text": "{steward} flinches at the old line's name, and glances at the kitchen door." },
+              { "id": "court_whisper", "text": "At court they whisper that {claimant} fears a child more than an army.", "rumor": "court" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "crowned", "text": "You brought the heir before the court. {claimant} is finished.", "reward": { "coin": 100, "rank": true }, "clocks": { "claimant_hunts": -6 }, "reputation": { "march_court": -30 } },
+          { "id": "hidden", "text": "You got the heir away to safety. {claimant} hunts on.", "reward": { "coin": 30 }, "clocks": { "claimant_hunts": -2 } },
+          { "id": "sold", "text": "You sold the heir to {claimant}.", "reward": { "coin": 150 }, "clocks": { "claimant_hunts": 6 }, "reputation": { "march_court": 30 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "claimant",
+        "clues": [ { "clue": "steward_slip", "role": "steward", "ask": "Ask about the riders." } ],
+        "offer": "There is a pretender hiding in {refuge}. Find them for me, and name your price."
+      },
+      "resolutions": [
+        { "outcome": "crowned", "via": "expose", "role": "claimant", "step": "protect", "option": "The true heir lives, and we can prove it." },
+        { "outcome": "hidden", "via": "social", "role": "steward", "step": "protect", "option": "We'll get them away." },
+        { "outcome": "sold", "via": "bargain", "role": "claimant", "step": "protect", "option": "We know where your heir hides. Make us an offer." }
+      ],
+      "variations": [
+        { "id": "priest_guardian", "weight": 1, "roles": { "steward": { "archetypes": ["priest"], "location": "chapel", "titles": ["abbot", "chaplain"] } } }
+      ],
+      "subversions": [
+        { "id": "claimant_is_true_heir", "weight": 1, "budgetCost": 1,
+          "conclusion": "{steward} hides a child of the old line, but the signet proves {claimant} the elder claim.",
+          "outcomes": [ { "id": "reconciled", "text": "You brought claimant and child together. The line is one again.", "reward": { "coin": 80 }, "clocks": { "claimant_hunts": -6 }, "reputation": { "march_court": 20 } } ],
+          "resolutions": [ { "outcome": "reconciled", "via": "social", "role": "claimant", "step": "protect", "clues": 3, "option": "The signet names you the elder. You needn't hunt a child." } ] }
+      ]
+    },
+    {
+      "id": "two_towns_feud", "name": "Two Towns' Feud", "uses": ["front", "situation"], "family": "feud",
+      "spines": ["race_the_doom", "mystery", "succession", "hold_the_line"], "weight": 8,
+      "tone": { "grim": [-3, 1], "weird": [-3, 0], "scale": "local" }, "themes": ["pride", "justice"], "content": ["feud"],
+      "incompatibleWith": ["heir_in_hiding"], "rewardHooks": { "rank": "dangerous", "packTags": ["social"] },
+      "llmBrief": "Both elders are stubborn and sincere; the feud is petty until it isn't.",
+      "pitch": "{town_a} and {town_b} are at each other's throats over a boundary stone.",
+      "villain": "elder_a",
+      "roles": {
+        "elder_a": { "kind": "npc", "archetypes": ["official", "noble", "local"], "zoneKinds": ["town"], "location": "square", "titles": ["elder", "town reeve"], "giveTags": ["feud_a"],
+          "greeting": "If {town_b} sent you, you can turn round." },
+        "town_a": { "kind": "zone", "zoneOf": "elder_a" },
+        "elder_b": { "kind": "npc", "archetypes": ["official", "local"], "zoneKinds": ["village"], "location": "homes", "titles": ["headman", "miller"], "giveTags": ["feud_b"],
+          "greeting": "Come to hear our side, have you? Nobody does." },
+        "town_b": { "kind": "zone", "zoneOf": "elder_b" }
+      },
+      "factions": [
+        { "id": "feud_a", "name": "The folk of {town_a}", "members": { "roles": ["elder_a"], "tags": ["feud_a"] }, "rivals": ["feud_b"], "start": 0 },
+        { "id": "feud_b", "name": "The folk of {town_b}", "members": { "roles": ["elder_b"], "tags": ["feud_b"] }, "rivals": ["feud_a"], "start": 0 }
+      ],
+      "clock": {
+        "id": "feud_turns_bloody", "name": "The feud between {town_a} and {town_b}", "segments": 6,
+        "roles": ["elder_a", "town_a", "elder_b", "town_b"],
+        "tick": { "everyRests": 3, "onFlee": 0, "dailyPercent": 5 },
+        "portents": [
+          { "at": 2, "text": "Neither town will sell to the other, and prices climb in both.", "changes": [ { "prices": 25, "role": "town_a" }, { "prices": 25, "role": "town_b" } ] },
+          { "at": 4, "text": "Fists fly on the road between {town_a} and {town_b}.", "changes": [ { "attitude": -15, "role": "town_a" }, { "attitude": -15, "role": "town_b" } ] }
+        ],
+        "doom": { "text": "Blood is spilled. The road between {town_a} and {town_b} is a war road now.",
+          "changes": [ { "danger": 1, "role": "town_a" }, { "danger": 1, "role": "town_b" }, { "flag": "feud_bloody" } ] },
+        "revealedBy": { "clues": ["boundary_stone"], "rumor": "town_a" }
+      },
+      "quest": {
+        "id": "end_the_feud", "title": "Two Towns' Feud", "summary": "{town_a} and {town_b} are at each other's throats over the boundary.",
+        "kind": "side", "rank": "dangerous", "roles": ["elder_a", "town_a", "elder_b", "town_b"],
+        "steps": [
+          { "id": "hear", "text": "Hear both sides, and find out what started it.", "objectives": [ { "learn": "feud_cause", "count": 2, "text": "Find what started the feud" } ], "next": "settle" },
+          { "id": "settle", "text": "Show both towns the truth, or pick a side." }
+        ],
+        "conclusions": [
+          { "id": "feud_cause", "text": "A surveyor paid by neither town moved the boundary stone, to sell the land between.",
+            "clues": [
+              { "id": "boundary_stone", "text": "In {town_a} they swear the boundary stone has moved.", "rumor": "town_a" },
+              { "id": "b_story", "text": "{elder_b} says a stranger with a measuring chain came through before the trouble." },
+              { "id": "a_story", "text": "{elder_a} admits nobody in {town_a} saw the stone moved, only that it was." },
+              { "id": "b_rumor", "text": "Folk in {town_b} say the stone never moved: {town_a} moved the road.", "rumor": "town_b" }
+            ] }
+        ],
+        "outcomes": [
+          { "id": "peace", "text": "You showed both towns who moved the stone. The feud cools.", "reward": { "coin": 60, "pick": 3, "band": "uncommon" }, "clocks": { "feud_turns_bloody": -6 }, "reputation": { "feud_a": 15, "feud_b": 15 } },
+          { "id": "sided_a", "text": "You stood with {town_a}.", "reward": { "coin": 40 }, "clocks": { "feud_turns_bloody": 1 }, "reputation": { "feud_a": 30 } },
+          { "id": "sided_b", "text": "You stood with {town_b}.", "reward": { "coin": 40 }, "clocks": { "feud_turns_bloody": 1 }, "reputation": { "feud_b": 30 } }
+        ]
+      },
+      "dialogue": {
+        "giver": "elder_a",
+        "clues": [ { "clue": "b_story", "role": "elder_b", "ask": "Tell us your side." }, { "clue": "a_story", "role": "elder_a", "ask": "Who saw the stone moved?" } ],
+        "offer": "{town_b} stole our land in the night. Help us put it right."
+      },
+      "resolutions": [
+        { "outcome": "peace", "via": "expose", "role": "elder_a", "step": "settle", "clues": 2, "option": "Neither town moved the stone. Hear us out." },
+        { "outcome": "sided_a", "via": "bargain", "role": "elder_a", "step": "settle", "option": "We stand with {town_a}." },
+        { "outcome": "sided_b", "via": "bargain", "role": "elder_b", "step": "settle", "option": "We stand with {town_b}." }
+      ],
+      "variations": [],
+      "subversions": []
+    }
+  ]
+}

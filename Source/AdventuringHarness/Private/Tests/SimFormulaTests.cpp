@@ -77,15 +77,33 @@ bool FSimFormulaTierHPTest::RunTest(const FString& Parameters)
 	// Enemy tier anchors from the doc.
 	TestEqual(TEXT("Minion L1"), SimFormulas::TierMaxHP(ESimTier::Minion, 1), 1);
 	TestEqual(TEXT("Minion L20"), SimFormulas::TierMaxHP(ESimTier::Minion, 20), 1);
-	TestEqual(TEXT("Standard L1"), SimFormulas::TierMaxHP(ESimTier::Standard, 1), 12);
-	TestEqual(TEXT("Standard L10"), SimFormulas::TierMaxHP(ESimTier::Standard, 10), 30);
-	TestEqual(TEXT("Standard L20"), SimFormulas::TierMaxHP(ESimTier::Standard, 20), 50);
+	TestEqual(TEXT("Standard L1"), SimFormulas::TierMaxHP(ESimTier::Standard, 1), 15);
+	TestEqual(TEXT("Standard L10"), SimFormulas::TierMaxHP(ESimTier::Standard, 10), 37);
+	TestEqual(TEXT("Standard L20"), SimFormulas::TierMaxHP(ESimTier::Standard, 20), 62);
 	TestEqual(TEXT("Elite L10"), SimFormulas::TierMaxHP(ESimTier::Elite, 10), 90);
-	TestEqual(TEXT("Boss L1"), SimFormulas::TierMaxHP(ESimTier::Boss, 1), 80);
-	TestEqual(TEXT("Boss L20"), SimFormulas::TierMaxHP(ESimTier::Boss, 20), 400);
+	TestEqual(TEXT("Boss L1"), SimFormulas::TierMaxHP(ESimTier::Boss, 1), 72);
+	TestEqual(TEXT("Boss L20"), SimFormulas::TierMaxHP(ESimTier::Boss, 20), 360);
 
 	const int32 Mid = SimFormulas::TierMaxHP(ESimTier::Standard, 5);
-	TestTrue(TEXT("Standard L5 sits between L1 and L10"), Mid > 12 && Mid < 30);
+	TestTrue(TEXT("Standard L5 sits between L1 and L10"), Mid > 15 && Mid < 37);
+
+	// Monster damage scaling (tuning pass 1).
+	TestEqual(TEXT("Standard L1 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Standard, 1), 4);
+	TestEqual(TEXT("Standard L11 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Standard, 11), 14);
+	TestEqual(TEXT("Boss L1 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Boss, 1), 9);
+	TestEqual(TEXT("Boss L11 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Boss, 11), 21);
+	TestEqual(TEXT("Elite L11 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Elite, 11), 14);
+	TestEqual(TEXT("Minion L11 damage bonus"), SimFormulas::TierDamageBonus(ESimTier::Minion, 11), 5);
+	TestEqual(TEXT("Exploit Opening adds no [W]"), SimFormulas::PathBonusWeaponDice(ESimPath::ExploitOpening, 11), 0);
+	TestEqual(TEXT("Mender heal dice 1 at 1"), SimFormulas::MenderHealDice(1), 1);
+	TestEqual(TEXT("Mender heal dice 2 at 5"), SimFormulas::MenderHealDice(5), 2);
+	TestEqual(TEXT("Mender heal dice 3 at 11"), SimFormulas::MenderHealDice(11), 3);
+	TestEqual(TEXT("Sneak 2d6 at 1"), SimFormulas::SneakDice(1), 2);
+	TestEqual(TEXT("Sneak 2d6 at 4"), SimFormulas::SneakDice(4), 2);
+	TestEqual(TEXT("Sneak 3d6 at 5"), SimFormulas::SneakDice(5), 3);
+	TestEqual(TEXT("Sneak 3d6 at 10"), SimFormulas::SneakDice(10), 3);
+	TestEqual(TEXT("Sneak 4d6 at 11"), SimFormulas::SneakDice(11), 4);
+	TestEqual(TEXT("Steady Aim is the same at 11"), SimFormulas::PathBonusWeaponDice(ESimPath::SteadyAim, 11), SimFormulas::SteadyAimWeaponDice);
 	return true;
 }
 
@@ -96,14 +114,21 @@ bool FSimFormulaDerivedTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Evasion: Agility +3 in leather"), SimFormulas::Evasion(3, 1), 14);
 	TestEqual(TEXT("Accuracy: L1, +3"), SimFormulas::Accuracy(1, 3), 5);
 	TestEqual(TEXT("Accuracy: L20, +5, +3 gear"), SimFormulas::Accuracy(20, 5, 3), 14);
-	TestEqual(TEXT("Speed: 6 base, Agility +3, no penalty"), SimFormulas::Speed(6, 3, 0), 7);
-	TestEqual(TEXT("Speed: 6 base, Agility +2, heavy armor"), SimFormulas::Speed(6, 2, 1), 6);
-	TestEqual(TEXT("Speed never below 1"), SimFormulas::Speed(1, -5, 3), 1);
+	TestEqual(TEXT("Speed: 9 m base, Agility +3, no penalty"), SimFormulas::Speed(9.0, 3, 0.0), 10.5);
+	TestEqual(TEXT("Speed: 9 m base, Agility +2, heavy armor"), SimFormulas::Speed(9.0, 2, 1.5), 9.0);
+	TestEqual(TEXT("Speed never below 1.5 m"), SimFormulas::Speed(1.5, -5, 4.5), 1.5);
 	TestEqual(TEXT("Initiative: Agility +2, heavy armor"), SimFormulas::InitiativeBonus(2, 2), 0);
-	TestEqual(TEXT("Crit: Luck -1"), SimFormulas::CritRangeMin(-1), 20);
-	TestEqual(TEXT("Crit: Luck +1"), SimFormulas::CritRangeMin(1), 20);
-	TestEqual(TEXT("Crit: Luck +2"), SimFormulas::CritRangeMin(2), 19);
-	TestEqual(TEXT("Crit: Luck +5"), SimFormulas::CritRangeMin(5), 18);
+	TestEqual(TEXT("Crit: Luck -1"), SimFormulas::CritChance(-1), 5);
+	TestEqual(TEXT("Crit: Luck +1"), SimFormulas::CritChance(1), 5);
+	TestEqual(TEXT("Crit: Luck +2"), SimFormulas::CritChance(2), 10);
+	TestEqual(TEXT("Crit: Luck +5"), SimFormulas::CritChance(5), 15);
+	TestEqual(TEXT("Check: even rating, 15 short of a DC is 30%"), SimFormulas::CheckPercent(0, 15), 30);
+	TestEqual(TEXT("Check: never above 95%"), SimFormulas::CheckPercent(20, 5), 95);
+	TestEqual(TEXT("Check: never below 5%"), SimFormulas::CheckPercent(0, 40), 5);
+	TestTrue(TEXT("Check: 71 passes a 30% check"), SimFormulas::CheckPasses(71, 0, 15));
+	TestFalse(TEXT("Check: 70 fails it"), SimFormulas::CheckPasses(70, 0, 15));
+	TestEqual(TEXT("Check margin: just over the line is 0"), SimFormulas::CheckMargin(71, 0, 15), 0);
+	TestEqual(TEXT("Check margin: 5 under the line is -1"), SimFormulas::CheckMargin(66, 0, 15), -1);
 	return true;
 }
 

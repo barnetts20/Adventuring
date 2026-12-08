@@ -1,17 +1,21 @@
 {
 	"weapons": [
-		{ "id": "dagger",        "name": "Dagger",        "damage": "1d4",  "tags": ["Light", "Finesse", "Thrown"], "range": 1 },
-		{ "id": "shortsword",    "name": "Shortsword",    "damage": "1d6",  "tags": ["Light", "Finesse"] },
-		{ "id": "longsword",     "name": "Longsword",     "damage": "1d8",  "twoHandedDamage": "1d10", "tags": ["Versatile"] },
-		{ "id": "spear",         "name": "Spear",         "damage": "1d8",  "tags": ["Reach", "Thrown"] },
-		{ "id": "warhammer",     "name": "Warhammer",     "damage": "1d8",  "piercing": 1 },
-		{ "id": "greataxe",      "name": "Greataxe",      "damage": "1d12", "tags": ["Heavy", "TwoHanded"] },
-		{ "id": "greatsword",    "name": "Greatsword",    "damage": "2d6",  "tags": ["Heavy", "TwoHanded"] },
-		{ "id": "greatclub",     "name": "Greatclub",     "damage": "2d8",  "tags": ["Heavy", "TwoHanded"] },
-		{ "id": "shield",        "name": "Shield",        "damage": "1d4",  "tags": ["Shield"], "armorBonus": 1 },
-		{ "id": "shortbow",      "name": "Shortbow",      "damage": "1d6",  "tags": ["Ranged", "TwoHanded"], "range": 8 },
-		{ "id": "longbow",       "name": "Longbow",       "damage": "1d8",  "tags": ["Ranged", "TwoHanded", "Heavy"], "range": 12 },
-		{ "id": "hand_crossbow", "name": "Hand crossbow", "damage": "1d6",  "tags": ["Ranged", "Light", "Loading"], "range": 6 },
-		{ "id": "crossbow",      "name": "Crossbow",      "damage": "1d8",  "tags": ["Ranged", "TwoHanded", "Loading"], "range": 10 }
+		{ "id": "dagger",        "name": "Dagger",        "damage": "1-4",  "tags": ["Light", "Finesse", "Thrown"], "range": 1.5 },
+		{ "id": "shortsword",    "name": "Shortsword",    "damage": "1-6",  "tags": ["Light", "Finesse"] },
+		{ "id": "longsword",     "name": "Longsword",     "damage": "1-8",  "twoHandedDamage": "1-10", "tags": ["Versatile"] },
+		{ "id": "spear",         "name": "Spear",         "damage": "1-8",  "tags": ["Reach", "Thrown"] },
+		{ "id": "javelin",       "name": "Javelin",       "damage": "1-6",  "tags": ["Thrown"], "throwRange": 9 },
+		{ "id": "throwing_axe",  "name": "Throwing axe",  "damage": "1-6",  "tags": ["Light", "Thrown"], "throwRange": 6 },
+		{ "id": "mace",          "name": "Mace",          "damage": "1-6" },
+		{ "id": "warhammer",     "name": "Warhammer",     "damage": "1-8",  "piercing": 1 },
+		{ "id": "greataxe",      "name": "Greataxe",      "damage": "1-12", "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "greatsword",    "name": "Greatsword",    "damage": "2-12",  "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "greatclub",     "name": "Greatclub",     "damage": "2-16",  "tags": ["Heavy", "TwoHanded"] },
+		{ "id": "shield",        "name": "Shield",        "damage": "1-4",  "tags": ["Shield"], "armorBonus": 1 },
+		{ "id": "shortbow",      "name": "Shortbow",      "damage": "1-4",  "tags": ["Ranged", "TwoHanded"], "range": 12 },
+		{ "id": "longbow",       "name": "Longbow",       "damage": "1-6",  "tags": ["Ranged", "TwoHanded", "Heavy"], "range": 18 },
+		{ "id": "hand_crossbow", "name": "Hand crossbow", "damage": "1-6",  "tags": ["Ranged", "Light", "Loading"], "range": 9 },
+		{ "id": "crossbow",      "name": "Crossbow",      "damage": "1-8",  "tags": ["Ranged", "TwoHanded", "Loading"], "range": 15 },
+		{ "id": "arcane_focus",  "name": "Arcane focus",  "damage": "1-8",  "tags": ["Ranged"], "range": 9 }
 	]
 }

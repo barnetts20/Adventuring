@@ -124,22 +124,21 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimCombatAttackRollTest, "Adventuring.Sim.Combat.AttackRoll", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FSimCombatAttackRollTest::RunTest(const FString& Parameters)
 {
-	const FSimAttackRoll AutoMiss = SimCombatMath::ResolveAttackRoll(1, 100, 5, 20);
-	TestFalse(TEXT("Natural 1 misses even with huge accuracy"), AutoMiss.bHit);
+	// Collision combat (Sam, 2026-12-01): a blow that connected lands; its percentile roll only decides the crit.
+	const FSimAttackRoll Low = SimCombatMath::ResolveAttackRoll(1, -100, 50, 5);
+	TestTrue(TEXT("Even the lowest roll lands: no hit roll any more"), Low.bHit);
+	TestFalse(TEXT("...without a crit"), Low.bCrit);
+	TestEqual(TEXT("Hit chance is 100%"), Low.HitChance, 100);
+	const FSimAttackRoll Crit = SimCombatMath::ResolveAttackRoll(96, 0, 0, 5);
+	TestTrue(TEXT("The top 5% crits"), Crit.bHit && Crit.bCrit);
+	TestFalse(TEXT("95 doesn't crit at 5%"), SimCombatMath::ResolveAttackRoll(95, 0, 0, 5).bCrit);
+	TestTrue(TEXT("A 10% crit chance crits on 91"), SimCombatMath::ResolveAttackRoll(91, 0, 0, 10).bCrit);
+	TestFalse(TEXT("Roll 0 (Forewarn's foresight) misses"), SimCombatMath::ResolveAttackRoll(0, 0, 0, 5).bHit);
 
-	const FSimAttackRoll AutoHit = SimCombatMath::ResolveAttackRoll(20, -100, 50, 20);
-	TestTrue(TEXT("Natural 20 hits even against huge Evasion"), AutoHit.bHit);
-	TestTrue(TEXT("Natural 20 crits"), AutoHit.bCrit);
-
-	const FSimAttackRoll Meets = SimCombatMath::ResolveAttackRoll(14, 5, 19, 20);
-	TestEqual(TEXT("Total is natural + accuracy"), Meets.Total, 19);
-	TestTrue(TEXT("Meeting Evasion hits"), Meets.bHit);
-	TestFalse(TEXT("A normal hit isn't a crit"), Meets.bCrit);
-
-	TestFalse(TEXT("One under Evasion misses"), SimCombatMath::ResolveAttackRoll(13, 5, 19, 20).bHit);
-
-	const FSimAttackRoll WideCrit = SimCombatMath::ResolveAttackRoll(19, 0, 50, 19);
-	TestTrue(TEXT("Crit range 19+ crits on 19"), WideCrit.bHit && WideCrit.bCrit);
+	// The old hit chance survives as the yardstick for aim: 105 + 5 x (5 - 19) = 35%, clamped to 5..95.
+	TestEqual(TEXT("Hit chance from the ratings"), SimCombatMath::HitChancePercent(5, 19), 35);
+	TestEqual(TEXT("Tops out at 95%"), SimCombatMath::HitChancePercent(100, 5), 95);
+	TestEqual(TEXT("Bottoms out at 5%"), SimCombatMath::HitChancePercent(-100, 50), 5);
 	return true;
 }
 
@@ -150,6 +149,8 @@ bool FSimCombatDamageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Piercing ignores Armor"), SimFormulas::MitigatedDamage(10, 3, 1), 8);
 	TestEqual(TEXT("Excess Piercing adds nothing"), SimFormulas::MitigatedDamage(10, 0, 5), 10);
 	TestEqual(TEXT("A hit always deals at least 1"), SimFormulas::MitigatedDamage(2, 5, 0), 1);
+	TestEqual(TEXT("At least a third of the hit gets through"), SimFormulas::MitigatedDamage(12, 10, 0), 4);
+	TestEqual(TEXT("The third rounds down"), SimFormulas::MitigatedDamage(8, 7, 0), 2);
 
 	FSimUnit Unit;
 	Unit.HP = 10;
@@ -261,8 +262,10 @@ bool FSimCombatMovementTest::RunTest(const FString& Parameters)
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(3, 2) }), Events, Error));
 	TestFalse(TEXT("Can't move into a wall"),
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(1, 1) }), Events, Error));
-	TestFalse(TEXT("Can't teleport"),
-		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(5, 0) }), Events, Error));
+	TestFalse(TEXT("Can't walk straight through a wall"),
+		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(0, 0) }), Events, Error));
+	TestFalse(TEXT("Can't walk off the map"),
+		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FSimPos(-1.0, 3.75) }), Events, Error));
 	TestFalse(TEXT("Enemy can't act on the guardian's turn"),
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeEndTurn(Brute), Events, Error));
 	TestEqual(TEXT("No events from rejected commands"), Events.Num(), 0);
@@ -272,8 +275,8 @@ bool FSimCombatMovementTest::RunTest(const FString& Parameters)
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(2, 3) }), Events, Error));
 	TestEqual(TEXT("No opportunity attack while still adjacent"), CombatTestCountEvents(Events, ESimEventType::OpportunityAttack), 0);
 	TestTrue(TEXT("Moved"), State.FindUnit(Guardian)->Position == FIntPoint(2, 3));
-	const int32 SpeedLeft = State.FindUnit(Guardian)->Budget.MoveLeft;
-	TestEqual(TEXT("One tile spent"), SpeedLeft, State.FindUnit(Guardian)->Stats.Speed - 1);
+	const double SpeedLeft = State.FindUnit(Guardian)->Budget.MoveLeft;
+	TestEqual(TEXT("1.5 m spent"), SpeedLeft, State.FindUnit(Guardian)->Stats.Speed - 1.5, 1.e-6);
 
 	// Leaving reach provokes, once per round.
 	Events.Reset();
@@ -290,9 +293,204 @@ bool FSimCombatMovementTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("No reaction, no second attack"), CombatTestCountEvents(Events, ESimEventType::OpportunityAttack), 0);
 
 	// Over budget.
-	State.FindUnit(Guardian)->Budget.MoveLeft = 1;
+	State.FindUnit(Guardian)->Budget.MoveLeft = 2.0;
 	TestFalse(TEXT("Path longer than movement left is rejected"),
 		SimCombat::ApplyCommand(State, Content, FSimCommand::MakeMove(Guardian, { FIntPoint(1, 2), FIntPoint(0, 2) }), Events, Error));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimCombatMetricMoveTest, "Adventuring.Sim.Combat.MetricMoves", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSimCombatMetricMoveTest::RunTest(const FString& Parameters)
+{
+	// Gridless (Sam 2026-12-01): a move costs its length in metres, so a diagonal costs its real length and zig-zagging
+	// never beats a straight line.
+	FSimState State;
+	if (!CombatTestMakeGrid(*this, { TEXT("........"), TEXT("........"), TEXT("........"), TEXT("........"), TEXT("........"), TEXT("........") }, State.Grid))
+	{
+		return false;
+	}
+	State.SeedRng(3);
+	const int32 Mover = CombatTestPlaceBare(State, TEXT("Mover"), ESimTeam::Party, FIntPoint(0, 0), 10, 0);
+	const int32 Foe = CombatTestPlaceBare(State, TEXT("Foe"), ESimTeam::Enemy, FIntPoint(7, 5), 5, 0); // keeps the fight going
+	if (Mover == INDEX_NONE || Foe == INDEX_NONE)
+	{
+		return false;
+	}
+	State.FindUnit(Mover)->Stats.Speed = 9.0;
+	CombatTestGiveTurn(State, Mover);
+
+	const double Diagonal = FMath::Sqrt(2.0) * 1.5;
+	FSimPathMap Map;
+	SimPathfinding::BuildPathMap(State, *State.FindUnit(Mover), -1, Map);
+	TestEqual(TEXT("a straight row of 4 tiles is 6 m"), Map.GetCost(FIntPoint(4, 0)), 6.0, 1.e-6);
+	TestEqual(TEXT("one tile diagonally is 2.12 m"), Map.GetCost(FIntPoint(1, 1)), Diagonal, 1.e-6);
+	TestEqual(TEXT("two tiles diagonally is 4.24 m"), Map.GetCost(FIntPoint(2, 2)), 2.0 * Diagonal, 1.e-6);
+	const double Knight = Map.GetCost(FIntPoint(2, 1));
+	const double KnightLine = FMath::Sqrt(3.0 * 3.0 + 1.5 * 1.5);
+	TestTrue(FString::Printf(TEXT("a knight's move costs close to its straight line (%.3f vs %.3f)"), Knight, KnightLine),
+		Knight >= KnightLine - 1.e-6 && Knight <= KnightLine * 1.03);
+
+	TArray<FSimPos> Path;
+	TestTrue(TEXT("a path along the row"), Map.GetPath(FIntPoint(4, 0), Path));
+	TestTrue(TEXT("...is one straight segment"), Path.Num() == 1 && Path[0] == FSimPos(FIntPoint(4, 0)));
+	TestTrue(TEXT("a path to a knight's-move tile"), Map.GetPath(FIntPoint(4, 2), Path));
+	TestTrue(TEXT("...is straightened to one segment"), Path.Num() == 1);
+
+	FString Error;
+	const double Zig = SimPathfinding::ValidatePath(State, *State.FindUnit(Mover), { FIntPoint(1, 1), FIntPoint(2, 0) }, -1.0, Error);
+	const double Straight = SimPathfinding::ValidatePath(State, *State.FindUnit(Mover), { FIntPoint(1, 0), FIntPoint(2, 0) }, -1.0, Error);
+	TestEqual(TEXT("zig-zag out and back costs two diagonals"), Zig, 2.0 * Diagonal, 1.e-6);
+	TestEqual(TEXT("straight costs 3 m"), Straight, 3.0, 1.e-6);
+	TestTrue(TEXT("any point can be a waypoint"),
+		SimPathfinding::ValidatePath(State, *State.FindUnit(Mover), { FSimPos(2.0, 1.3) }, -1.0, Error) > 0.0);
+
+	TArray<FSimEvent> Events;
+	TestTrue(TEXT("one diagonal"), SimCombat::ApplyCommand(State, FSimContent(), FSimCommand::MakeMove(Mover, { FIntPoint(1, 1) }), Events, Error));
+	TestEqual(TEXT("it cost 2.12 m"), State.FindUnit(Mover)->Budget.MoveLeft, 9.0 - Diagonal, 1.e-6);
+	TestTrue(TEXT("facing follows the walk"), State.FindUnit(Mover)->Facing == FSimPos(1.0, 1.0).Normal());
+	TestTrue(TEXT("an odd spot"), SimCombat::ApplyCommand(State, FSimContent(), FSimCommand::MakeMove(Mover, { FSimPos(4.1, 2.9) }), Events, Error));
+	TestTrue(TEXT("...is where it stands"), State.FindUnit(Mover)->Position == FSimPos(4.1, 2.9));
+
+	// Difficult terrain doubles the metres walked across it.
+	FSimState Mud;
+	if (!CombatTestMakeGrid(*this, { TEXT(".~~~.") }, Mud.Grid))
+	{
+		return false;
+	}
+	Mud.SeedRng(3);
+	const int32 Wader = CombatTestPlaceBare(Mud, TEXT("Wader"), ESimTeam::Party, FIntPoint(0, 0), 10, 0);
+	const int32 Other = CombatTestPlaceBare(Mud, TEXT("Other"), ESimTeam::Enemy, FIntPoint(4, 0), 5, 0);
+	if (Wader == INDEX_NONE || Other == INDEX_NONE)
+	{
+		return false;
+	}
+	TestEqual(TEXT("three tiles of mud and one of road: 1.5 x 2 x 2 + 0.75 x 2"),
+		SimPathfinding::ValidatePath(Mud, *Mud.FindUnit(Wader), { FSimPos(FIntPoint(3, 0)) }, -1.0, Error), 0.75 + 3.0 + 3.0 + 1.5, 1.e-6);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimCombatExtraAttackTest, "Adventuring.Sim.Combat.ExtraAttack", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSimCombatExtraAttackTest::RunTest(const FString& Parameters)
+{
+	FSimContent Content;
+	if (!CombatTestLoadContent(*this, Content))
+	{
+		return false;
+	}
+	TestEqual(TEXT("1 swing at L1"), SimFormulas::AttacksPerAction(1), 1);
+	TestEqual(TEXT("2 swings at L5"), SimFormulas::AttacksPerAction(5), 2);
+	TestEqual(TEXT("3 swings at L11"), SimFormulas::AttacksPerAction(11), 3);
+	TestEqual(TEXT("4 swings at L17"), SimFormulas::AttacksPerAction(17), 4);
+
+	for (const int32 Level : { 1, 5, 11 })
+	{
+		FSimState State;
+		if (!CombatTestMakeGrid(*this, { TEXT("......"), TEXT("......") }, State.Grid))
+		{
+			return false;
+		}
+		State.SeedRng(17);
+		const int32 Guardian = CombatTestPlace(*this, Content, State, TEXT("guardian_warrior"), ESimTeam::Party, FIntPoint(2, 0));
+		const int32 Brute = CombatTestPlace(*this, Content, State, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(3, 0));
+		if (Guardian == INDEX_NONE || Brute == INDEX_NONE)
+		{
+			return false;
+		}
+		State.FindUnit(Guardian)->Level = Level;
+		State.FindUnit(Brute)->HP = 999; // survives every swing
+		CombatTestGiveTurn(State, Guardian);
+
+		TArray<FSimEvent> Events;
+		FString Error;
+		TestTrue(TEXT("Attack applies"), SimCombat::ApplyCommand(State, Content, FSimCommand::MakeAttack(Guardian, Brute), Events, Error));
+		TestEqual(FString::Printf(TEXT("Level %d hero swings"), Level), CombatTestCountEvents(Events, ESimEventType::AttackRolled), SimFormulas::AttacksPerAction(Level));
+	}
+
+	// Monsters don't get extra attacks.
+	FSimState State;
+	CombatTestMakeGrid(*this, { TEXT("......"), TEXT("......") }, State.Grid);
+	State.SeedRng(17);
+	const int32 Guardian = CombatTestPlace(*this, Content, State, TEXT("guardian_warrior"), ESimTeam::Party, FIntPoint(2, 0));
+	const int32 Brute = CombatTestPlace(*this, Content, State, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(3, 0));
+	if (Guardian == INDEX_NONE || Brute == INDEX_NONE)
+	{
+		return false;
+	}
+	State.FindUnit(Brute)->Level = 11;
+	State.FindUnit(Guardian)->HP = 999;
+	State.FindUnit(Guardian)->Reactions.Reset(); // no Parry or Protective Instinct counter muddying the count
+	CombatTestGiveTurn(State, Brute);
+	TArray<FSimEvent> Events;
+	FString Error;
+	SimCombat::ApplyCommand(State, Content, FSimCommand::MakeAttack(Brute, Guardian), Events, Error);
+	TestEqual(TEXT("Monster swings once"), CombatTestCountEvents(Events, ESimEventType::AttackRolled), 1);
+
+	// Two-weapon fighting: the Assassin's shortsword and dagger make two swings at level 1, three at 5.
+	for (const int32 Level : { 1, 5 })
+	{
+		FSimState DualState;
+		CombatTestMakeGrid(*this, { TEXT("......"), TEXT("......") }, DualState.Grid);
+		DualState.SeedRng(17);
+		const int32 Assassin = CombatTestPlace(*this, Content, DualState, TEXT("assassin_rogue"), ESimTeam::Party, FIntPoint(2, 0));
+		const int32 Target = CombatTestPlace(*this, Content, DualState, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(3, 0));
+		if (Assassin == INDEX_NONE || Target == INDEX_NONE)
+		{
+			return false;
+		}
+		DualState.FindUnit(Assassin)->Level = Level;
+		DualState.FindUnit(Target)->HP = 999;
+		CombatTestGiveTurn(DualState, Assassin);
+		TArray<FSimEvent> DualEvents;
+		TestTrue(TEXT("Dual-wield attack applies"), SimCombat::ApplyCommand(DualState, Content, FSimCommand::MakeAttack(Assassin, Target), DualEvents, Error));
+		TestEqual(FString::Printf(TEXT("Level %d Assassin swings with both hands"), Level),
+			CombatTestCountEvents(DualEvents, ESimEventType::AttackRolled), SimFormulas::AttacksPerAction(Level) + 1);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimCombatOpenerHoldsBackTest, "Adventuring.Sim.Combat.OpenerHoldsBack", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSimCombatOpenerHoldsBackTest::RunTest(const FString& Parameters)
+{
+	FSimContent Content;
+	if (!CombatTestLoadContent(*this, Content))
+	{
+		return false;
+	}
+
+	// Brute far to the right, Guardian a step ahead of the Assassin. Returns how far, in metres along the line, the
+	// Assassin ends up short of the brute after the move the AI picks (its current distance if it doesn't move).
+	const double BruteX = FSimPos(FIntPoint(11, 1)).X;
+	auto DistanceAfterMove = [&](const FIntPoint& GuardianAt) -> double
+	{
+		FSimState State;
+		if (!CombatTestMakeGrid(*this, { TEXT("............"), TEXT("............"), TEXT("............") }, State.Grid))
+		{
+			return -1.0;
+		}
+		State.SeedRng(3);
+		const int32 Assassin = CombatTestPlace(*this, Content, State, TEXT("assassin_rogue"), ESimTeam::Party, FIntPoint(1, 1));
+		const int32 Guardian = CombatTestPlace(*this, Content, State, TEXT("guardian_warrior"), ESimTeam::Party, GuardianAt);
+		const int32 Brute = CombatTestPlace(*this, Content, State, TEXT("orc_brute"), ESimTeam::Enemy, FIntPoint(11, 1));
+		if (Assassin == INDEX_NONE || Guardian == INDEX_NONE || Brute == INDEX_NONE)
+		{
+			return -1.0;
+		}
+		State.FindUnit(Assassin)->Hand.Reset(); // walking only, no Shadowstep
+		CombatTestGiveTurn(State, Assassin);
+
+		FSimBasicAI AI;
+		const FSimCommand Command = AI.ChooseCommand(State, Content, Assassin);
+		const FSimPos End = (Command.Type == ESimCommandType::Move && Command.Path.Num() > 0) ? Command.Path.Last() : FSimPos(FIntPoint(1, 1));
+		return BruteX - End.X;
+	};
+
+	// Guardian 12 m from the brute and not engaged: the Assassin stops level with it (within its 1.5 m), not ahead.
+	const double HeldBack = DistanceAfterMove(FIntPoint(3, 0));
+	TestTrue(FString::Printf(TEXT("Assassin stays level with the front line (%.2f m short)"), HeldBack), HeldBack >= 11.25);
+
+	// Guardian next to the brute: the opening is there, so the Assassin closes in.
+	const double Closing = DistanceAfterMove(FIntPoint(10, 1));
+	TestTrue(FString::Printf(TEXT("Assassin closes in once an ally is engaged (%.2f m short)"), Closing), Closing >= 0.0 && Closing <= 14.25);
 	return true;
 }
 

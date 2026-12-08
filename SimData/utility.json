@@ -1,0 +1,649 @@
+{
+ "_comment": "Overworld build step 2 (first pass, placeholder numbers): skills, class and race training, and each class's 12-card utility deck. Loaded by FSimUtilityContent.",
+ "skills": [
+  {
+   "id": "athletics",
+   "name": "Athletics",
+   "attribute": "Might"
+  },
+  {
+   "id": "acrobatics",
+   "name": "Acrobatics",
+   "attribute": "Agility"
+  },
+  {
+   "id": "stealth",
+   "name": "Stealth",
+   "attribute": "Agility"
+  },
+  {
+   "id": "sleight_of_hand",
+   "name": "Sleight of Hand",
+   "attribute": "Agility"
+  },
+  {
+   "id": "investigation",
+   "name": "Investigation",
+   "attribute": "Wits"
+  },
+  {
+   "id": "lore",
+   "name": "Lore",
+   "attribute": "Wits"
+  },
+  {
+   "id": "perception",
+   "name": "Perception",
+   "attribute": "Spirit"
+  },
+  {
+   "id": "insight",
+   "name": "Insight",
+   "attribute": "Spirit"
+  },
+  {
+   "id": "survival",
+   "name": "Survival",
+   "attribute": "Spirit"
+  },
+  {
+   "id": "persuasion",
+   "name": "Persuasion",
+   "attribute": "Presence"
+  },
+  {
+   "id": "deception",
+   "name": "Deception",
+   "attribute": "Presence"
+  },
+  {
+   "id": "intimidation",
+   "name": "Intimidation",
+   "attribute": "Presence"
+  },
+  {
+   "id": "performance",
+   "name": "Performance",
+   "attribute": "Presence"
+  }
+ ],
+ "classSkills": {
+  "warrior": [
+   "athletics",
+   "intimidation",
+   "survival",
+   "perception"
+  ],
+  "rogue": [
+   "stealth",
+   "sleight_of_hand",
+   "acrobatics",
+   "perception",
+   "deception",
+   "investigation"
+  ],
+  "magus": [
+   "lore",
+   "investigation",
+   "insight"
+  ],
+  "cleric": [
+   "insight",
+   "persuasion",
+   "lore",
+   "perception"
+  ],
+  "sorcerer": [
+   "persuasion",
+   "deception",
+   "performance",
+   "acrobatics"
+  ]
+ },
+ "traitSkills": {
+  "keen_senses": {
+   "trained": [
+    "perception"
+   ]
+  },
+  "silver_tongue": {
+   "bonus": {
+    "persuasion": 2,
+    "deception": 2
+   }
+  },
+  "relentless": {
+   "trained": [
+    "intimidation"
+   ]
+  },
+  "stoneblood": {
+   "trained": [
+    "survival"
+   ]
+  },
+  "underfoot": {
+   "trained": [
+    "stealth"
+   ]
+  },
+  "tinkerer": {
+   "trained": [
+    "investigation"
+   ]
+  },
+  "adaptable": {
+   "trained": [
+    "perception"
+   ]
+  }
+ },
+ "cards": [
+  {
+   "id": "force_the_door",
+   "name": "Force the Door",
+   "text": "Break a lock with Athletics, +2. Loud: it can draw a wandering fight.",
+   "kinds": [
+    "Lock"
+   ],
+   "skill": "athletics",
+   "bonus": 2,
+   "noisy": true
+  },
+  {
+   "id": "intimidate",
+   "name": "Intimidate",
+   "text": "Lean on someone: Intimidation, +1-6.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "intimidation",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "scale_the_wall",
+   "name": "Scale the Wall",
+   "text": "Climb, jump or haul through: advantage.",
+   "kinds": [
+    "Obstacle"
+   ],
+   "advantage": true
+  },
+  {
+   "id": "keep_watch",
+   "name": "Keep Watch",
+   "text": "Advantage to spot an ambush or a trap.",
+   "kinds": [
+    "Spot"
+   ],
+   "advantage": true
+  },
+  {
+   "id": "shoulder_through",
+   "name": "Shoulder Through",
+   "text": "Push past a hazard with Athletics, +1-6.",
+   "kinds": [
+    "Obstacle"
+   ],
+   "skill": "athletics",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "war_story",
+   "name": "War Story",
+   "text": "Win a crowd over: Performance or Persuasion, +1-4.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "performance",
+   "bonusRange": "1-4"
+  },
+  {
+   "id": "forced_march",
+   "name": "Forced March",
+   "text": "Lead the way: the whole party gets +2 on a Survival or Obstacle group check.",
+   "kinds": [
+    "Survival",
+    "Obstacle"
+   ],
+   "bonus": 2,
+   "wholeParty": true
+  },
+  {
+   "id": "trail_sign",
+   "name": "Trail Sign",
+   "text": "Read the ground: Survival, advantage.",
+   "kinds": [
+    "Survival",
+    "Spot"
+   ],
+   "skill": "survival",
+   "advantage": true
+  },
+  {
+   "id": "lockpick",
+   "name": "Lockpick",
+   "text": "Sleight of Hand on a lock, +1-6.",
+   "kinds": [
+    "Lock"
+   ],
+   "skill": "sleight_of_hand",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "disarm_trap",
+   "name": "Disarm Trap",
+   "text": "Sleight of Hand on a trap, +1-6.",
+   "kinds": [
+    "Disarm"
+   ],
+   "skill": "sleight_of_hand",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "pickpocket",
+   "name": "Pickpocket",
+   "text": "Lift what you need: Sleight of Hand, +1-4, on a search or a social check.",
+   "kinds": [
+    "Search",
+    "Social"
+   ],
+   "skill": "sleight_of_hand",
+   "bonusRange": "1-4"
+  },
+  {
+   "id": "shadow_step",
+   "name": "Shadow Step",
+   "text": "Lead the party through the dark: everyone gets +1-4 on a Stealth group check.",
+   "kinds": [
+    "Stealth"
+   ],
+   "bonusRange": "1-4",
+   "wholeParty": true
+  },
+  {
+   "id": "keen_eye",
+   "name": "Keen Eye",
+   "text": "Advantage to spot a trap or an ambush, or to search a room.",
+   "kinds": [
+    "Spot",
+    "Search"
+   ],
+   "advantage": true
+  },
+  {
+   "id": "smooth_talk",
+   "name": "Smooth Talk",
+   "text": "Deception, +1-4.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "deception",
+   "bonusRange": "1-4"
+  },
+  {
+   "id": "skeleton_key",
+   "name": "Skeleton Key",
+   "text": "Opens any lock of DC 16 or less.",
+   "kinds": [
+    "Lock"
+   ],
+   "autoPassMaxDC": 16
+  },
+  {
+   "id": "knock",
+   "name": "Knock",
+   "text": "A word of opening: any lock of DC 20 or less.",
+   "kinds": [
+    "Lock"
+   ],
+   "autoPassMaxDC": 20
+  },
+  {
+   "id": "arcane_insight",
+   "name": "Arcane Insight",
+   "text": "Lore, advantage.",
+   "kinds": [
+    "Lore"
+   ],
+   "skill": "lore",
+   "advantage": true
+  },
+  {
+   "id": "detect_magic",
+   "name": "Detect Magic",
+   "text": "Investigation with advantage to search a room or spot a trap.",
+   "kinds": [
+    "Search",
+    "Spot"
+   ],
+   "skill": "investigation",
+   "advantage": true
+  },
+  {
+   "id": "mage_hand",
+   "name": "Mage Hand",
+   "text": "Work a trap from a distance with Investigation, +1-4.",
+   "kinds": [
+    "Disarm"
+   ],
+   "skill": "investigation",
+   "bonusRange": "1-4"
+  },
+  {
+   "id": "feather_fall",
+   "name": "Feather Fall",
+   "text": "Clear any obstacle of DC 16 or less.",
+   "kinds": [
+    "Obstacle"
+   ],
+   "autoPassMaxDC": 16
+  },
+  {
+   "id": "illusory_cover",
+   "name": "Illusory Cover",
+   "text": "Hide the party behind an illusion: everyone gets +1-4 on a Stealth group check.",
+   "kinds": [
+    "Stealth"
+   ],
+   "bonusRange": "1-4",
+   "wholeParty": true
+  },
+  {
+   "id": "charm",
+   "name": "Charm",
+   "text": "A gentle compulsion: Persuasion with advantage.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "persuasion",
+   "advantage": true
+  },
+  {
+   "id": "guidance",
+   "name": "Guidance",
+   "text": "+1-4 on any check.",
+   "bonusRange": "1-4"
+  },
+  {
+   "id": "sanctuary",
+   "name": "Sanctuary",
+   "text": "Holy quiet: everyone gets +2 on a Stealth group check.",
+   "kinds": [
+    "Stealth"
+   ],
+   "bonus": 2,
+   "wholeParty": true
+  },
+  {
+   "id": "divine_insight",
+   "name": "Divine Insight",
+   "text": "Read their heart: Insight, +2, on a social check.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "insight",
+   "bonus": 2
+  },
+  {
+   "id": "bless_the_path",
+   "name": "Bless the Path",
+   "text": "Everyone gets +1-4 on an Obstacle or Survival group check.",
+   "kinds": [
+    "Obstacle",
+    "Survival"
+   ],
+   "bonusRange": "1-4",
+   "wholeParty": true
+  },
+  {
+   "id": "sense_evil",
+   "name": "Sense Evil",
+   "text": "Advantage to spot a trap or an ambush.",
+   "kinds": [
+    "Spot"
+   ],
+   "advantage": true
+  },
+  {
+   "id": "sacred_rites",
+   "name": "Sacred Rites",
+   "text": "Lore, +1-6.",
+   "kinds": [
+    "Lore"
+   ],
+   "skill": "lore",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "plea",
+   "name": "Plea",
+   "text": "An earnest appeal: Persuasion, +1-6.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "persuasion",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "seduce",
+   "name": "Seduce",
+   "text": "Persuasion with advantage.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "persuasion",
+   "advantage": true
+  },
+  {
+   "id": "tempt_fortune",
+   "name": "Tempt Fortune",
+   "text": "After any failed check: roll it again.",
+   "rerollOnFail": true
+  },
+  {
+   "id": "lucky_find",
+   "name": "Lucky Find",
+   "text": "Search a room: +1-8.",
+   "kinds": [
+    "Search"
+   ],
+   "bonusRange": "1-8"
+  },
+  {
+   "id": "blink",
+   "name": "Blink",
+   "text": "Step past any obstacle of DC 16 or less.",
+   "kinds": [
+    "Obstacle"
+   ],
+   "autoPassMaxDC": 16
+  },
+  {
+   "id": "dazzle",
+   "name": "Dazzle",
+   "text": "Performance or Deception, +1-6.",
+   "kinds": [
+    "Social"
+   ],
+   "skill": "performance",
+   "bonusRange": "1-6"
+  },
+  {
+   "id": "unseen",
+   "name": "Unseen",
+   "text": "Everyone gets +1-4 on a Stealth group check.",
+   "kinds": [
+    "Stealth"
+   ],
+   "bonusRange": "1-4",
+   "wholeParty": true
+  },
+  {
+   "id": "hunch",
+   "name": "Hunch",
+   "text": "A gut feeling: advantage to spot a trap or an ambush.",
+   "kinds": [
+    "Spot",
+    "Lore"
+   ],
+   "advantage": true
+  }
+ ],
+ "decks": {
+  "warrior": [
+   {
+    "card": "force_the_door",
+    "copies": 2
+   },
+   {
+    "card": "intimidate",
+    "copies": 2
+   },
+   {
+    "card": "scale_the_wall",
+    "copies": 2
+   },
+   {
+    "card": "keep_watch",
+    "copies": 2
+   },
+   {
+    "card": "shoulder_through",
+    "copies": 1
+   },
+   {
+    "card": "war_story",
+    "copies": 1
+   },
+   {
+    "card": "forced_march",
+    "copies": 1
+   },
+   {
+    "card": "trail_sign",
+    "copies": 1
+   }
+  ],
+  "rogue": [
+   {
+    "card": "lockpick",
+    "copies": 3
+   },
+   {
+    "card": "disarm_trap",
+    "copies": 2
+   },
+   {
+    "card": "pickpocket",
+    "copies": 1
+   },
+   {
+    "card": "shadow_step",
+    "copies": 2
+   },
+   {
+    "card": "keen_eye",
+    "copies": 2
+   },
+   {
+    "card": "smooth_talk",
+    "copies": 1
+   },
+   {
+    "card": "skeleton_key",
+    "copies": 1
+   }
+  ],
+  "magus": [
+   {
+    "card": "knock",
+    "copies": 1
+   },
+   {
+    "card": "arcane_insight",
+    "copies": 2
+   },
+   {
+    "card": "detect_magic",
+    "copies": 2
+   },
+   {
+    "card": "mage_hand",
+    "copies": 2
+   },
+   {
+    "card": "feather_fall",
+    "copies": 1
+   },
+   {
+    "card": "illusory_cover",
+    "copies": 2
+   },
+   {
+    "card": "charm",
+    "copies": 2
+   }
+  ],
+  "cleric": [
+   {
+    "card": "guidance",
+    "copies": 3
+   },
+   {
+    "card": "sanctuary",
+    "copies": 1
+   },
+   {
+    "card": "divine_insight",
+    "copies": 2
+   },
+   {
+    "card": "bless_the_path",
+    "copies": 2
+   },
+   {
+    "card": "sense_evil",
+    "copies": 2
+   },
+   {
+    "card": "sacred_rites",
+    "copies": 1
+   },
+   {
+    "card": "plea",
+    "copies": 1
+   }
+  ],
+  "sorcerer": [
+   {
+    "card": "seduce",
+    "copies": 2
+   },
+   {
+    "card": "tempt_fortune",
+    "copies": 2
+   },
+   {
+    "card": "lucky_find",
+    "copies": 2
+   },
+   {
+    "card": "blink",
+    "copies": 2
+   },
+   {
+    "card": "dazzle",
+    "copies": 2
+   },
+   {
+    "card": "unseen",
+    "copies": 1
+   },
+   {
+    "card": "hunch",
+    "copies": 1
+   }
+  ]
+ }
+}

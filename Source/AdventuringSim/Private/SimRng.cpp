@@ -58,14 +58,15 @@ int32 FSimRng::RangeInclusive(int32 Min, int32 Max)
 	return static_cast<int32>(static_cast<int64>(Min) + NextBounded(static_cast<uint32>(Span)));
 }
 
-int32 FSimRng::RollDice(int32 Count, int32 Sides)
+double FSimRng::NextUnit()
 {
-	checkf(Count >= 0 && Sides >= 1, TEXT("FSimRng::RollDice(%d, %d) is not a valid roll"), Count, Sides);
+	const uint64 High = NextUInt32() >> 5; // 27 bits
+	const uint64 Low = NextUInt32() >> 6;  // 26 bits
+	return static_cast<double>((High << 26) | Low) * (1.0 / 9007199254740992.0);
+}
 
-	int32 Total = 0;
-	for (int32 Index = 0; Index < Count; ++Index)
-	{
-		Total += RollDie(Sides);
-	}
-	return Total;
+double FSimRng::Uniform(double Min, double Max)
+{
+	checkf(Max >= Min, TEXT("FSimRng::Uniform called with Max (%f) < Min (%f)"), Max, Min);
+	return Min + (Max - Min) * NextUnit();
 }

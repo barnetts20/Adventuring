@@ -6,6 +6,7 @@
 #include "SimCards.h"
 #include "SimCombatMath.h"
 #include "SimContent.h"
+#include "SimFormulas.h"
 #include "SimGrid.h"
 #include "SimRules.h"
 #include "SimState.h"
@@ -13,19 +14,21 @@
 
 namespace
 {
+	/** Living opponents it can see: a Hidden one only from next to it (tuning pass 12). */
 	bool IntentPlanIsEnemy(const FSimUnit& Unit, const FSimUnit& Other)
 	{
-		return Other.IsAlive() && Other.Team != Unit.Team && Other.Team != ESimTeam::Neutral;
+		return Other.IsAlive() && Other.Team != Unit.Team && Other.Team != ESimTeam::Neutral
+			&& (!Other.HasStatus(ESimStatus::Hidden) || SimGeo::Adjacent(Unit, Other));
 	}
 
 	/** Movement the unit will have on its next turn. */
-	int32 IntentPlanMovement(const FSimUnit& Unit)
+	double IntentPlanMovement(const FSimUnit& Unit)
 	{
 		if (Unit.HasStatus(ESimStatus::Rooted))
 		{
 			return 0;
 		}
-		return Unit.HasStatus(ESimStatus::Slowed) ? Unit.Stats.Speed / 2 : Unit.Stats.Speed;
+		return Unit.HasStatus(ESimStatus::Slowed) ? Unit.Stats.Speed / 2.0 : Unit.Stats.Speed;
 	}
 
 	/** Target preference on top of raw value: finish off the wounded. */
@@ -49,6 +52,16 @@ namespace
 		if (!SimIntents::PlanIntent(State, Content, Unit, Intent))
 		{
 			return;
+		}
+		// Read the Field: a Warlord nearby sees the plan coming.
+		for (const FSimUnit& Other : State.Units)
+		{
+			if (Other.IsAlive() && Other.Team != Unit.Team && Other.Path == ESimPath::BattleCommand
+				&& SimGeo::Within(SimGeo::Gap(Other, Unit), SimFormulas::ReadTheFieldRange))
+			{
+				Intent.bRevealed = true;
+				break;
+			}
 		}
 		FSimEvent Event = SimRules::MakeEvent(State, ESimEventType::IntentCommitted, Unit.Id, Intent.TargetId);
 		Event.Name = Intent.CardId;
@@ -91,7 +104,7 @@ namespace SimIntents
 		Probe.Budget.MoveLeft = IntentPlanMovement(Unit);
 		Probe.ResourceCurrent = FMath::Min(Unit.ResourceMax, Unit.ResourceCurrent + FMath::Max(0, Unit.ResourcePerTurn));
 
-		const int32 Movement = Probe.Budget.MoveLeft;
+		const double Movement = Probe.Budget.MoveLeft;
 		const FSimAttackProfile Profile = SimCombatMath::GetAttackProfile(Content, Unit);
 		const FSimUnit* TauntSource = State.FindUnit(SimCombatMath::GetTauntSourceId(State, Unit));
 		if (TauntSource && !TauntSource->IsAlive())
@@ -103,7 +116,7 @@ namespace SimIntents
 		double BestValue = -1.0;
 		auto Consider = [&](FName CardId, int32 TargetId, double Value)
 		{
-			if (Value > BestValue)
+			if (SimCards::ValueBeats(Value, BestValue))
 			{
 				BestValue = Value;
 				OutIntent.CardId = CardId;
@@ -122,8 +135,8 @@ namespace SimIntents
 				{
 					continue;
 				}
-				const int32 Distance = FSimGrid::Distance(Unit.Position, Other.Position);
-				if (Distance > Movement + Profile.Range)
+				const double Distance = SimGeo::Gap(Unit, Other) / SimGeo::TileSize;
+				if (!SimGeo::Within(SimGeo::Gap(Unit, Other), Movement + Profile.Range))
 				{
 					continue;
 				}
@@ -150,15 +163,15 @@ namespace SimIntents
 				continue;
 			}
 
-			const int32 Reach = SimCards::GetReach(Content, Probe, *Card);
+			const double Reach = SimCards::GetReach(Content, Probe, *Card);
 			for (const FSimUnit& Other : State.Units)
 			{
 				if (!IntentPlanIsEnemy(Unit, Other) || (Card->IsAttack() && TauntSource && TauntSource->Id != Other.Id))
 				{
 					continue;
 				}
-				const int32 Distance = FSimGrid::Distance(Unit.Position, Other.Position);
-				if (Distance > Movement + Reach)
+				const double Distance = SimGeo::Gap(Unit, Other) / SimGeo::TileSize;
+				if (!SimGeo::Within(SimGeo::Gap(Unit, Other), Movement + Reach))
 				{
 					continue;
 				}
@@ -177,11 +190,11 @@ namespace SimIntents
 		const FSimUnit* Nearest = TauntSource;
 		if (!Nearest)
 		{
-			int32 BestDistance = MAX_int32;
+			double BestDistance = TNumericLimits<double>::Max();
 			for (const FSimUnit& Other : State.Units)
 			{
-				const int32 Distance = FSimGrid::Distance(Unit.Position, Other.Position);
-				if (IntentPlanIsEnemy(Unit, Other) && Distance < BestDistance)
+				const double Distance = SimGeo::Gap(Unit, Other);
+				if (IntentPlanIsEnemy(Unit, Other) && Distance < BestDistance - SimGeo::Epsilon)
 				{
 					BestDistance = Distance;
 					Nearest = &Other;
@@ -222,7 +235,7 @@ namespace SimIntents
 	{
 		const FSimUnit* Unit = State.FindUnit(UnitId);
 		const FSimIntent* Intent = State.FindIntent(UnitId);
-		if (Unit && Unit->Team == ESimTeam::Enemy && Unit->IsAlive() && Intent && !Intent->IsPending() && Intent->Round == State.Round)
+		if (Unit && Unit->Team == ESimTeam::Enemy && Unit->IsAlive() && Intent && !Intent->IsPending() && !Intent->bBroken && Intent->Round == State.Round)
 		{
 			IntentCommit(State, Content, *Unit, OutEvents);
 		}

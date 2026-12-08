@@ -1,0 +1,4566 @@
+{
+  "_comment": "Settlement situations (zone-level storylets in towns, villages, cities and districts): small side quests with no clock, never fronts. Same shape as situations.json; every quest, step, conclusion, clue, outcome and flag id is prefixed with its situation's id, and every situation id starts with sit_s_.",
+  "situations": [
+    {
+      "id": "sit_s_chalk_bread",
+      "name": "Chalk in the Bread",
+      "uses": ["situation", "quest"],
+      "family": "adulteration",
+      "weight": 10,
+      "tone": {"grim": [0, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "community"],
+      "content": ["hunger", "crime"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["social"]},
+      "llmBrief": "The washerwoman is worn out and sharp; the baker is jolly and genuinely thinks the poor won't notice.",
+      "pitch": "{baker}'s cheap loaves have the poor quarter of {town} coughing, and {widow} swears there is chalk in the bread.",
+      "villain": "baker",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "widow": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["washerwoman", "widow"],
+          "greeting": "My boy coughs white dust after supper. Bread shouldn't do that."
+        },
+        "baker": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"greed": [2, 3]},
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["master baker", "guild baker"],
+          "fight": "bandit_ambush",
+          "greeting": "Best loaf in town, and the cheapest. Ask anyone."
+        }
+      },
+      "quest": {
+        "id": "sit_s_chalk_bread_q",
+        "title": "Chalk in the Bread",
+        "summary": "{widow} wants to know what {baker} puts in the poor quarter's bread.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "widow", "baker"],
+        "steps": [
+          {
+            "id": "sit_s_chalk_bread_dig",
+            "text": "Find out what is in {baker}'s cheap loaves.",
+            "objectives": [{"learn": "sit_s_chalk_bread_chalk", "count": 2, "text": "Find out what is in the bread"}],
+            "next": "sit_s_chalk_bread_choose"
+          },
+          {"id": "sit_s_chalk_bread_choose", "text": "{baker} cuts his flour with chalk. The poor quarter is getting angry. Decide how this ends."},
+          {
+            "id": "sit_s_chalk_bread_riot",
+            "text": "The poor quarter storms the bakery, and {baker}'s hired men hold the door. Get through them.",
+            "objectives": [{"defeat": "baker", "text": "Beat {baker}'s hired men"}],
+            "next": "sit_s_chalk_bread_stormed"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_chalk_bread_chalk",
+            "text": "{baker} cuts his flour with chalk and ground bone to keep his loaves cheap and his profits fat.",
+            "clues": [
+              {
+                "id": "sit_s_chalk_bread_sacks",
+                "text": "Behind {baker}'s ovens: sacks of chalk from the lime pits, and a sieve white with it.",
+                "search": {"role": "baker"}
+              },
+              {
+                "id": "sit_s_chalk_bread_limeburners",
+                "text": "The lime-burners of {town} say {baker} buys a cart of chalk a week, and he is no builder.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_chalk_bread_cup", "text": "{widow} crumbles a loaf in a cup of water. White grit settles at the bottom."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_chalk_bread_exposed",
+            "text": "You took the chalk to the bakers' guild. {baker} lost his oven and his licence, and bread costs a copper more for everyone.",
+            "reward": {"coin": 30}
+          },
+          {
+            "id": "sit_s_chalk_bread_honest",
+            "text": "{baker} swore before the temple to bake honest loaves at the same price, and pays the physician for the sick children. He grumbles. They mend.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_chalk_bread_stormed",
+            "text": "The poor quarter broke {baker}'s door, and you broke his men. The bakery is a shell; {town} eats what it can find.",
+            "reward": {"coin": 25}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "widow",
+        "clues": [{"clue": "sit_s_chalk_bread_cup", "role": "widow", "ask": "Show us what's wrong with the bread."}],
+        "offer": "My boy, the neighbour's girls, old Tam: all coughing, all eating {baker}'s bread. Find out what's in it."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_chalk_bread_exposed",
+          "via": "expose",
+          "role": "widow",
+          "step": "sit_s_chalk_bread_choose",
+          "clues": 2,
+          "option": "Take this to the guild: chalk sacks and a white sieve."
+        },
+        {
+          "outcome": "sit_s_chalk_bread_honest",
+          "via": "social",
+          "role": "baker",
+          "step": "sit_s_chalk_bread_choose",
+          "clues": 2,
+          "option": "Bake honest bread and pay for the physician, and nobody hears about the chalk."
+        },
+        {
+          "outcome": "sit_s_chalk_bread_stormed",
+          "via": "fight",
+          "role": "widow",
+          "step": "sit_s_chalk_bread_choose",
+          "then": "step:sit_s_chalk_bread_riot",
+          "option": "Then let the quarter have him. We'll go in first."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_ale_vote",
+      "name": "Free Ale for Votes",
+      "uses": ["situation", "quest"],
+      "family": "election",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [-3, 0], "scale": "local"},
+      "themes": ["community", "law"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["social"]},
+      "llmBrief": "Comic: the brewer is cheerful and shameless; the hedger is honest, dull and losing.",
+      "pitch": "the vote for reeve of {town} is in three days, and {brewer} is buying it one free tankard at a time.",
+      "villain": "brewer",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "village"]},
+        "hedger": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["hedger", "candidate for reeve"],
+          "greeting": "I promised a new bridge. She promised a free pint. Guess who's winning."
+        },
+        "brewer": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"greed": [1, 3], "honesty": [-2, 0]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["brewer", "alewife"],
+          "greeting": "Green ribbon, love? Wear it Thursday and your cup's never empty."
+        }
+      },
+      "quest": {
+        "id": "sit_s_ale_vote_q",
+        "title": "Free Ale for Votes",
+        "summary": "{hedger} wants a fair vote for reeve of {town}.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "hedger", "brewer"],
+        "steps": [
+          {
+            "id": "sit_s_ale_vote_watch",
+            "text": "Find out how {brewer} is winning the vote.",
+            "objectives": [{"learn": "sit_s_ale_vote_deal", "count": 2, "text": "Learn the brewer's game"}],
+            "next": "sit_s_ale_vote_choose"
+          },
+          {"id": "sit_s_ale_vote_choose", "text": "Three days to the vote. Shame {brewer}, spoil her ale, or take her offer."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_ale_vote_deal",
+            "text": "{brewer} pours free ale for anyone who swears to vote her way, and means to be reeve and set her own ale tax.",
+            "clues": [
+              {
+                "id": "sit_s_ale_vote_tally",
+                "text": "Under {brewer}'s counter: a tally of names, each with a tick for a pint and a cross for a vote.",
+                "search": {"role": "brewer"}
+              },
+              {
+                "id": "sit_s_ale_vote_ribbons",
+                "text": "Folk in {town} say the ale is free if you wear the brewer's green ribbon to the vote.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_ale_vote_greenvoters", "text": "{hedger} has lost three promised voters this week. All three now wear green ribbons."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_ale_vote_shamed",
+            "text": "You read {brewer}'s tally aloud in the square. Every drinker on it voted for {hedger} out of pure embarrassment.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_ale_vote_dry",
+            "text": "You knocked the bung from every barrel the night before the vote. {town} voted sober, and narrowly for {hedger}.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_ale_vote_paid",
+            "text": "{brewer} paid you to drink and keep quiet. She is reeve now. Ale is taxed at nothing; everything else at double.",
+            "reward": {"coin": 40}
+          },
+          {"id": "sit_s_ale_vote_lost", "text": "The vote came and went. {brewer} won by a landslide of hangovers.", "failed": true}
+        ],
+        "deadline": {"days": 3, "outcome": "sit_s_ale_vote_lost"}
+      },
+      "dialogue": {
+        "giver": "hedger",
+        "clues": [{"clue": "sit_s_ale_vote_greenvoters", "role": "hedger", "ask": "How many votes have you got?"}],
+        "offer": "I don't mind losing. I mind losing to a barrel. Find out what she's doing, and stop it before Thursday."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_ale_vote_shamed",
+          "via": "expose",
+          "role": "hedger",
+          "step": "sit_s_ale_vote_choose",
+          "clues": 2,
+          "option": "We'll read her tally out in the square. Every name."
+        },
+        {
+          "outcome": "sit_s_ale_vote_dry",
+          "via": "sabotage",
+          "role": "hedger",
+          "step": "sit_s_ale_vote_choose",
+          "option": "There'll be no ale left to pour by voting day. Leave it to us."
+        },
+        {
+          "outcome": "sit_s_ale_vote_paid",
+          "via": "bargain",
+          "role": "brewer",
+          "step": "sit_s_ale_vote_choose",
+          "option": "What would it be worth to you if we stopped asking questions?"
+        },
+        {"outcome": "sit_s_ale_vote_lost", "via": "ignore"}
+      ]
+    },
+    {
+      "id": "sit_s_lost_cat",
+      "name": "The Dowager's Cat",
+      "uses": ["situation", "quest"],
+      "family": "missing_pet",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "pride"],
+      "content": ["crime"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["roguish"]},
+      "llmBrief": "Comic: the dowager is imperious and adores the cat; the ratcatcher is a cheerful crook who treats pets well.",
+      "pitch": "{dowager}'s prize cat has vanished from her window, and {catcher} offered to find it before anyone knew it was gone.",
+      "villain": "catcher",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city", "district"]},
+        "dowager": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["dowager", "lady"],
+          "greeting": "Lord Whiskers is a pedigree. He has never been outdoors. He will be terrified."
+        },
+        "catcher": {
+          "kind": "npc",
+          "archetypes": ["outlaw"],
+          "personality": {"honesty": [-3, -1]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["ratcatcher", "pet-finder"],
+          "greeting": "Rats, cats, dogs, birds. If it's lost, I'll find it. For a fee."
+        }
+      },
+      "quest": {
+        "id": "sit_s_lost_cat_q",
+        "title": "Lord Whiskers",
+        "summary": "{dowager} wants her cat back, and the thief named.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["city", "dowager", "catcher"],
+        "steps": [
+          {
+            "id": "sit_s_lost_cat_find",
+            "text": "Find out where Lord Whiskers has gone.",
+            "objectives": [{"learn": "sit_s_lost_cat_racket", "count": 2, "text": "Track down the cat"}],
+            "next": "sit_s_lost_cat_choose"
+          },
+          {"id": "sit_s_lost_cat_choose", "text": "Lord Whiskers is in {catcher}'s loft with nine other lost pets. Get him back."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_lost_cat_racket",
+            "text": "{catcher} steals pets from fine houses and 'finds' them again for the reward.",
+            "clues": [
+              {
+                "id": "sit_s_lost_cat_loft",
+                "text": "In {catcher}'s loft: ten cages, ten fat pets, and a list of fine addresses.",
+                "search": {"role": "catcher"}
+              },
+              {
+                "id": "sit_s_lost_cat_houses",
+                "text": "Half the fine houses of {city} have lost a pet this year, and {catcher} found every one.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_lost_cat_early", "text": "{dowager} says {catcher} knocked to offer help before she had told a soul the cat was gone."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_lost_cat_exposed",
+            "text": "You brought the watch to {catcher}'s loft. Ten pets went home; {catcher} went to the stocks.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_lost_cat_ransom",
+            "text": "You paid {catcher}'s finder's fee. Lord Whiskers is home, and {catcher} is already eyeing a parrot.",
+            "reward": {"coin": 35}
+          },
+          {
+            "id": "sit_s_lost_cat_loosed",
+            "text": "You crept into the loft by night and opened every cage. {city} woke to a stampede of lapdogs. Lord Whiskers came home on his own.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "dowager",
+        "clues": [{"clue": "sit_s_lost_cat_early", "role": "dowager", "ask": "Who knew the cat was missing?"}],
+        "offer": "Find him. Pay whatever it costs. Then find whoever took him, and make them sorry."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_lost_cat_exposed",
+          "via": "expose",
+          "role": "dowager",
+          "step": "sit_s_lost_cat_choose",
+          "clues": 2,
+          "option": "Your cat is in a ratcatcher's loft, with nine others. Send for the watch."
+        },
+        {
+          "outcome": "sit_s_lost_cat_ransom",
+          "via": "bargain",
+          "role": "catcher",
+          "step": "sit_s_lost_cat_choose",
+          "cost": 20,
+          "option": "Twenty silver for the cat. No questions either way."
+        },
+        {
+          "outcome": "sit_s_lost_cat_loosed",
+          "via": "sabotage",
+          "role": "dowager",
+          "step": "sit_s_lost_cat_choose",
+          "option": "Leave it to us. Tonight every cage in that loft opens."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_card_brawl",
+      "name": "A Brawl Every Night",
+      "uses": ["situation", "quest"],
+      "family": "tavern_brawl",
+      "weight": 10,
+      "tone": {"grim": [-1, 1], "weird": [-3, 0], "scale": "local"},
+      "themes": ["trust", "greed"],
+      "content": ["violence", "gambling"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["martial"]},
+      "llmBrief": "Rowdy, not cruel. The sergeant is proud and easily fooled; the sharp is charming and quick.",
+      "pitch": "the inn at {town} is smashed up every night by sellswords and carters, and {landlady} has run out of chairs.",
+      "villain": "sharp",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "landlady": {
+          "kind": "npc",
+          "archetypes": ["innkeeper"],
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["landlady", "innkeeper"],
+          "greeting": "Three tables, two windows and a cousin. That's this week's bill."
+        },
+        "sergeant": {
+          "kind": "npc",
+          "archetypes": ["mercenary"],
+          "personality": {"temper": [1, 3]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["sellsword sergeant"],
+          "greeting": "Somebody's dealing from the bottom of the deck, and it isn't us."
+        },
+        "sharp": {
+          "kind": "npc",
+          "archetypes": ["outlaw"],
+          "personality": {"honesty": [-3, -1]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["card sharp", "dice man"],
+          "fight": "bandit_ambush",
+          "greeting": "Friendly game? Low stakes. I always lose."
+        }
+      },
+      "quest": {
+        "id": "sit_s_card_brawl_q",
+        "title": "A Brawl Every Night",
+        "summary": "{landlady} wants the nightly brawls at her inn stopped.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "landlady", "sergeant", "sharp"],
+        "steps": [
+          {
+            "id": "sit_s_card_brawl_why",
+            "text": "Find out who starts the fights at the inn.",
+            "objectives": [{"learn": "sit_s_card_brawl_trick", "count": 2, "text": "Learn who starts the brawls"}],
+            "next": "sit_s_card_brawl_choose"
+          },
+          {"id": "sit_s_card_brawl_choose", "text": "The brawls are {sharp}'s doing. End them."},
+          {
+            "id": "sit_s_card_brawl_throw",
+            "text": "{sharp}'s friends don't care to see him caught. Beat them.",
+            "objectives": [{"defeat": "sharp", "text": "Beat {sharp}'s friends"}],
+            "next": "sit_s_card_brawl_thrown"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_card_brawl_trick",
+            "text": "{sharp} cheats both tables, whispers to each that the other did it, and picks pockets in the brawl.",
+            "clues": [
+              {
+                "id": "sit_s_card_brawl_dice",
+                "text": "In {sharp}'s coat: shaved dice, a marked deck, and four purses that aren't his.",
+                "search": {"role": "sharp"}
+              },
+              {
+                "id": "sit_s_card_brawl_carters",
+                "text": "The carters of {town} swear they never cheated, and the sellswords swear the same. Someone else always wins.",
+                "rumor": "town"
+              },
+              {
+                "id": "sit_s_card_brawl_whisper",
+                "text": "{sergeant} says the man who told him the carters cheat always slips out before the first punch."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_card_brawl_truce",
+            "text": "You laid the marked deck on the table between both crews. They bought each other a drink and went looking for {sharp}.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_card_brawl_cut",
+            "text": "{sharp} paid for every broken chair and left {town} by the back gate before dawn.",
+            "reward": {"coin": 30}
+          },
+          {
+            "id": "sit_s_card_brawl_thrown",
+            "text": "You beat {sharp}'s friends and threw him in the horse trough. {landlady} has her chairs back.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "landlady",
+        "clues": [{"clue": "sit_s_card_brawl_whisper", "role": "sergeant", "ask": "Who told you the carters cheat?"}],
+        "offer": "I don't care who started it. I care that it finishes. Find out who, and make it stop."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_card_brawl_truce",
+          "via": "expose",
+          "role": "sergeant",
+          "step": "sit_s_card_brawl_choose",
+          "clues": 2,
+          "option": "Look at this deck. You've both been played by the same man."
+        },
+        {
+          "outcome": "sit_s_card_brawl_cut",
+          "via": "bargain",
+          "role": "sharp",
+          "step": "sit_s_card_brawl_choose",
+          "option": "Pay for the chairs and be gone by morning, or we tell the sergeant."
+        },
+        {
+          "outcome": "sit_s_card_brawl_thrown",
+          "via": "fight",
+          "role": "landlady",
+          "step": "sit_s_card_brawl_choose",
+          "then": "step:sit_s_card_brawl_throw",
+          "option": "We'll throw him out ourselves."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_sausage_war",
+      "name": "The Sausage War",
+      "uses": ["situation", "quest"],
+      "family": "rivalry",
+      "weight": 10,
+      "tone": {"grim": [-3, -1], "weird": [-3, 0], "scale": "local"},
+      "themes": ["pride", "rivalry"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": []},
+      "llmBrief": "Pure comedy. Both men are decent and ridiculous; the reeve is tired of both.",
+      "pitch": "{innkeeper} and {butcher} of {village} each claim to have invented the village sausage, and the fair is in four days.",
+      "villain": "butcher",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "reeve": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["reeve"],
+          "greeting": "Two grown men. Brawling. Over a sausage."
+        },
+        "innkeeper": {
+          "kind": "npc",
+          "archetypes": ["innkeeper"],
+          "personality": {"temper": [0, 2]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["innkeeper"],
+          "greeting": "My recipe. Mine. Ask anyone who's eaten it."
+        },
+        "butcher": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"temper": [1, 3], "honesty": [-1, 1]},
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["butcher"],
+          "greeting": "He tells you it's his? Ask him where he learned to stuff a skin."
+        }
+      },
+      "quest": {
+        "id": "sit_s_sausage_war_q",
+        "title": "The Sausage War",
+        "summary": "{reeve} wants peace between {innkeeper} and {butcher} before the fair.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["village", "reeve", "innkeeper", "butcher"],
+        "steps": [
+          {
+            "id": "sit_s_sausage_war_dig",
+            "text": "Find out whose sausage it really is.",
+            "objectives": [{"learn": "sit_s_sausage_war_recipe", "count": 2, "text": "Learn whose recipe it is"}],
+            "next": "sit_s_sausage_war_choose"
+          },
+          {
+            "id": "sit_s_sausage_war_choose",
+            "text": "Neither man invented it, and both know more than they say. End the sausage war before the fair."
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_sausage_war_recipe",
+            "text": "The recipe was old Mother Ashby's, the reeve's mother; she gave it to both men, and made each swear not to tell the other.",
+            "clues": [
+              {
+                "id": "sit_s_sausage_war_card",
+                "text": "In {butcher}'s cleaver drawer: a greasy recipe card in an old woman's hand, signed 'M.A.'",
+                "search": {"role": "butcher"}
+              },
+              {
+                "id": "sit_s_sausage_war_old",
+                "text": "The old folk of {village} remember Mother Ashby's sausages at every wedding, long before either shop.",
+                "rumor": "village"
+              },
+              {
+                "id": "sit_s_sausage_war_friend",
+                "text": "{innkeeper} admits, red-faced, that the recipe came from 'a friend', and he swore never to say who."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_sausage_war_shared",
+            "text": "You laid both recipe cards side by side. {innkeeper} and {butcher} now sell 'Mother Ashby's' together, and argue only about mustard.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_sausage_war_judged",
+            "text": "You told {reeve} it was his mother's recipe all along. He banned both sausages from the fair out of grief, entered his own, and won.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_sausage_war_rigged",
+            "text": "{butcher} paid you to swear the inn's sausage had cat in it. He won the fair. The inn's trade is dead, and you feel it.",
+            "reward": {"coin": 35}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "reeve",
+        "clues": [{"clue": "sit_s_sausage_war_friend", "role": "innkeeper", "ask": "Where did you get your recipe?"}],
+        "offer": "I don't care who invented it. I care that they stop throwing sausages at each other in the street."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_sausage_war_shared",
+          "via": "social",
+          "role": "innkeeper",
+          "step": "sit_s_sausage_war_choose",
+          "clues": 2,
+          "option": "You both had it from Mother Ashby. Sell it under her name, together."
+        },
+        {
+          "outcome": "sit_s_sausage_war_judged",
+          "via": "expose",
+          "role": "reeve",
+          "step": "sit_s_sausage_war_choose",
+          "option": "You'll want to sit down. It was your mother's recipe."
+        },
+        {
+          "outcome": "sit_s_sausage_war_rigged",
+          "via": "bargain",
+          "role": "butcher",
+          "step": "sit_s_sausage_war_choose",
+          "option": "What's it worth to you if the inn's sausage were found to have cat in it?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_swan_sign",
+      "name": "The Missing Swan",
+      "uses": ["situation", "quest"],
+      "family": "prank",
+      "weight": 10,
+      "tone": {"grim": [-3, -1], "weird": [-3, 0], "scale": "local"},
+      "themes": ["pride", "knowledge"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["roguish"]},
+      "llmBrief": "Light: the tutor thinks it is all a fine test of wit; the innkeeper has no sense of humour left.",
+      "pitch": "somebody steals the carved swan sign of {town}'s inn every night, and {innkeeper} is sure it is {tutor}'s students.",
+      "villain": "tutor",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "innkeeper": {
+          "kind": "npc",
+          "archetypes": ["innkeeper"],
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["innkeeper", "landlord"],
+          "greeting": "Six times. Six! A swan is not easy to carve."
+        },
+        "tutor": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"curiosity": [1, 3], "honesty": [-1, 1]},
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["tutor", "lecturer"],
+          "greeting": "Stolen? How very enterprising. I'm sure I know nothing."
+        }
+      },
+      "quest": {
+        "id": "sit_s_swan_sign_q",
+        "title": "The Missing Swan",
+        "summary": "{innkeeper} wants his swan back, and the thieves stopped.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "innkeeper", "tutor"],
+        "steps": [
+          {
+            "id": "sit_s_swan_sign_watch",
+            "text": "Find out who takes the swan, and why.",
+            "objectives": [{"learn": "sit_s_swan_sign_contest", "count": 2, "text": "Learn who steals the sign"}],
+            "next": "sit_s_swan_sign_choose"
+          },
+          {"id": "sit_s_swan_sign_choose", "text": "{tutor}'s students steal the sign for a prize. End the game, or win it."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_swan_sign_contest",
+            "text": "{tutor} runs a contest: the student who steals the swan most often wins a free term of lessons.",
+            "clues": [
+              {
+                "id": "sit_s_swan_sign_lodgings",
+                "text": "In {tutor}'s lodgings: the swan, a tally of student names, and a bad poem about the swan.",
+                "search": {"role": "tutor"}
+              },
+              {
+                "id": "sit_s_swan_sign_students",
+                "text": "Folk in {town} hear singing students carrying something large past the temple at midnight.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_swan_sign_feathers", "text": "{innkeeper} found a student's ink-stained glove under the sign post."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_swan_sign_caught",
+            "text": "You showed {innkeeper} the swan in {tutor}'s rooms. {tutor} paid for a new chain, and an apology in verse.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_swan_sign_outwitted",
+            "text": "You stole {tutor}'s own chair from under him and hung it from the swan's post. The students cheered; the contest is over.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_swan_sign_hosted",
+            "text": "You talked {tutor} into holding the contest at the inn instead. The students drink there now; {innkeeper} counts the silver.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "innkeeper",
+        "clues": [{"clue": "sit_s_swan_sign_feathers", "role": "innkeeper", "ask": "Did the thieves leave anything behind?"}],
+        "offer": "I want my swan, and I want it to stay up there. Find out who's taking it."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_swan_sign_caught",
+          "via": "expose",
+          "role": "innkeeper",
+          "step": "sit_s_swan_sign_choose",
+          "option": "Your swan is in the tutor's rooms, with a poem about it."
+        },
+        {
+          "outcome": "sit_s_swan_sign_outwitted",
+          "via": "sabotage",
+          "role": "innkeeper",
+          "step": "sit_s_swan_sign_choose",
+          "option": "Let's steal something of his. Something he'll miss."
+        },
+        {
+          "outcome": "sit_s_swan_sign_hosted",
+          "via": "social",
+          "role": "tutor",
+          "step": "sit_s_swan_sign_choose",
+          "clues": 2,
+          "option": "Hold your contest at the inn, where the swan lives. Everybody wins."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_playhouse",
+      "name": "Accidents at the Playhouse",
+      "uses": ["situation", "quest"],
+      "family": "theatre",
+      "weight": 10,
+      "tone": {"grim": [-2, 1], "weird": [-3, 0], "scale": "local"},
+      "themes": ["pride", "ambition"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["social"]},
+      "llmBrief": "The manager is dramatic about everything; the understudy is talented, bitter, and not a killer.",
+      "pitch": "falling sandbags and broken stairs plague the players in {town}'s square, and {manager} opens in four days.",
+      "villain": "understudy",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "manager": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["players' manager", "troupe master"],
+          "greeting": "Three sandbags, one stair, and a goose in the leading lady's box. We open in four days."
+        },
+        "understudy": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "personality": {"honesty": [-2, 0]},
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["understudy", "stagehand"],
+          "greeting": "I know every line. Every single line. Not that anyone asks."
+        }
+      },
+      "quest": {
+        "id": "sit_s_playhouse_q",
+        "title": "Accidents at the Playhouse",
+        "summary": "{manager} wants the accidents stopped before opening night.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "manager", "understudy"],
+        "steps": [
+          {
+            "id": "sit_s_playhouse_watch",
+            "text": "Find out who is behind the accidents.",
+            "objectives": [{"learn": "sit_s_playhouse_plot", "count": 2, "text": "Find who causes the accidents"}],
+            "next": "sit_s_playhouse_choose"
+          },
+          {"id": "sit_s_playhouse_choose", "text": "{understudy} is staging the accidents. Decide what to do before the curtain rises."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_playhouse_plot",
+            "text": "{understudy} is staging the accidents, hoping the lead will quit and the part fall to her.",
+            "clues": [
+              {
+                "id": "sit_s_playhouse_saw",
+                "text": "In {understudy}'s bundle: a saw with hemp in its teeth, and the lead's lines, with her own name written over the top.",
+                "search": {"role": "understudy"}
+              },
+              {
+                "id": "sit_s_playhouse_ropes",
+                "text": "{town}'s carpenters say the stage ropes were new last week, and cut, not frayed.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_playhouse_asked", "text": "{manager} admits the understudy asked for the lead the day before the first accident."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_playhouse_sacked",
+            "text": "You showed {manager} the saw. {understudy} was sent off with the next cart, and the play opened to fair notices.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_playhouse_second",
+            "text": "You got {understudy} the second night's lead in return for a confession and no more saws. She was better. Nobody says so.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "manager",
+        "clues": [{"clue": "sit_s_playhouse_asked", "role": "manager", "ask": "Has anyone asked for the lead part?"}],
+        "offer": "Accidents, they say. Accidents don't saw through ropes. Find out who's doing it, quietly."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_playhouse_sacked",
+          "via": "expose",
+          "role": "manager",
+          "step": "sit_s_playhouse_choose",
+          "clues": 2,
+          "option": "Here's your saw, and here's who owns it."
+        },
+        {
+          "outcome": "sit_s_playhouse_second",
+          "via": "social",
+          "role": "understudy",
+          "step": "sit_s_playhouse_choose",
+          "clues": 2,
+          "option": "Stop the accidents, and we'll get you a night in the lead."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_dowry_cow",
+      "name": "The Dowry Cow",
+      "uses": ["situation", "quest"],
+      "family": "wedding",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [-3, 0], "scale": "local"},
+      "themes": ["family", "greed"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": []},
+      "llmBrief": "Comic. The bride's mother is fierce; the uncle is a sly old rogue, not a villain.",
+      "pitch": "the wedding in {village} is off unless the bride's dowry cow is found, and {uncle} swears she never arrived.",
+      "villain": "uncle",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "matron": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["bride's mother"],
+          "greeting": "No cow, no wedding. That's what his family says. As if my girl were worth one cow."
+        },
+        "uncle": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "personality": {"greed": [1, 3]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["groom's uncle"],
+          "greeting": "A wedding's a contract, and a contract wants a cow. A good cow."
+        }
+      },
+      "quest": {
+        "id": "sit_s_dowry_cow_q",
+        "title": "The Dowry Cow",
+        "summary": "{matron} needs Buttercup the cow found before the wedding.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["village", "matron", "uncle"],
+        "steps": [
+          {
+            "id": "sit_s_dowry_cow_find",
+            "text": "Find out where Buttercup the cow has gone.",
+            "objectives": [{"learn": "sit_s_dowry_cow_sold", "count": 2, "text": "Find the dowry cow"}],
+            "next": "sit_s_dowry_cow_choose"
+          },
+          {"id": "sit_s_dowry_cow_choose", "text": "Buttercup is in the inn yard, sold for wedding beef. Save the wedding."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_dowry_cow_sold",
+            "text": "{uncle} took the dowry cow, sold her to the inn's cook, and means to sell the wedding beef back to both families.",
+            "clues": [
+              {
+                "id": "sit_s_dowry_cow_bill",
+                "text": "In {uncle}'s purse: the price of a good cow, and a bill of sale with the cow's name on it: Buttercup.",
+                "search": {"role": "uncle"}
+              },
+              {
+                "id": "sit_s_dowry_cow_ribbon",
+                "text": "The children of {village} say there's a cow in the inn yard with a wedding ribbon on her horn.",
+                "rumor": "village"
+              },
+              {
+                "id": "sit_s_dowry_cow_lookafter",
+                "text": "{matron} says the groom's uncle offered to 'look after' Buttercup the night before she vanished."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_dowry_cow_walked",
+            "text": "You walked Buttercup out of the inn yard in front of the whole village. {uncle} danced at the wedding with a face like a slapped carp.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_dowry_cow_bought",
+            "text": "You paid {uncle} for 'his trouble', and the cow turned up. The wedding went off; the uncle made the toast.",
+            "reward": {"coin": 10}
+          },
+          {"id": "sit_s_dowry_cow_off", "text": "The wedding was called off. Buttercup was served at the inn, and was very good.", "failed": true}
+        ],
+        "deadline": {"days": 3, "outcome": "sit_s_dowry_cow_off"}
+      },
+      "dialogue": {
+        "giver": "matron",
+        "clues": [{"clue": "sit_s_dowry_cow_lookafter", "role": "matron", "ask": "Who saw the cow last?"}],
+        "offer": "Three days to the wedding. Find that cow, and I'll dance with every one of you."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_dowry_cow_walked",
+          "via": "expose",
+          "role": "matron",
+          "step": "sit_s_dowry_cow_choose",
+          "clues": 2,
+          "option": "Your cow is in the inn yard. Bring the whole village and we'll walk her home."
+        },
+        {
+          "outcome": "sit_s_dowry_cow_bought",
+          "via": "bargain",
+          "role": "uncle",
+          "step": "sit_s_dowry_cow_choose",
+          "cost": 15,
+          "option": "Fifteen silver for your trouble, and the cow comes home."
+        },
+        {"outcome": "sit_s_dowry_cow_off", "via": "ignore"}
+      ]
+    },
+    {
+      "id": "sit_s_sonnet_duel",
+      "name": "A Duel over a Sonnet",
+      "uses": ["situation", "quest"],
+      "family": "duel",
+      "weight": 10,
+      "tone": {"grim": [-1, 1], "weird": [-3, 0], "scale": "local"},
+      "themes": ["honour", "pride"],
+      "content": ["violence"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["martial"]},
+      "llmBrief": "The poet is a coward and knows it; the young lord is a fine blade protecting his sister, badly.",
+      "pitch": "{lordling} has called out {poet} to a duel at dawn over a sonnet, and {poet} has never held a sword.",
+      "villain": "lordling",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city", "district"]},
+        "poet": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"courage": [-3, -1]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["poet", "court poet"],
+          "greeting": "He'll kill me at dawn. Over a rhyme. It wasn't even a good rhyme."
+        },
+        "lordling": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "personality": {"temper": [2, 3]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["young lord", "heir"],
+          "fight": "bandit_captain",
+          "greeting": "Satisfaction at dawn, or an apology on your knees. I'm told I'm generous."
+        }
+      },
+      "quest": {
+        "id": "sit_s_sonnet_duel_q",
+        "title": "A Duel over a Sonnet",
+        "summary": "{poet} needs to live past dawn.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["city", "poet", "lordling"],
+        "steps": [
+          {
+            "id": "sit_s_sonnet_duel_why",
+            "text": "Find out why {lordling} is so angry about a poem.",
+            "objectives": [{"learn": "sit_s_sonnet_duel_sister", "count": 2, "text": "Learn what the sonnet hides"}],
+            "next": "sit_s_sonnet_duel_dawn"
+          },
+          {"id": "sit_s_sonnet_duel_dawn", "text": "Dawn is coming. Settle it with words, a trick, or a blade."},
+          {
+            "id": "sit_s_sonnet_duel_stand",
+            "text": "Stand as {poet}'s champion against {lordling}.",
+            "objectives": [{"defeat": "lordling", "text": "Beat {lordling} in the duel"}],
+            "next": "sit_s_sonnet_duel_won"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_sonnet_duel_sister",
+            "text": "The sonnet was about {lordling}'s sister, and she wrote half of it herself; {lordling} would rather kill a poet than admit it.",
+            "clues": [
+              {
+                "id": "sit_s_sonnet_duel_draft",
+                "text": "In {poet}'s satchel: the sonnet's first draft, corrected in a second hand in violet ink.",
+                "search": {"role": "poet"}
+              },
+              {"id": "sit_s_sonnet_duel_ink", "text": "Servants in {city} say {lordling}'s sister buys violet ink by the jar.", "rumor": "city"},
+              {"id": "sit_s_sonnet_duel_lines", "text": "{poet} confesses, very quietly, that he did not write the best lines."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_sonnet_duel_settled",
+            "text": "You told {lordling} his sister wrote the best lines. He withdrew, went pale, and has started reading poetry.",
+            "reward": {"coin": 30, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_sonnet_duel_blunted",
+            "text": "You swapped the duelling swords for blunted practice blades. Two bruised men shook hands, each sure he had won.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_sonnet_duel_won",
+            "text": "You stood as {poet}'s champion and put {lordling} on his back in the wet grass. Honour is satisfied. He will not forget your face.",
+            "reward": {"coin": 40}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "poet",
+        "clues": [{"clue": "sit_s_sonnet_duel_lines", "role": "poet", "ask": "Did you write the whole sonnet yourself?"}],
+        "offer": "I can't fight. I can't run; he'd find me. Please. Think of something."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_sonnet_duel_settled",
+          "via": "social",
+          "role": "lordling",
+          "step": "sit_s_sonnet_duel_dawn",
+          "clues": 2,
+          "option": "Your sister wrote the best of it. Do you really want that said over a body?"
+        },
+        {
+          "outcome": "sit_s_sonnet_duel_blunted",
+          "via": "sabotage",
+          "role": "poet",
+          "step": "sit_s_sonnet_duel_dawn",
+          "option": "We'll see to the swords before dawn."
+        },
+        {
+          "outcome": "sit_s_sonnet_duel_won",
+          "via": "fight",
+          "role": "poet",
+          "step": "sit_s_sonnet_duel_dawn",
+          "then": "step:sit_s_sonnet_duel_stand",
+          "option": "We'll stand as your champion."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_press_gang",
+      "name": "The Press Gang",
+      "uses": ["situation", "quest"],
+      "family": "press_gang",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["freedom", "war"],
+      "content": ["war", "kidnapping"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["martial"]},
+      "llmBrief": "The mother is fierce and frightened; the captain is cheerful, practical and utterly without pity.",
+      "pitch": "{captain}'s press gang has been taking drunk men from {town}'s inn for the war, and {mother}'s son was one of them.",
+      "villain": "captain",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "mother": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["fishwife", "mother"],
+          "greeting": "My Tam went for one drink. One. Now they say he's a soldier."
+        },
+        "captain": {
+          "kind": "npc",
+          "archetypes": ["mercenary"],
+          "personality": {"warmth": [-3, -1]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["press captain", "recruiting captain"],
+          "fight": "bandit_captain",
+          "greeting": "The king needs men. Drink up, friend, it's paid for."
+        }
+      },
+      "quest": {
+        "id": "sit_s_press_gang_q",
+        "title": "The Press Gang",
+        "summary": "{mother} wants her son back before the barge takes him to the war.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["town", "mother", "captain"],
+        "steps": [
+          {
+            "id": "sit_s_press_gang_learn",
+            "text": "Find out how {captain} fills his barge.",
+            "objectives": [{"learn": "sit_s_press_gang_shilling", "count": 2, "text": "Learn how the press gang works"}],
+            "next": "sit_s_press_gang_free"
+          },
+          {"id": "sit_s_press_gang_free", "text": "The barge comes soon. Get the men out of the inn's cellar."},
+          {
+            "id": "sit_s_press_gang_break",
+            "text": "Break {captain}'s press gang in the inn yard.",
+            "objectives": [{"defeat": "captain", "text": "Beat the press gang"}],
+            "next": "sit_s_press_gang_broken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_press_gang_shilling",
+            "text": "{captain} drops a king's shilling in drunk men's ale and holds them in the inn's cellar till the barge comes; half of them never agreed.",
+            "clues": [
+              {
+                "id": "sit_s_press_gang_ledger",
+                "text": "In {captain}'s ledger: forty names, a shilling each, and 'paid by the crown' at five silver a head.",
+                "search": {"role": "captain"}
+              },
+              {
+                "id": "sit_s_press_gang_cellar",
+                "text": "Folk in {town} say the inn's cellar door is barred from the outside these nights.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_press_gang_copper", "text": "{mother} says Tam never touched the shilling. He can't abide the taste of copper."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_press_gang_bought",
+            "text": "You paid the crown's price for Tam and two others. {captain} counted it twice and found someone else.",
+            "reward": {"coin": 10}
+          },
+          {
+            "id": "sit_s_press_gang_sprung",
+            "text": "You unbarred the cellar the night before the barge. Twelve men ran for the hills; {captain} has a short list and a long face.",
+            "reward": {"coin": 25, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_press_gang_broken",
+            "text": "You broke the press gang in the inn yard. Tam is home. The crown will want to know who did it.",
+            "reward": {"coin": 35}
+          },
+          {"id": "sit_s_press_gang_shipped", "text": "The barge left with Tam aboard. {mother} stands on the quay every morning.", "failed": true}
+        ],
+        "deadline": {"days": 4, "outcome": "sit_s_press_gang_shipped"}
+      },
+      "dialogue": {
+        "giver": "mother",
+        "clues": [{"clue": "sit_s_press_gang_copper", "role": "mother", "ask": "Did your son take the king's shilling?"}],
+        "offer": "He's a fisher, not a soldier. He'll be dead in a month. Get him off that barge."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_press_gang_bought",
+          "via": "bargain",
+          "role": "captain",
+          "step": "sit_s_press_gang_free",
+          "cost": 40,
+          "option": "Forty silver for Tam and two more. You can find others."
+        },
+        {
+          "outcome": "sit_s_press_gang_sprung",
+          "via": "sabotage",
+          "role": "mother",
+          "step": "sit_s_press_gang_free",
+          "clues": 2,
+          "option": "We'll open the cellar tonight. Have the boats ready."
+        },
+        {
+          "outcome": "sit_s_press_gang_broken",
+          "via": "fight",
+          "role": "mother",
+          "step": "sit_s_press_gang_free",
+          "then": "step:sit_s_press_gang_break",
+          "option": "We'll break his gang in the open."
+        },
+        {"outcome": "sit_s_press_gang_shipped", "via": "ignore"}
+      ]
+    },
+    {
+      "id": "sit_s_quarry_gaol",
+      "name": "The Gaol that Empties",
+      "uses": ["situation", "quest"],
+      "family": "prison_break",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["justice", "greed"],
+      "content": ["crime", "oppression"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["radiant"]},
+      "llmBrief": "The chaplain is gentle and stubborn; the gaoler believes the condemned owe the city their labour.",
+      "pitch": "{gaoler} reports a hanging at {city}'s keep every week, and {chaplain} has never once been called to give the last rites.",
+      "villain": "gaoler",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city"]},
+        "chaplain": {
+          "kind": "npc",
+          "archetypes": ["priest"],
+          "zoneOf": "city",
+          "location": "temple",
+          "titles": ["prison chaplain"],
+          "greeting": "I give the last rites to men who are hanged. Lately they hang before I arrive."
+        },
+        "gaoler": {
+          "kind": "npc",
+          "archetypes": ["guard"],
+          "personality": {"greed": [2, 3]},
+          "zoneOf": "city",
+          "location": "keep",
+          "titles": ["gaoler", "turnkey"],
+          "fight": "bandit_ambush",
+          "greeting": "Visiting hours are over. They're always over."
+        }
+      },
+      "quest": {
+        "id": "sit_s_quarry_gaol_q",
+        "title": "The Gaol that Empties",
+        "summary": "{chaplain} wants to know what really happens to the condemned of {city}.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["city", "chaplain", "gaoler"],
+        "steps": [
+          {
+            "id": "sit_s_quarry_gaol_dig",
+            "text": "Find out where the condemned of {city} really go.",
+            "objectives": [{"learn": "sit_s_quarry_gaol_sold", "count": 2, "text": "Learn where the prisoners go"}],
+            "next": "sit_s_quarry_gaol_choose"
+          },
+          {"id": "sit_s_quarry_gaol_choose", "text": "{gaoler} sells prisoners to the quarries. End his trade."},
+          {
+            "id": "sit_s_quarry_gaol_wagon",
+            "text": "Stop the quarry wagon on the road and break {gaoler}'s guards.",
+            "objectives": [{"defeat": "gaoler", "text": "Beat {gaoler}'s guards"}],
+            "next": "sit_s_quarry_gaol_freed"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_quarry_gaol_sold",
+            "text": "{gaoler} sells prisoners to a quarry master as slaves, and writes them down as hanged.",
+            "clues": [
+              {
+                "id": "sit_s_quarry_gaol_book",
+                "text": "In {gaoler}'s office: the hangman's book, with more names than the hangman ever hanged.",
+                "search": {"role": "gaoler"}
+              },
+              {
+                "id": "sit_s_quarry_gaol_carters",
+                "text": "Carters in {city} talk of a barred wagon that leaves the keep before dawn, heading for the quarries.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_quarry_gaol_coffins", "text": "{chaplain} has blessed six coffins this month. The sexton says they were light."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_quarry_gaol_exposed",
+            "text": "You took the hangman's book to the magistrate. {gaoler} sits in his own cells now, and the quarry men are coming home.",
+            "reward": {"coin": 35}
+          },
+          {
+            "id": "sit_s_quarry_gaol_opened",
+            "text": "You opened the gaol by night. Thieves and innocents ran together; the quarry wagon left empty. {city} is a little less safe.",
+            "reward": {"coin": 25, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_quarry_gaol_freed",
+            "text": "You stopped the quarry wagon on the road and broke {gaoler}'s guards. The men in chains are free, guilty and innocent alike.",
+            "reward": {"coin": 40}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "chaplain",
+        "clues": [{"clue": "sit_s_quarry_gaol_coffins", "role": "chaplain", "ask": "Whose graves have you blessed lately?"}],
+        "offer": "Even a condemned man is owed a prayer. Find out where they are going instead of the gallows."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_quarry_gaol_exposed",
+          "via": "expose",
+          "role": "chaplain",
+          "step": "sit_s_quarry_gaol_choose",
+          "clues": 2,
+          "option": "Here is the hangman's book. Take it to the magistrate with us."
+        },
+        {
+          "outcome": "sit_s_quarry_gaol_opened",
+          "via": "sabotage",
+          "role": "chaplain",
+          "step": "sit_s_quarry_gaol_choose",
+          "option": "We'll open the cells tonight. All of them."
+        },
+        {
+          "outcome": "sit_s_quarry_gaol_freed",
+          "via": "fight",
+          "role": "chaplain",
+          "step": "sit_s_quarry_gaol_choose",
+          "then": "step:sit_s_quarry_gaol_wagon",
+          "option": "We'll stop the wagon on the road."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_row_fires",
+      "name": "Fires in the Poor Quarter",
+      "uses": ["situation", "quest"],
+      "family": "arson",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "community"],
+      "content": ["crime", "disaster"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["fire"]},
+      "llmBrief": "The landlord is polite and untouchable; his man is a brute who enjoys it. Justice for the master is not on offer.",
+      "pitch": "three houses in {district} have burned this month, and {bucket} says {landlord}'s men always reach the fires first.",
+      "villain": "landlord",
+      "roles": {
+        "district": {"kind": "zone", "zoneKinds": ["district"]},
+        "bucket": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["bucket captain", "fire warden"],
+          "greeting": "Third fire this month. Third! And the landlord's men are always first on the scene."
+        },
+        "landlord": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "personality": {"greed": [2, 3]},
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["landlord", "lord of the row"],
+          "greeting": "Terrible thing, fire. Old timber, you know. Best pull the whole row down."
+        },
+        "firebug": {
+          "kind": "npc",
+          "archetypes": ["outlaw"],
+          "personality": {"warmth": [-3, -1]},
+          "zoneOf": "district",
+          "location": "homes",
+          "titles": ["rent collector", "landlord's man"],
+          "fight": "bandit_ambush",
+          "greeting": "Rent's due. Don't make me ask twice."
+        }
+      },
+      "quest": {
+        "id": "sit_s_row_fires_q",
+        "title": "Fires in the Poor Quarter",
+        "summary": "{bucket} wants the fires in {district} stopped.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["district", "bucket", "landlord", "firebug"],
+        "steps": [
+          {
+            "id": "sit_s_row_fires_dig",
+            "text": "Find out who is setting the fires.",
+            "objectives": [{"learn": "sit_s_row_fires_clearance", "count": 2, "text": "Learn who sets the fires"}],
+            "next": "sit_s_row_fires_choose"
+          },
+          {"id": "sit_s_row_fires_choose", "text": "{landlord} wants the row cleared, and {firebug} burns it for him. End it."},
+          {
+            "id": "sit_s_row_fires_catch",
+            "text": "Catch {firebug} and his crew at the next fire.",
+            "objectives": [{"defeat": "firebug", "text": "Beat {firebug}'s crew"}],
+            "next": "sit_s_row_fires_caught"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_row_fires_clearance",
+            "text": "{landlord} wants the row cleared for a new manor; his man {firebug} sets the fires and calls them accidents.",
+            "clues": [
+              {
+                "id": "sit_s_row_fires_list",
+                "text": "In {firebug}'s lodgings: oil, tow, and a list of houses, three of them crossed out in soot.",
+                "search": {"role": "firebug"}
+              },
+              {
+                "id": "sit_s_row_fires_offer",
+                "text": "Tenants of {district} say {landlord}'s men offered them a silver each to leave, a week before the first fire.",
+                "rumor": "district"
+              },
+              {"id": "sit_s_row_fires_rooms", "text": "{bucket} says every fire started in an empty room the landlord's man had the key to."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_row_fires_exposed",
+            "text": "You put {firebug}'s list before the magistrate. {landlord} paid to rebuild the row, and the court smiled at him.",
+            "reward": {"coin": 30}
+          },
+          {
+            "id": "sit_s_row_fires_caught",
+            "text": "You caught {firebug} with oil on his hands at the fourth house and beat his crew. He will hang. {landlord} will not.",
+            "reward": {"coin": 35, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_row_fires_sold",
+            "text": "You let {landlord} buy your silence. The row comes down next month, and the tenants are on the street.",
+            "reward": {"coin": 60}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "bucket",
+        "clues": [{"clue": "sit_s_row_fires_rooms", "role": "bucket", "ask": "Where did the fires start?"}],
+        "offer": "Next one's going to kill someone. Find who's doing it."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_row_fires_exposed",
+          "via": "expose",
+          "role": "bucket",
+          "step": "sit_s_row_fires_choose",
+          "clues": 2,
+          "option": "Here's the list of houses. Take it to the magistrate."
+        },
+        {
+          "outcome": "sit_s_row_fires_caught",
+          "via": "fight",
+          "role": "bucket",
+          "step": "sit_s_row_fires_choose",
+          "then": "step:sit_s_row_fires_catch",
+          "option": "We'll catch him with the torch in his hand."
+        },
+        {
+          "outcome": "sit_s_row_fires_sold",
+          "via": "bargain",
+          "role": "landlord",
+          "step": "sit_s_row_fires_choose",
+          "option": "We know about your man and his list. Make us forget it."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_rotten_levee",
+      "name": "The Rotten Levee",
+      "uses": ["situation", "quest"],
+      "family": "flood",
+      "weight": 10,
+      "tone": {"grim": [0, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["duty", "greed"],
+      "content": ["disaster"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["nature"]},
+      "llmBrief": "The ferryman is blunt and right; the reeve is vain and frightened of being found out, not wicked.",
+      "pitch": "the spring flood is five days off, the levee above {village} is rotten, and {ferryman} says {reeve} spent the levee fund on himself.",
+      "villain": "reeve",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "ferryman": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["ferryman", "lock-keeper"],
+          "greeting": "River's up a hand a day. That bank won't hold. Ask the reeve where the money went."
+        },
+        "reeve": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "personality": {"honesty": [-3, -1]},
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["reeve"],
+          "greeting": "The levee is perfectly sound. I inspected it myself. From the inn."
+        }
+      },
+      "quest": {
+        "id": "sit_s_rotten_levee_q",
+        "title": "The Rotten Levee",
+        "summary": "{ferryman} wants the levee mended before the flood.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["village", "ferryman", "reeve"],
+        "steps": [
+          {
+            "id": "sit_s_rotten_levee_dig",
+            "text": "Find out what became of the levee fund.",
+            "objectives": [{"learn": "sit_s_rotten_levee_fund", "count": 2, "text": "Learn where the levee money went"}],
+            "next": "sit_s_rotten_levee_choose"
+          },
+          {"id": "sit_s_rotten_levee_choose", "text": "Five days to the flood. Get the levee mended, one way or another."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_rotten_levee_fund",
+            "text": "{reeve} spent ten years of the levee fund on a new roof and a fine horse, and patched the bank with straw.",
+            "clues": [
+              {
+                "id": "sit_s_rotten_levee_receipts",
+                "text": "In {reeve}'s chest: the levee purse, empty but for receipts for slate and a saddle.",
+                "search": {"role": "reeve"}
+              },
+              {
+                "id": "sit_s_rotten_levee_stone",
+                "text": "Old hands in {village} say no stone has gone into the levee since the reeve took office.",
+                "rumor": "village"
+              },
+              {"id": "sit_s_rotten_levee_pole", "text": "{ferryman} pushes his pole into the bank. It sinks to the hand in soft straw and mud."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_rotten_levee_mustered",
+            "text": "You read the reeve's receipts out at the inn. {village} turned out with spades, and his fine horse hauled the stone. The levee held.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_rotten_levee_quiet",
+            "text": "You made {reeve} sell his horse and pay the diggers himself, quietly. The levee held, and he is still reeve.",
+            "reward": {"coin": 30}
+          },
+          {
+            "id": "sit_s_rotten_levee_hired",
+            "text": "You paid the diggers from your own purse. The levee held; {reeve} took the credit.",
+            "reward": {"coin": 10, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_rotten_levee_drowned",
+            "text": "The flood came. Half of {village} is under water, and {reeve}'s house on the hill is dry.",
+            "failed": true
+          }
+        ],
+        "deadline": {"days": 5, "outcome": "sit_s_rotten_levee_drowned"}
+      },
+      "dialogue": {
+        "giver": "ferryman",
+        "clues": [{"clue": "sit_s_rotten_levee_pole", "role": "ferryman", "ask": "Show us the levee."}],
+        "offer": "I've told him. He won't listen to a ferryman. Maybe he'll listen to you."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_rotten_levee_mustered",
+          "via": "expose",
+          "role": "ferryman",
+          "step": "sit_s_rotten_levee_choose",
+          "clues": 2,
+          "option": "We'll read his receipts out at the inn and hand out spades."
+        },
+        {
+          "outcome": "sit_s_rotten_levee_quiet",
+          "via": "social",
+          "role": "reeve",
+          "step": "sit_s_rotten_levee_choose",
+          "clues": 2,
+          "option": "Sell the horse and pay the diggers, and nobody sees these receipts."
+        },
+        {
+          "outcome": "sit_s_rotten_levee_hired",
+          "via": "bargain",
+          "role": "ferryman",
+          "step": "sit_s_rotten_levee_choose",
+          "cost": 40,
+          "option": "Here's forty silver. Hire every pair of hands you can."
+        },
+        {"outcome": "sit_s_rotten_levee_drowned", "via": "ignore"}
+      ]
+    },
+    {
+      "id": "sit_s_boarded_street",
+      "name": "The Boarded Street",
+      "uses": ["situation", "quest"],
+      "family": "plague_quarantine",
+      "weight": 10,
+      "tone": {"grim": [2, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["mercy", "law"],
+      "content": ["plague", "oppression"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["cleansing"]},
+      "llmBrief": "The warden is frightened, not cruel; the healer is exhausted and certain; the tanner lies easily.",
+      "pitch": "{warden} has boarded up a street in {district} with the sick still inside, and {healer} swears it is not plague.",
+      "villain": "tanner",
+      "roles": {
+        "district": {"kind": "zone", "zoneKinds": ["district"]},
+        "healer": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"warmth": [1, 3]},
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["street physician", "herbwife"],
+          "greeting": "It isn't plague. Plague doesn't stop at a tannery wall."
+        },
+        "warden": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "personality": {"courage": [-3, -1]},
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["plague warden", "ward magistrate"],
+          "greeting": "Nobody in, nobody out. I have orders. I have a family."
+        },
+        "tanner": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"greed": [1, 3]},
+          "zoneOf": "district",
+          "location": "homes",
+          "titles": ["tanner", "master tanner"],
+          "greeting": "Smell? What smell? That's honest money, that smell."
+        }
+      },
+      "quest": {
+        "id": "sit_s_boarded_street_q",
+        "title": "The Boarded Street",
+        "summary": "{healer} wants the boarded street opened and the true sickness found.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["district", "healer", "warden", "tanner"],
+        "steps": [
+          {
+            "id": "sit_s_boarded_street_dig",
+            "text": "Find out what is really making the street sick.",
+            "objectives": [{"learn": "sit_s_boarded_street_well", "count": 2, "text": "Learn what the sickness is"}],
+            "next": "sit_s_boarded_street_choose"
+          },
+          {"id": "sit_s_boarded_street_choose", "text": "It is poison, not plague. Open the boarded street."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_boarded_street_well",
+            "text": "{tanner} dumps lye and offal into the street's only well; the sickness is poison, not plague.",
+            "clues": [
+              {
+                "id": "sit_s_boarded_street_pipe",
+                "text": "Behind {tanner}'s yard: a pipe running under the wall toward the well, crusted with lime.",
+                "search": {"role": "tanner"}
+              },
+              {
+                "id": "sit_s_boarded_street_carriers",
+                "text": "The water-carriers of {district} say only the houses that draw from one well are sick.",
+                "rumor": "district"
+              },
+              {"id": "sit_s_boarded_street_green", "text": "{healer} says the sick vomit green. Plague does not do that."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_boarded_street_opened",
+            "text": "You showed {warden} the pipe. The boards came down, the well was sealed, and {tanner} paid for a new one.",
+            "reward": {"coin": 30, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_boarded_street_pried",
+            "text": "You pried the boards loose by night and carried food in and the sick out. The warden hunts you; the street lives.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_boarded_street_mobbed",
+            "text": "You dragged {tanner}'s pipe into the square. A mob burned his yard to the ground. The street is open; his apprentices are on it, homeless.",
+            "reward": {"coin": 20}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "healer",
+        "clues": [{"clue": "sit_s_boarded_street_green", "role": "healer", "ask": "How is this sickness different from plague?"}],
+        "offer": "There are children behind those boards. Help me prove what this is, before they starve."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_boarded_street_opened",
+          "via": "social",
+          "role": "warden",
+          "step": "sit_s_boarded_street_choose",
+          "clues": 2,
+          "option": "It's the well, not plague. Look at this pipe, and open the street."
+        },
+        {
+          "outcome": "sit_s_boarded_street_pried",
+          "via": "sabotage",
+          "role": "healer",
+          "step": "sit_s_boarded_street_choose",
+          "option": "We'll pull the boards tonight. Have food ready."
+        },
+        {
+          "outcome": "sit_s_boarded_street_mobbed",
+          "via": "expose",
+          "role": "healer",
+          "step": "sit_s_boarded_street_choose",
+          "clues": 2,
+          "option": "Let's show the whole district what the tanner did."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_priests_letters",
+      "name": "Letters to a Priest",
+      "uses": ["situation", "quest"],
+      "family": "blackmail",
+      "weight": 10,
+      "tone": {"grim": [0, 2], "weird": [-3, 0], "scale": "local"},
+      "themes": ["love", "faith"],
+      "content": ["crime"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["roguish"]},
+      "llmBrief": "The priest is kind and mortified; the scribe is reasonable, polite and entirely without shame.",
+      "pitch": "{scribe} has {priest}'s old love letters, and wants the temple's silver for them.",
+      "villain": "scribe",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "priest": {
+          "kind": "npc",
+          "archetypes": ["priest"],
+          "personality": {"warmth": [1, 3]},
+          "zoneOf": "town",
+          "location": "temple",
+          "titles": ["high priest", "temple father"],
+          "greeting": "I took my vows at thirty. Before that I was young. Very young, in ink."
+        },
+        "scribe": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"honesty": [-3, -1], "greed": [1, 3]},
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["letter-writer", "public scribe"],
+          "greeting": "Letters written, read and kept. Discretion guaranteed. Mostly."
+        }
+      },
+      "quest": {
+        "id": "sit_s_priests_letters_q",
+        "title": "Letters to a Priest",
+        "summary": "{priest} wants his old letters back from {scribe}.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "priest", "scribe"],
+        "steps": [
+          {
+            "id": "sit_s_priests_letters_dig",
+            "text": "Find out what {scribe} holds, and how he got it.",
+            "objectives": [{"learn": "sit_s_priests_letters_letters", "count": 2, "text": "Learn about the letters"}],
+            "next": "sit_s_priests_letters_choose"
+          },
+          {"id": "sit_s_priests_letters_choose", "text": "End {scribe}'s game: steal the letters, pay him, or take away what he's selling."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_priests_letters_letters",
+            "text": "{scribe} found the letters in a dead widow's house; she was {priest}'s first love, and he still visits her grave.",
+            "clues": [
+              {
+                "id": "sit_s_priests_letters_bundle",
+                "text": "In {scribe}'s desk: old letters tied in blue ribbon, and a tally of other people's secrets.",
+                "search": {"role": "scribe"}
+              },
+              {
+                "id": "sit_s_priests_letters_customers",
+                "text": "Folk in {town} say {scribe}'s customers keep paying him long after their letters are written.",
+                "rumor": "town"
+              },
+              {
+                "id": "sit_s_priests_letters_grave",
+                "text": "{priest} says the letters were to a widow who died last winter. He still leaves flowers on her grave."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_priests_letters_stolen",
+            "text": "You lifted the bundle from {scribe}'s desk, and the tally too. A dozen people in {town} sleep easier, and you know their secrets now.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_priests_letters_paid",
+            "text": "You paid {scribe} for the letters. He'll be back, with someone else's.",
+            "reward": {"coin": 10}
+          },
+          {
+            "id": "sit_s_priests_letters_read",
+            "text": "You talked {priest} into reading one letter aloud at the temple himself. {town} wept, then laughed; {scribe} has nothing left to sell.",
+            "reward": {"coin": 25}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "priest",
+        "clues": [{"clue": "sit_s_priests_letters_grave", "role": "priest", "ask": "Who were the letters to?"}],
+        "offer": "I am not ashamed of loving her. I am ashamed of paying for it. Please, get them back."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_priests_letters_stolen",
+          "via": "sabotage",
+          "role": "priest",
+          "step": "sit_s_priests_letters_choose",
+          "option": "We'll take them from his desk tonight."
+        },
+        {
+          "outcome": "sit_s_priests_letters_paid",
+          "via": "bargain",
+          "role": "scribe",
+          "step": "sit_s_priests_letters_choose",
+          "cost": 30,
+          "option": "Thirty silver for the bundle. All of it."
+        },
+        {
+          "outcome": "sit_s_priests_letters_read",
+          "via": "social",
+          "role": "priest",
+          "step": "sit_s_priests_letters_choose",
+          "clues": 2,
+          "option": "Read one yourself, at the altar. A secret told is worth nothing to him."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_rag_debt",
+      "name": "Working Off the Debt",
+      "uses": ["situation", "quest"],
+      "family": "debt",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "family"],
+      "content": ["crime", "oppression"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["roguish"]},
+      "llmBrief": "The widow is proud and ashamed to ask; the lender is soft-spoken and believes interest is a moral lesson.",
+      "pitch": "{widow} borrowed twelve silver from {lender} of {town}, owes sixty now, and her daughters sort rags in his storehouse to pay it.",
+      "villain": "lender",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "widow": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["widow", "seamstress"],
+          "greeting": "Twelve silver I borrowed. Now it's sixty, and he has my girls sorting rags."
+        },
+        "lender": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"warmth": [-3, -1], "greed": [2, 3]},
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["moneylender", "pawnbroker"],
+          "fight": "bandit_ambush",
+          "greeting": "Interest is a kindness. It reminds people to pay."
+        }
+      },
+      "quest": {
+        "id": "sit_s_rag_debt_q",
+        "title": "Working Off the Debt",
+        "summary": "{widow} wants her daughters out of {lender}'s storehouse.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["town", "widow", "lender"],
+        "steps": [
+          {
+            "id": "sit_s_rag_debt_dig",
+            "text": "Find out how twelve silver became sixty.",
+            "objectives": [{"learn": "sit_s_rag_debt_bond", "count": 2, "text": "Learn how the debt grew"}],
+            "next": "sit_s_rag_debt_choose"
+          },
+          {"id": "sit_s_rag_debt_choose", "text": "{lender}'s bonds break the town charter. Free the girls."},
+          {
+            "id": "sit_s_rag_debt_pay",
+            "text": "Pay the widow's debt to {lender} in full.",
+            "objectives": [{"coin": 60, "text": "Pay 60 silver"}],
+            "next": "sit_s_rag_debt_paid"
+          },
+          {
+            "id": "sit_s_rag_debt_take",
+            "text": "{lender}'s bruisers guard the storehouse. Get the girls out.",
+            "objectives": [{"defeat": "lender", "text": "Beat {lender}'s bruisers"}],
+            "next": "sit_s_rag_debt_taken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_rag_debt_bond",
+            "text": "{lender} writes loans at a rate the town charter forbids, and works his debtors' children to pay the interest.",
+            "clues": [
+              {
+                "id": "sit_s_rag_debt_bonds",
+                "text": "In {lender}'s strongbox: forty bonds at a silver a week on the coin, and a charter clause scratched out of his copy.",
+                "search": {"role": "lender"}
+              },
+              {"id": "sit_s_rag_debt_families", "text": "Three families in {town} owe {lender} more than their houses are worth.", "rumor": "town"},
+              {"id": "sit_s_rag_debt_ink", "text": "{widow} shows you the bond. The interest is written smaller than the rest, in fresher ink."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_rag_debt_voided",
+            "text": "You took the bonds to the magistrate. Every one was voided; {lender} keeps his house and loses his trade.",
+            "reward": {"coin": 35, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_rag_debt_paid",
+            "text": "You paid {lender} sixty silver. The girls are home. Forty other bonds are still in his box.",
+            "reward": {"coin": 10, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_rag_debt_taken",
+            "text": "You broke {lender}'s bruisers and carried the girls out. He has sent for the watch, and for bigger bruisers.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "widow",
+        "clues": [{"clue": "sit_s_rag_debt_ink", "role": "widow", "ask": "Let us see the bond you signed."}],
+        "offer": "I'll pay him. I will. But not with my girls. Find me another way."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_rag_debt_voided",
+          "via": "expose",
+          "role": "widow",
+          "step": "sit_s_rag_debt_choose",
+          "clues": 2,
+          "option": "These bonds break the charter. The magistrate will want to see them."
+        },
+        {
+          "outcome": "sit_s_rag_debt_paid",
+          "via": "bargain",
+          "role": "lender",
+          "step": "sit_s_rag_debt_choose",
+          "then": "step:sit_s_rag_debt_pay",
+          "option": "We'll pay what she owes. Name the sum."
+        },
+        {
+          "outcome": "sit_s_rag_debt_taken",
+          "via": "fight",
+          "role": "widow",
+          "step": "sit_s_rag_debt_choose",
+          "then": "step:sit_s_rag_debt_take",
+          "option": "We'll bring them out ourselves."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_forged_will",
+      "name": "The Old Man's Will",
+      "uses": ["situation", "quest"],
+      "family": "inheritance",
+      "weight": 10,
+      "tone": {"grim": [-1, 2], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "family"],
+      "content": ["fraud"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["noble"]},
+      "llmBrief": "The housekeeper is dignified and grieving; the nephew is charming, broke and quite sure he deserves it.",
+      "pitch": "{nephew} has produced a will leaving him everything of the old merchant's in {town}, and {housekeeper} says the old man could not hold a pen.",
+      "villain": "nephew",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "housekeeper": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["housekeeper"],
+          "greeting": "Thirty years I kept his house. He told me himself it would be ours."
+        },
+        "nephew": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "personality": {"honesty": [-3, -1], "warmth": [0, 2]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["nephew", "heir"],
+          "greeting": "Uncle was very fond of me. Very fond. The will says so."
+        }
+      },
+      "quest": {
+        "id": "sit_s_forged_will_q",
+        "title": "The Old Man's Will",
+        "summary": "{housekeeper} wants the true will found.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "housekeeper", "nephew"],
+        "steps": [
+          {
+            "id": "sit_s_forged_will_dig",
+            "text": "Find out whether {nephew}'s will is true, or pay the notary's clerk to open the old will-box.",
+            "mode": "any",
+            "objectives": [
+              {"learn": "sit_s_forged_will_forgery", "count": 2, "text": "Learn whether the will is forged"},
+              {"coin": 15, "text": "Bribe the notary's clerk"}
+            ],
+            "next": "sit_s_forged_will_choose"
+          },
+          {"id": "sit_s_forged_will_choose", "text": "The will is forged. Decide who gets the house."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_forged_will_forgery",
+            "text": "The old man's true will leaves his house to the servants who nursed him; {nephew} forged a new one in a hand his uncle had lost.",
+            "clues": [
+              {
+                "id": "sit_s_forged_will_sheets",
+                "text": "In {nephew}'s room at the inn: practice sheets of his uncle's signature, a dozen of them, getting better.",
+                "search": {"role": "nephew"}
+              },
+              {
+                "id": "sit_s_forged_will_pen",
+                "text": "The servants of {town} say the old man couldn't hold a spoon his last month, yet the will is signed in a firm hand.",
+                "rumor": "town"
+              },
+              {
+                "id": "sit_s_forged_will_read",
+                "text": "{housekeeper} says the master had the priest read his will aloud to the household a month before he died."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_forged_will_overturned",
+            "text": "The forgery was thrown out. The servants have the house; {nephew} has a court date.",
+            "reward": {"coin": 30, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_forged_will_split",
+            "text": "You made {nephew} split the estate: the servants keep the house, he keeps the money. Nobody hangs. Everybody sulks.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_forged_will_burned",
+            "text": "{nephew} paid you handsomely to burn the practice sheets. The servants were turned out in the snow.",
+            "reward": {"coin": 50}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "housekeeper",
+        "clues": [{"clue": "sit_s_forged_will_read", "role": "housekeeper", "ask": "Did your master ever speak of his will?"}],
+        "offer": "I don't want his money. I want what he promised, and I want that boy to stop smiling."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_forged_will_overturned",
+          "via": "expose",
+          "role": "housekeeper",
+          "step": "sit_s_forged_will_choose",
+          "clues": 2,
+          "option": "Here are his practice sheets. Take them to the magistrate."
+        },
+        {
+          "outcome": "sit_s_forged_will_split",
+          "via": "social",
+          "role": "nephew",
+          "step": "sit_s_forged_will_choose",
+          "clues": 2,
+          "option": "Give them the house and keep the coin, or we show the court your homework."
+        },
+        {
+          "outcome": "sit_s_forged_will_burned",
+          "via": "bargain",
+          "role": "nephew",
+          "step": "sit_s_forged_will_choose",
+          "option": "We have your practice sheets. What are they worth to you?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_lead_silver",
+      "name": "Lead Under Silver",
+      "uses": ["situation", "quest"],
+      "family": "counterfeit",
+      "weight": 10,
+      "tone": {"grim": [0, 2], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "law"],
+      "content": ["crime"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["roguish"]},
+      "llmBrief": "The changer is fussy; the coiner is friendly to children and uses them; the urchin is sharp and loyal to whoever feeds him.",
+      "pitch": "bad coins are flooding {town}'s market, and {changer} says every third coin is lead under a silver skin.",
+      "villain": "coiner",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "changer": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["moneychanger"],
+          "greeting": "Every third coin through my hands this week is lead under a silver skin."
+        },
+        "urchin": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["street boy", "errand-runner"],
+          "greeting": "Errands, sir? Quick as you like. I've got change."
+        },
+        "coiner": {
+          "kind": "npc",
+          "archetypes": ["outlaw"],
+          "personality": {"honesty": [-3, -1]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["tinker", "pewterer"],
+          "fight": "bandit_ambush",
+          "greeting": "Pots mended, pans patched. Small change only."
+        }
+      },
+      "quest": {
+        "id": "sit_s_lead_silver_q",
+        "title": "Lead Under Silver",
+        "summary": "{changer} wants the false coins stopped at the source.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "changer", "urchin", "coiner"],
+        "steps": [
+          {
+            "id": "sit_s_lead_silver_dig",
+            "text": "Find out who is making the false coins.",
+            "objectives": [{"learn": "sit_s_lead_silver_coiner", "count": 2, "text": "Find the coiner"}],
+            "next": "sit_s_lead_silver_choose"
+          },
+          {"id": "sit_s_lead_silver_choose", "text": "{coiner} makes the coins, and the street children spend them. End it."},
+          {
+            "id": "sit_s_lead_silver_smash",
+            "text": "Take {coiner}'s moulds from him and his friends.",
+            "objectives": [{"defeat": "coiner", "text": "Beat {coiner} and his friends"}],
+            "next": "sit_s_lead_silver_smashed"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_lead_silver_coiner",
+            "text": "{coiner} casts lead coins in a silver skin and pays the street children of {town} a copper a coin to spend them.",
+            "clues": [
+              {
+                "id": "sit_s_lead_silver_moulds",
+                "text": "In {coiner}'s pack: clay moulds of the king's face, and a pot of silver wash.",
+                "search": {"role": "coiner"}
+              },
+              {
+                "id": "sit_s_lead_silver_sweets",
+                "text": "Stallholders in {town} say the bad coins always come from children buying sweets.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_lead_silver_bright", "text": "{urchin} shows you a bright new coin, and says the tinker gives them out for errands."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_lead_silver_hanged",
+            "text": "You gave {coiner} to the watch. Coining is a hanging crime, and he hanged; two of the children were whipped beside him.",
+            "reward": {"coin": 35}
+          },
+          {
+            "id": "sit_s_lead_silver_smashed",
+            "text": "You smashed {coiner}'s moulds and his friends with them, and kept the children's names out of it.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_lead_silver_traded",
+            "text": "You talked {urchin} and the others into bringing every lead coin to the changer for a real copper each. The coins are gone; {coiner} slipped away.",
+            "reward": {"coin": 15}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "changer",
+        "clues": [{"clue": "sit_s_lead_silver_bright", "role": "urchin", "ask": "Where did you get that coin?"}],
+        "offer": "Bad coin ruins a market faster than fire. Find where they come from."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_lead_silver_hanged",
+          "via": "expose",
+          "role": "changer",
+          "step": "sit_s_lead_silver_choose",
+          "clues": 2,
+          "option": "It's the tinker at the inn. Call the watch."
+        },
+        {
+          "outcome": "sit_s_lead_silver_smashed",
+          "via": "fight",
+          "role": "changer",
+          "step": "sit_s_lead_silver_choose",
+          "then": "step:sit_s_lead_silver_smash",
+          "option": "We'll take his moulds ourselves."
+        },
+        {
+          "outcome": "sit_s_lead_silver_traded",
+          "via": "social",
+          "role": "urchin",
+          "step": "sit_s_lead_silver_choose",
+          "option": "Bring every bright coin to the changer. He'll give you a real copper for each."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_curfew_bell",
+      "name": "After the Bell",
+      "uses": ["situation", "quest"],
+      "family": "curfew",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [-3, 0], "scale": "local"},
+      "themes": ["justice", "power"],
+      "content": ["oppression", "smuggling"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["martial"]},
+      "llmBrief": "The tailor is quietly furious; the captain is crisp, efficient and corrupt; the magistrate is lazy but honest.",
+      "pitch": "{captain}'s new curfew empties {city}'s streets at dusk, and {tailor}'s apprentice was beaten for being out after the bell.",
+      "villain": "captain",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city", "district"]},
+        "tailor": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["tailor"],
+          "greeting": "My apprentice went out for medicine after the bell. They brought him back with two broken arms."
+        },
+        "magistrate": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["magistrate"],
+          "greeting": "The watch keeps the peace. I keep the law. They're usually the same thing."
+        },
+        "captain": {
+          "kind": "npc",
+          "archetypes": ["guard"],
+          "personality": {"temper": [1, 3], "honesty": [-3, -1]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["watch captain"],
+          "fight": "sharpshooter_nest",
+          "greeting": "Curfew is for your safety. Anyone out after the bell is a thief, or about to be."
+        }
+      },
+      "quest": {
+        "id": "sit_s_curfew_bell_q",
+        "title": "After the Bell",
+        "summary": "{tailor} wants the curfew lifted and his apprentice's attackers named.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["city", "tailor", "magistrate", "captain"],
+        "steps": [
+          {
+            "id": "sit_s_curfew_bell_dig",
+            "text": "Find out what the curfew is really for.",
+            "objectives": [{"learn": "sit_s_curfew_bell_wine", "count": 2, "text": "Learn why the curfew was set"}],
+            "next": "sit_s_curfew_bell_choose"
+          },
+          {"id": "sit_s_curfew_bell_choose", "text": "The curfew hides {captain}'s smuggling. Lift it."},
+          {
+            "id": "sit_s_curfew_bell_roofs",
+            "text": "{captain}'s crossbowmen hold the rooftops over the smuggling route. Take them.",
+            "objectives": [{"defeat": "captain", "text": "Take the rooftops"}],
+            "next": "sit_s_curfew_bell_taken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_curfew_bell_wine",
+            "text": "The curfew clears the streets so {captain}'s men can run untaxed wine through {city} by night without witnesses.",
+            "clues": [
+              {
+                "id": "sit_s_curfew_bell_casks",
+                "text": "In {captain}'s watch-house: wine casks with no excise mark, stacked to the ceiling.",
+                "search": {"role": "captain"}
+              },
+              {
+                "id": "sit_s_curfew_bell_carts",
+                "text": "Bakers up before dawn in {city} hear carts on the cobbles every night, after the bell.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_curfew_bell_cart", "text": "{tailor}'s apprentice says the men who beat him were guarding a cart, not walking a beat."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_curfew_bell_lifted",
+            "text": "You laid the casks before {magistrate}. The curfew was lifted, and {captain} was sent to guard a distant bridge.",
+            "reward": {"coin": 30, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_curfew_bell_taken",
+            "text": "You took the rooftops from {captain}'s crossbowmen and caught the carts in the street. {city}'s nights belong to its people again.",
+            "reward": {"coin": 40}
+          },
+          {
+            "id": "sit_s_curfew_bell_cut",
+            "text": "You took a cut of {captain}'s wine. The curfew stays. Nobody beats your friends.",
+            "reward": {"coin": 45}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "tailor",
+        "clues": [{"clue": "sit_s_curfew_bell_cart", "role": "tailor", "ask": "What did your apprentice see?"}],
+        "offer": "Find out why we're locked in at dusk. I don't believe it's for our safety."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_curfew_bell_lifted",
+          "via": "social",
+          "role": "magistrate",
+          "step": "sit_s_curfew_bell_choose",
+          "clues": 2,
+          "option": "Your watch captain runs untaxed wine after the bell. Come and count the casks."
+        },
+        {
+          "outcome": "sit_s_curfew_bell_taken",
+          "via": "fight",
+          "role": "tailor",
+          "step": "sit_s_curfew_bell_choose",
+          "then": "step:sit_s_curfew_bell_roofs",
+          "option": "We'll take the rooftops and catch the carts ourselves."
+        },
+        {
+          "outcome": "sit_s_curfew_bell_cut",
+          "via": "bargain",
+          "role": "captain",
+          "step": "sit_s_curfew_bell_choose",
+          "option": "We know about the wine. We'd like a share."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_singing_well",
+      "name": "The Singing Well",
+      "uses": ["situation", "quest"],
+      "family": "stray_spell",
+      "weight": 10,
+      "tone": {"grim": [-3, -1], "weird": [1, 3], "scale": "local"},
+      "themes": ["community", "faith"],
+      "content": ["magic"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["arcane"]},
+      "llmBrief": "Comic: the priest is scandalised, the apprentice is sheepish and greedy, the well has a fine baritone.",
+      "pitch": "the well of {village} has sung bawdy songs for a week, and {apprentice} is charging travellers a penny to hear it.",
+      "villain": "apprentice",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "priest": {
+          "kind": "npc",
+          "archetypes": ["priest"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["village priest"],
+          "greeting": "The well sings, friends. Sea songs. Filthy ones. During christenings."
+        },
+        "apprentice": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"greed": [1, 2]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["hedge-wizard's apprentice"],
+          "greeting": "Ah. The well. Is it bothering anyone? It's very popular."
+        }
+      },
+      "quest": {
+        "id": "sit_s_singing_well_q",
+        "title": "The Singing Well",
+        "summary": "{priest} wants the well of {village} to stop singing.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["village", "priest", "apprentice"],
+        "steps": [
+          {
+            "id": "sit_s_singing_well_dig",
+            "text": "Find out what made the well sing.",
+            "objectives": [{"learn": "sit_s_singing_well_charm", "count": 2, "text": "Learn why the well sings"}],
+            "next": "sit_s_singing_well_choose"
+          },
+          {"id": "sit_s_singing_well_choose", "text": "{apprentice}'s lost charm is at the bottom of the well. Decide what it sings next."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_singing_well_charm",
+            "text": "{apprentice} dropped a singing charm down the well by accident, and now takes a penny a listener to keep it there.",
+            "clues": [
+              {
+                "id": "sit_s_singing_well_page",
+                "text": "In {apprentice}'s satchel: a spellbook with a page torn out, titled 'A Charm for Tuneful Taverns'.",
+                "search": {"role": "apprentice"}
+              },
+              {
+                "id": "sit_s_singing_well_hats",
+                "text": "Travellers come miles to {village} to hear the well, and {apprentice} meets every one with a hat.",
+                "rumor": "village"
+              },
+              {
+                "id": "sit_s_singing_well_swearing",
+                "text": "{priest} says the singing began the day the wizard's lad was seen at the well, drawing water and swearing."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_singing_well_hymns",
+            "text": "You talked {apprentice} into rewording the charm. The well sings hymns now, and pilgrims pay the chapel instead.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_singing_well_fished",
+            "text": "You went down the well on a rope and came up with the charm and a cold. Silence. {apprentice} sulks; {village} sleeps.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_singing_well_tour",
+            "text": "You took a share of the pennies and wrote new verses. The well is famous now, and {priest} has moved to the next village.",
+            "reward": {"coin": 35}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "priest",
+        "clues": [{"clue": "sit_s_singing_well_swearing", "role": "priest", "ask": "When did the singing start?"}],
+        "offer": "I don't care how it's done. I want a well that gives water and keeps its opinions to itself."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_singing_well_hymns",
+          "via": "social",
+          "role": "apprentice",
+          "step": "sit_s_singing_well_choose",
+          "clues": 2,
+          "option": "Change the words to hymns, and you can keep your pennies."
+        },
+        {
+          "outcome": "sit_s_singing_well_fished",
+          "via": "sabotage",
+          "role": "priest",
+          "step": "sit_s_singing_well_choose",
+          "option": "Hand us a rope. We're going down."
+        },
+        {
+          "outcome": "sit_s_singing_well_tour",
+          "via": "bargain",
+          "role": "apprentice",
+          "step": "sit_s_singing_well_choose",
+          "option": "We know a few verses of our own. Half the hat?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_leaky_ghost",
+      "name": "The Ghost Who Wants a Roof",
+      "uses": ["situation", "quest"],
+      "family": "haunting",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [1, 3], "scale": "local"},
+      "themes": ["the dead", "greed"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["necrotic-ward"]},
+      "llmBrief": "Gentle and funny: the ghost is house-proud, not dangerous; the landlord is merely cheap.",
+      "pitch": "the ghost in {tenant}'s house moans every time it rains, and {landlord} won't pay to fix the roof.",
+      "villain": "landlord",
+      "roles": {
+        "district": {"kind": "zone", "zoneKinds": ["district"]},
+        "tenant": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "district",
+          "location": "homes",
+          "titles": ["tenant", "lodger"],
+          "greeting": "The ghost moans all night and the roof drips on the bed. I think they're connected."
+        },
+        "landlord": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "personality": {"greed": [1, 3]},
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["landlord"],
+          "greeting": "A ghost? Charming. Old houses have character. Rent's due Friday."
+        }
+      },
+      "quest": {
+        "id": "sit_s_leaky_ghost_q",
+        "title": "The Ghost Who Wants a Roof",
+        "summary": "{tenant} wants a quiet night, and a dry bed.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["district", "tenant", "landlord"],
+        "steps": [
+          {
+            "id": "sit_s_leaky_ghost_dig",
+            "text": "Find out who haunts the house, and why.",
+            "objectives": [{"learn": "sit_s_leaky_ghost_penn", "count": 2, "text": "Learn what the ghost wants"}],
+            "next": "sit_s_leaky_ghost_choose"
+          },
+          {"id": "sit_s_leaky_ghost_choose", "text": "The ghost wants her roof mended. Get it done."},
+          {
+            "id": "sit_s_leaky_ghost_roof",
+            "text": "Pay a roofer yourselves.",
+            "objectives": [{"coin": 25, "text": "Pay the roofer 25 silver"}],
+            "next": "sit_s_leaky_ghost_mended"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_leaky_ghost_penn",
+            "text": "The ghost is old Mistress Penn, who built the house; she cannot rest while rain rots her rafters, and {landlord} knows the roof is rotten.",
+            "clues": [
+              {
+                "id": "sit_s_leaky_ghost_book",
+                "text": "In {landlord}'s rent book: 'Penn house: roof - not worth it' in his own hand.",
+                "search": {"role": "landlord"}
+              },
+              {
+                "id": "sit_s_leaky_ghost_broom",
+                "text": "Old folk of {district} remember Mistress Penn, who swept her roof every autumn till the day she died.",
+                "rumor": "district"
+              },
+              {"id": "sit_s_leaky_ghost_rain", "text": "{tenant} says the ghost wails loudest when it rains, and only over the leaks."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_leaky_ghost_shamed",
+            "text": "You told {landlord} his rent book, and his ghost, would be discussed in the square. He fixed the roof. Mistress Penn sighed and was gone.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_leaky_ghost_mended",
+            "text": "You paid for the roof yourselves. Mistress Penn left a cold kiss on the roofer's cheek and was never seen again.",
+            "reward": {"coin": 5, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_leaky_ghost_moved",
+            "text": "You carried Mistress Penn's old broom to {landlord}'s own house. She haunts him now. His roof is very well kept.",
+            "reward": {"coin": 25}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "tenant",
+        "clues": [{"clue": "sit_s_leaky_ghost_rain", "role": "tenant", "ask": "When does the ghost wail?"}],
+        "offer": "I don't mind the ghost. I mind the drip. Can you sort one of them out?"
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_leaky_ghost_shamed",
+          "via": "social",
+          "role": "landlord",
+          "step": "sit_s_leaky_ghost_choose",
+          "clues": 2,
+          "option": "Mend the roof, or the whole district hears what's in your rent book."
+        },
+        {
+          "outcome": "sit_s_leaky_ghost_mended",
+          "via": "bargain",
+          "role": "tenant",
+          "step": "sit_s_leaky_ghost_choose",
+          "then": "step:sit_s_leaky_ghost_roof",
+          "option": "We'll pay for the roof ourselves."
+        },
+        {
+          "outcome": "sit_s_leaky_ghost_moved",
+          "via": "sabotage",
+          "role": "tenant",
+          "step": "sit_s_leaky_ghost_choose",
+          "option": "Give us her old broom. We know a house that needs haunting."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_gossip_crier",
+      "name": "The Clockwork Crier",
+      "uses": ["situation", "quest"],
+      "family": "automaton",
+      "weight": 10,
+      "tone": {"grim": [-2, 1], "weird": [1, 3], "scale": "local"},
+      "themes": ["ambition", "trust"],
+      "content": [],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["arcane"]},
+      "llmBrief": "The artificer is brisk and proud of her machine; the clerk is a nervous schemer in over his head.",
+      "pitch": "the clockwork crier in {city}'s square has started shouting its citizens' secrets on the hour, and {artificer} did not build it to do that.",
+      "villain": "clerk",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city"]},
+        "artificer": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "zoneOf": "city",
+          "location": "guildhall",
+          "titles": ["artificer", "clockmaker"],
+          "greeting": "It announces the hour and the price of wheat. It does not, as of Tuesday, announce who visits the alderman's wife."
+        },
+        "clerk": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "personality": {"honesty": [-3, -1], "courage": [-2, 0]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["guild clerk", "alderman's clerk"],
+          "greeting": "Dreadful business. Dreadful. Has it said anything about me?"
+        }
+      },
+      "quest": {
+        "id": "sit_s_gossip_crier_q",
+        "title": "The Clockwork Crier",
+        "summary": "{artificer} wants to know who tampered with her crier.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["city", "artificer", "clerk"],
+        "steps": [
+          {
+            "id": "sit_s_gossip_crier_dig",
+            "text": "Find out who made the crier shout secrets.",
+            "objectives": [{"learn": "sit_s_gossip_crier_cards", "count": 2, "text": "Learn who changed the crier"}],
+            "next": "sit_s_gossip_crier_choose"
+          },
+          {"id": "sit_s_gossip_crier_choose", "text": "{clerk} fed the crier secrets to win a guild vote. Stop the machine, or the man."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_gossip_crier_cards",
+            "text": "{clerk} slipped new brass cards into the crier's drum, each punched with a rival's secret, to win the guild vote for his master.",
+            "clues": [
+              {
+                "id": "sit_s_gossip_crier_punch",
+                "text": "In {clerk}'s desk: a card-punch, brass shavings, and a list of guildmasters with a secret beside each name.",
+                "search": {"role": "clerk"}
+              },
+              {
+                "id": "sit_s_gossip_crier_rivals",
+                "text": "Every secret the crier shouts belongs to someone standing against {clerk}'s master in the guild vote.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_gossip_crier_clumsy", "text": "{artificer} finds a brass card in the drum she never punched. The holes are clumsy."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_gossip_crier_exposed",
+            "text": "You had the crier read {clerk}'s own list aloud at noon. He left {city} on the noon coach.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_gossip_crier_jammed",
+            "text": "You jammed the crier with a sock. It says 'mmf' on the hour now. The secrets stop; so do the wheat prices.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_gossip_crier_hired",
+            "text": "{clerk} paid you to feed the crier one more card. His master won the vote. Three guildmasters have left town.",
+            "reward": {"coin": 40}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "artificer",
+        "clues": [{"clue": "sit_s_gossip_crier_clumsy", "role": "artificer", "ask": "Is anything in the drum that shouldn't be?"}],
+        "offer": "Someone's been inside my machine. I want to know who, and I want my crier back."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_gossip_crier_exposed",
+          "via": "expose",
+          "role": "artificer",
+          "step": "sit_s_gossip_crier_choose",
+          "clues": 2,
+          "option": "Let's punch one more card: his."
+        },
+        {
+          "outcome": "sit_s_gossip_crier_jammed",
+          "via": "sabotage",
+          "role": "artificer",
+          "step": "sit_s_gossip_crier_choose",
+          "option": "We'll stop its mouth until you can fix it."
+        },
+        {
+          "outcome": "sit_s_gossip_crier_hired",
+          "via": "bargain",
+          "role": "clerk",
+          "step": "sit_s_gossip_crier_choose",
+          "option": "One more card, and we keep quiet. What does it pay?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_frog_son",
+      "name": "The Merchant's Son is a Frog",
+      "uses": ["situation", "quest"],
+      "family": "transformation",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [2, 3], "scale": "local"},
+      "themes": ["love", "pride"],
+      "content": ["curse"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["arcane"]},
+      "llmBrief": "Fairy-tale comedy. The witch is wronged and dramatic; the father is mortified; the frog is sulky.",
+      "pitch": "{father}'s son is a frog, {witch} of {town} is the reason, and she won't hear a word about it.",
+      "villain": "witch",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "father": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["cloth merchant", "father"],
+          "greeting": "That frog is my son. Yes. That one. Don't step on him."
+        },
+        "witch": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"temper": [1, 3]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["hedge witch", "fortune-teller"],
+          "greeting": "Your fortune? You'll meet a frog. Ha."
+        }
+      },
+      "quest": {
+        "id": "sit_s_frog_son_q",
+        "title": "The Frog Son",
+        "summary": "{father} wants his son human again.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "father", "witch"],
+        "steps": [
+          {
+            "id": "sit_s_frog_son_dig",
+            "text": "Find out why {witch} cursed the merchant's son.",
+            "objectives": [{"learn": "sit_s_frog_son_jilted", "count": 2, "text": "Learn the reason for the curse"}],
+            "next": "sit_s_frog_son_choose"
+          },
+          {"id": "sit_s_frog_son_choose", "text": "The son jilted {witch}'s daughter at the altar. Lift the curse."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_frog_son_jilted",
+            "text": "{witch} turned the son into a frog for jilting her daughter at the altar, and will undo it only for an honest apology.",
+            "clues": [
+              {
+                "id": "sit_s_frog_son_veil",
+                "text": "In {witch}'s room: a wedding veil, never worn, folded on a chair beside a frog-shaped jar.",
+                "search": {"role": "witch"}
+              },
+              {
+                "id": "sit_s_frog_son_wedding",
+                "text": "Folk in {town} remember a wedding last spring with no groom, and a mother screaming curses at the temple door.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_frog_son_second", "text": "{father} admits his son 'had second thoughts' about a wedding, last spring."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_frog_son_apology",
+            "text": "The frog croaked a sincere apology, through you. {witch} lifted the curse. The son is human, ashamed, and engaged again, to the same girl.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_frog_son_bought",
+            "text": "You paid {witch}'s price. The son is human, and his father poorer by a good deal.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_frog_son_stolen",
+            "text": "You stole the cure from {witch}'s frog-jar while she slept. The son is human. {witch} is furious, and very good at curses.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "father",
+        "clues": [{"clue": "sit_s_frog_son_second", "role": "father", "ask": "Did your son upset anyone lately?"}],
+        "offer": "He catches flies. At dinner. Make it stop and I'll pay anything."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_frog_son_apology",
+          "via": "social",
+          "role": "witch",
+          "step": "sit_s_frog_son_choose",
+          "clues": 2,
+          "option": "He's sorry. Truly. Let him say so, as a man."
+        },
+        {
+          "outcome": "sit_s_frog_son_bought",
+          "via": "bargain",
+          "role": "witch",
+          "step": "sit_s_frog_son_choose",
+          "cost": 30,
+          "option": "Thirty silver for the girl's trouble, and the curse lifted."
+        },
+        {
+          "outcome": "sit_s_frog_son_stolen",
+          "via": "sabotage",
+          "role": "father",
+          "step": "sit_s_frog_son_choose",
+          "option": "The cure is in her room. We'll fetch it."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_dancing_shoes",
+      "name": "Shoes that Dance",
+      "uses": ["situation", "quest"],
+      "family": "enchanted_goods",
+      "weight": 10,
+      "tone": {"grim": [-1, 1], "weird": [2, 3], "scale": "local"},
+      "themes": ["greed", "bargains"],
+      "content": ["fey", "magic"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["arcane"]},
+      "llmBrief": "Whimsical with a sting: the pedlar is courteous and alien; the cobbler only wanted cheap leather.",
+      "pitch": "every night forty people dance in {town}'s square until their feet bleed, all wearing {cobbler}'s new shoes.",
+      "villain": "pedlar",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "priest": {
+          "kind": "npc",
+          "archetypes": ["priest"],
+          "zoneOf": "town",
+          "location": "temple",
+          "titles": ["temple healer", "priest"],
+          "greeting": "Forty souls dancing at midnight, and none of them want to. Their feet bleed."
+        },
+        "cobbler": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "zoneOf": "town",
+          "location": "market",
+          "titles": ["cobbler", "shoemaker"],
+          "greeting": "Best shoes in the land, and so light! You'll dance in them, they say."
+        },
+        "pedlar": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"warmth": [-2, 0]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["pedlar", "travelling leather-seller"],
+          "greeting": "Leather from the hollow hills, dear. Never wears out. Neither do you."
+        }
+      },
+      "quest": {
+        "id": "sit_s_dancing_shoes_q",
+        "title": "Shoes that Dance",
+        "summary": "{priest} wants the midnight dancing stopped.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["town", "priest", "cobbler", "pedlar"],
+        "steps": [
+          {
+            "id": "sit_s_dancing_shoes_dig",
+            "text": "Find out what makes the shoes dance.",
+            "objectives": [{"learn": "sit_s_dancing_shoes_leather", "count": 2, "text": "Learn what is wrong with the shoes"}],
+            "next": "sit_s_dancing_shoes_choose"
+          },
+          {"id": "sit_s_dancing_shoes_choose", "text": "The shoes are fey leather, and {pedlar} is feeding on the dancing. Stop it."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_dancing_shoes_leather",
+            "text": "{pedlar} sold {cobbler} fey leather; whoever wears it dances at midnight to music only they can hear, and the pedlar drinks their weariness.",
+            "clues": [
+              {
+                "id": "sit_s_dancing_shoes_roll",
+                "text": "In {pedlar}'s pack: a roll of leather that twitches in time, and little bottles labelled with dancers' names.",
+                "search": {"role": "pedlar"}
+              },
+              {
+                "id": "sit_s_dancing_shoes_new",
+                "text": "Every dancer in {town}'s square bought new shoes from {cobbler} this month.",
+                "rumor": "town"
+              },
+              {
+                "id": "sit_s_dancing_shoes_cheap",
+                "text": "{cobbler} says the leather was cheap. The pedlar wanted only 'a few nights of dancing' in exchange."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_dancing_shoes_burned",
+            "text": "You burned the leather roll in the temple fire. Every shoe in {town} went still at once, and forty people slept for two days.",
+            "reward": {"coin": 25, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_dancing_shoes_bargained",
+            "text": "You struck a bargain: {pedlar} takes back every shoe, and you owe him one dance, at some midnight of his choosing.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_dancing_shoes_drowned",
+            "text": "You named the leather in the square. Everyone threw their shoes in the river, and {cobbler} is ruined. The music still plays, faintly, downstream.",
+            "reward": {"coin": 15}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "priest",
+        "clues": [{"clue": "sit_s_dancing_shoes_cheap", "role": "cobbler", "ask": "Where did you get your leather?"}],
+        "offer": "I can bind their feet, but I can't stop them. Find out what is doing this."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_dancing_shoes_burned",
+          "via": "sabotage",
+          "role": "priest",
+          "step": "sit_s_dancing_shoes_choose",
+          "option": "We'll steal his leather and burn it on your altar."
+        },
+        {
+          "outcome": "sit_s_dancing_shoes_bargained",
+          "via": "bargain",
+          "role": "pedlar",
+          "step": "sit_s_dancing_shoes_choose",
+          "clues": 2,
+          "option": "Take back your shoes. What will you have instead?"
+        },
+        {
+          "outcome": "sit_s_dancing_shoes_drowned",
+          "via": "expose",
+          "role": "priest",
+          "step": "sit_s_dancing_shoes_choose",
+          "clues": 2,
+          "option": "Tell the town. Every shoe goes in the river tonight."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_rain_seller",
+      "name": "Rain for Sale",
+      "uses": ["situation", "quest"],
+      "family": "weather_magic",
+      "weight": 10,
+      "tone": {"grim": [-2, 1], "weird": [1, 3], "scale": "local"},
+      "themes": ["greed", "nature"],
+      "content": ["magic"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["nature"]},
+      "llmBrief": "Comic, with a conscience: the rainmaker is a cheerful huckster; the next valley is the real victim.",
+      "pitch": "rain falls in {village} only on the fields that pay {rainmaker}, and {farmer}'s side of the fence is dust.",
+      "villain": "rainmaker",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "farmer": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["farmer", "smallholder"],
+          "greeting": "It rains on Hob's field and not on mine. Right up to the fence. Right up to it."
+        },
+        "rainmaker": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"greed": [2, 3]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["rainmaker", "weather-seller"],
+          "greeting": "Rain to order, friend. A silver a shower. Two for a good soaking."
+        }
+      },
+      "quest": {
+        "id": "sit_s_rain_seller_q",
+        "title": "Rain for Sale",
+        "summary": "{farmer} wants rain without paying for it.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["village", "farmer", "rainmaker"],
+        "steps": [
+          {
+            "id": "sit_s_rain_seller_dig",
+            "text": "Find out where {rainmaker}'s rain comes from.",
+            "objectives": [{"learn": "sit_s_rain_seller_stone", "count": 2, "text": "Learn where the rain comes from"}],
+            "next": "sit_s_rain_seller_choose"
+          },
+          {"id": "sit_s_rain_seller_choose", "text": "{rainmaker} steals the next valley's rain with a cloud-stone. Decide where the rain falls."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_rain_seller_stone",
+            "text": "{rainmaker} pulls the rain from the next valley with a stolen cloud-stone, and sells it field by field; the next valley is in drought.",
+            "clues": [
+              {
+                "id": "sit_s_rain_seller_grey",
+                "text": "In {rainmaker}'s pack: a grey stone, cold and wet to the touch, humming.",
+                "search": {"role": "rainmaker"}
+              },
+              {
+                "id": "sit_s_rain_seller_drovers",
+                "text": "Drovers in {village} say the next valley hasn't seen rain since the rainmaker came.",
+                "rumor": "village"
+              },
+              {
+                "id": "sit_s_rain_seller_ribbon",
+                "text": "{farmer} says rain falls only on fields with a white ribbon on the gatepost: the rainmaker's mark."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_rain_seller_shared",
+            "text": "You talked {rainmaker} into raining on everyone for a fair fee from the whole village. The next valley gets Sundays.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_rain_seller_returned",
+            "text": "You stole the cloud-stone and carried it back over the hill. Rain fell on both valleys, and on {rainmaker}, who left.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_rain_seller_chased",
+            "text": "You told {village} where its rain came from. They chased {rainmaker} out with pitchforks, stone and all. No rain since.",
+            "reward": {"coin": 15}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "farmer",
+        "clues": [{"clue": "sit_s_rain_seller_ribbon", "role": "farmer", "ask": "Which fields get the rain?"}],
+        "offer": "I'm not paying for weather. Weather's free. Find out what he's doing."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_rain_seller_shared",
+          "via": "social",
+          "role": "rainmaker",
+          "step": "sit_s_rain_seller_choose",
+          "clues": 2,
+          "option": "Rain on everyone, and on the next valley too, for one fair fee."
+        },
+        {
+          "outcome": "sit_s_rain_seller_returned",
+          "via": "sabotage",
+          "role": "farmer",
+          "step": "sit_s_rain_seller_choose",
+          "option": "We'll take that stone back where it belongs."
+        },
+        {
+          "outcome": "sit_s_rain_seller_chased",
+          "via": "expose",
+          "role": "farmer",
+          "step": "sit_s_rain_seller_choose",
+          "option": "Tell the village whose rain they're buying."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_loose_imp",
+      "name": "The Student's Imp",
+      "uses": ["situation", "quest"],
+      "family": "summoning",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [1, 3], "scale": "local"},
+      "themes": ["hubris", "knowledge"],
+      "content": ["magic"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["arcane"]},
+      "llmBrief": "Slapstick: the imp is a pest, not a horror; the student is terrified of failing; the watchwoman has had enough.",
+      "pitch": "something small and red is stealing hats and souring milk across {city}, and {watchwoman} found a tiny pitchfork.",
+      "villain": "student",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city", "district"]},
+        "watchwoman": {
+          "kind": "npc",
+          "archetypes": ["guard"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["watchwoman"],
+          "greeting": "Steals hats, sours milk, ties bootlaces together. Small. Red. Laughs."
+        },
+        "student": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "personality": {"courage": [-3, -1]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["student of the arts", "lodger"],
+          "greeting": "Imp? What imp? I've never summoned anything. Oh dear."
+        }
+      },
+      "quest": {
+        "id": "sit_s_loose_imp_q",
+        "title": "The Student's Imp",
+        "summary": "{watchwoman} wants whatever is pranking {city} caught.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["city", "watchwoman", "student"],
+        "steps": [
+          {
+            "id": "sit_s_loose_imp_dig",
+            "text": "Find out what is behind the pranks.",
+            "objectives": [{"learn": "sit_s_loose_imp_imp", "count": 2, "text": "Learn what the pest is"}],
+            "next": "sit_s_loose_imp_choose"
+          },
+          {"id": "sit_s_loose_imp_choose", "text": "{student} lost an imp. Get it back where it belongs."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_loose_imp_imp",
+            "text": "{student} summoned an imp for his exam and lost it; it grows bolder every night he does not call it home.",
+            "clues": [
+              {
+                "id": "sit_s_loose_imp_circle",
+                "text": "In {student}'s room: a chalk circle scuffed open on one side, and very small footprints in the soot.",
+                "search": {"role": "student"}
+              },
+              {
+                "id": "sit_s_loose_imp_lodgings",
+                "text": "The pranks in {city} started near the lodging-houses where the students live.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_loose_imp_fork", "text": "{watchwoman} shows you the tiny pitchfork, still warm."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_loose_imp_banished",
+            "text": "You made {student} confess to his tutors and call the imp back properly. The pranks stopped; he failed his exam.",
+            "reward": {"coin": 25, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_loose_imp_jarred",
+            "text": "You baited a trap with sugar and a mirror and caught the imp in a jar. It lives on {watchwoman}'s mantelpiece now, and swears at visitors.",
+            "reward": {"coin": 20, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_loose_imp_hushed",
+            "text": "{student} paid you to catch the imp quietly and say nothing. He passed. The imp is in your pack. It bites.",
+            "reward": {"coin": 35}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "watchwoman",
+        "clues": [{"clue": "sit_s_loose_imp_fork", "role": "watchwoman", "ask": "Have you found anything it left behind?"}],
+        "offer": "Twelve hats this week, one of them mine. Catch it, whatever it is."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_loose_imp_banished",
+          "via": "social",
+          "role": "student",
+          "step": "sit_s_loose_imp_choose",
+          "clues": 2,
+          "option": "Tell your tutors, and call it home properly. Before it gets bigger."
+        },
+        {
+          "outcome": "sit_s_loose_imp_jarred",
+          "via": "sabotage",
+          "role": "watchwoman",
+          "step": "sit_s_loose_imp_choose",
+          "option": "Fetch us sugar, a mirror and a big jar."
+        },
+        {
+          "outcome": "sit_s_loose_imp_hushed",
+          "via": "bargain",
+          "role": "student",
+          "step": "sit_s_loose_imp_choose",
+          "option": "We'll catch it and say nothing. For a fee."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_wax_dolls",
+      "name": "Wax Dolls on the Doorstep",
+      "uses": ["situation", "quest"],
+      "family": "hexcraft",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [1, 3], "scale": "local"},
+      "themes": ["rivalry", "greed"],
+      "content": ["witchcraft", "curse"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["cleansing"]},
+      "llmBrief": "Creeping dread: the guildmaster is scared for his friends; the rival is cold; the wax-witch enjoys her work.",
+      "pitch": "three dyers' masters of {city} lie abed with fever, and each found a wax doll on his doorstep.",
+      "villain": "rival",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city"]},
+        "guildmaster": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "zoneOf": "city",
+          "location": "guildhall",
+          "titles": ["master of the dyers"],
+          "greeting": "Three of our masters are abed with fever, and each one found a wax doll on his step."
+        },
+        "rival": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"honesty": [-3, -1], "warmth": [-3, -1]},
+          "zoneOf": "city",
+          "location": "market",
+          "titles": ["rival dyer", "master of the new dyeworks"],
+          "greeting": "Sick, are they? A pity. The new dyeworks is hiring."
+        },
+        "hexer": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"warmth": [-3, -1]},
+          "zoneOf": "city",
+          "location": "inn",
+          "titles": ["wax-witch", "chandler"],
+          "fight": "cult_rite",
+          "greeting": "Candles, love? I make all sorts. Any shape you like."
+        }
+      },
+      "quest": {
+        "id": "sit_s_wax_dolls_q",
+        "title": "Wax Dolls on the Doorstep",
+        "summary": "{guildmaster} wants the sick masters saved.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["city", "guildmaster", "rival", "hexer"],
+        "steps": [
+          {
+            "id": "sit_s_wax_dolls_dig",
+            "text": "Find out who made the wax dolls.",
+            "objectives": [{"learn": "sit_s_wax_dolls_hex", "count": 2, "text": "Learn who is behind the dolls"}],
+            "next": "sit_s_wax_dolls_choose"
+          },
+          {"id": "sit_s_wax_dolls_choose", "text": "{rival} hired {hexer} to melt the masters a little each night. Stop it."},
+          {
+            "id": "sit_s_wax_dolls_rite",
+            "text": "{hexer} and her circle melt the dolls tonight. Break the rite.",
+            "objectives": [{"defeat": "hexer", "text": "Break {hexer}'s circle"}],
+            "next": "sit_s_wax_dolls_broken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_wax_dolls_hex",
+            "text": "{rival} hired {hexer} to make wax dolls of the dyers' masters, and she melts a little of each doll every night.",
+            "clues": [
+              {
+                "id": "sit_s_wax_dolls_pins",
+                "text": "In {hexer}'s back room: a row of wax dolls stuck with pins, each wearing a scrap of dyed cloth.",
+                "search": {"role": "hexer"}
+              },
+              {
+                "id": "sit_s_wax_dolls_crates",
+                "text": "Apprentices in {city} say {rival} buys candles by the crate from a woman nobody else buys from.",
+                "rumor": "city"
+              },
+              {"id": "sit_s_wax_dolls_gloves", "text": "{guildmaster} says each sick master lost a glove or scarf at the guildhall the week before."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_wax_dolls_broken",
+            "text": "You broke {hexer}'s circle and drew the pins. The masters woke sweating and well.",
+            "reward": {"coin": 35, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_wax_dolls_turned",
+            "text": "You paid {hexer} more than {rival} did. She melted his doll instead. He is abed now, and you did that.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_wax_dolls_cast_out",
+            "text": "You put {rival}'s candle receipts before the guild. He was cast out; {hexer} vanished, and so did the dolls, all but one.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "guildmaster",
+        "clues": [{"clue": "sit_s_wax_dolls_gloves", "role": "guildmaster", "ask": "Did the sick men lose anything?"}],
+        "offer": "The physicians say fever. I say someone wants us dead. Find them."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_wax_dolls_broken",
+          "via": "fight",
+          "role": "guildmaster",
+          "step": "sit_s_wax_dolls_choose",
+          "then": "step:sit_s_wax_dolls_rite",
+          "option": "We'll break her circle tonight."
+        },
+        {
+          "outcome": "sit_s_wax_dolls_turned",
+          "via": "bargain",
+          "role": "hexer",
+          "step": "sit_s_wax_dolls_choose",
+          "cost": 25,
+          "option": "Whatever he paid you, here's more. Make a new doll."
+        },
+        {
+          "outcome": "sit_s_wax_dolls_cast_out",
+          "via": "expose",
+          "role": "guildmaster",
+          "step": "sit_s_wax_dolls_choose",
+          "clues": 2,
+          "option": "Here are his receipts. Take them to the guild."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_rat_king",
+      "name": "The Rat King of the Lanes",
+      "uses": ["situation", "quest"],
+      "family": "vermin",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [1, 3], "scale": "local"},
+      "themes": ["greed", "power"],
+      "content": ["monster"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["nature"]},
+      "llmBrief": "Grimy horror: the rats move as one; the ratcatcher talks to them like children. The laundress is unafraid of anything but rats.",
+      "pitch": "the rats of {district} watch people all together, and only the houses that refused {ratcatcher}'s fee are overrun.",
+      "villain": "ratcatcher",
+      "roles": {
+        "district": {"kind": "zone", "zoneKinds": ["district"]},
+        "laundress": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "district",
+          "location": "square",
+          "titles": ["laundress"],
+          "greeting": "They don't run from you. They watch you. All of them, the same way, at once."
+        },
+        "ratcatcher": {
+          "kind": "npc",
+          "archetypes": ["outlaw", "mystic"],
+          "personality": {"warmth": [-3, -1]},
+          "zoneOf": "district",
+          "location": "homes",
+          "titles": ["ratcatcher", "piper"],
+          "fight": "beast_pack",
+          "greeting": "My little ones need feeding. The city doesn't feed them, so I do."
+        }
+      },
+      "quest": {
+        "id": "sit_s_rat_king_q",
+        "title": "The Rat King",
+        "summary": "{laundress} wants the rats out of her street.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["district", "laundress", "ratcatcher"],
+        "steps": [
+          {
+            "id": "sit_s_rat_king_dig",
+            "text": "Find out why the rats choose some houses and not others.",
+            "objectives": [{"learn": "sit_s_rat_king_fee", "count": 2, "text": "Learn who controls the rats"}],
+            "next": "sit_s_rat_king_choose"
+          },
+          {"id": "sit_s_rat_king_choose", "text": "{ratcatcher} is king of the rats, and sells protection from them. End his reign."},
+          {
+            "id": "sit_s_rat_king_nest",
+            "text": "Go down into {ratcatcher}'s cellar and break the swarm.",
+            "objectives": [{"defeat": "ratcatcher", "text": "Break the swarm"}],
+            "next": "sit_s_rat_king_broken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_rat_king_fee",
+            "text": "{ratcatcher} has made himself king of the rats below {district}, and sends them into the houses of anyone who won't pay.",
+            "clues": [
+              {
+                "id": "sit_s_rat_king_throne",
+                "text": "In {ratcatcher}'s cellar: a throne of crates, a tin crown, and a ledger of who has paid.",
+                "search": {"role": "ratcatcher"}
+              },
+              {
+                "id": "sit_s_rat_king_refused",
+                "text": "Only the houses in {district} that refused the ratcatcher's fee have rats.",
+                "rumor": "district"
+              },
+              {
+                "id": "sit_s_rat_king_laughed",
+                "text": "{laundress} says the ratcatcher came round with a tin pipe and a price, and she laughed at him."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_rat_king_broken",
+            "text": "You went into the dark and broke the swarm. {ratcatcher} fled down a drain; the rats scattered and became ordinary rats again.",
+            "reward": {"coin": 35, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_rat_king_paid",
+            "text": "You paid the fee for {laundress}'s whole street. The rats are polite now. Next month the fee goes up.",
+            "reward": {"coin": 10}
+          },
+          {
+            "id": "sit_s_rat_king_piped",
+            "text": "You stole {ratcatcher}'s tin pipe and played the rats into the river. He followed them in.",
+            "reward": {"coin": 25}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "laundress",
+        "clues": [{"clue": "sit_s_rat_king_laughed", "role": "laundress", "ask": "Did anyone ask you for money?"}],
+        "offer": "Get rid of them. I don't care how. I can't sleep with them watching."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_rat_king_broken",
+          "via": "fight",
+          "role": "laundress",
+          "step": "sit_s_rat_king_choose",
+          "then": "step:sit_s_rat_king_nest",
+          "option": "We'll go down into his cellar."
+        },
+        {
+          "outcome": "sit_s_rat_king_paid",
+          "via": "bargain",
+          "role": "ratcatcher",
+          "step": "sit_s_rat_king_choose",
+          "cost": 25,
+          "option": "Twenty-five silver for the whole street."
+        },
+        {
+          "outcome": "sit_s_rat_king_piped",
+          "via": "sabotage",
+          "role": "laundress",
+          "step": "sit_s_rat_king_choose",
+          "clues": 2,
+          "option": "His pipe calls them. We'll steal it and call them somewhere else."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_dream_toll",
+      "name": "The Toll in the Dream",
+      "uses": ["situation", "quest"],
+      "family": "dream_theft",
+      "weight": 10,
+      "tone": {"grim": [0, 2], "weird": [2, 3], "scale": "local"},
+      "themes": ["greed", "fear"],
+      "content": ["magic"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["arcane"]},
+      "llmBrief": "Uncanny: the lodger is soft-spoken, sleepless and lonely; the innkeeper is losing custom and sleep.",
+      "pitch": "every guest at {town}'s inn dreams of a man at a gate with his hand out, and wakes with a lighter purse.",
+      "villain": "lodger",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "village"]},
+        "innkeeper": {
+          "kind": "npc",
+          "archetypes": ["innkeeper"],
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["innkeeper"],
+          "greeting": "Every guest dreams of a man at a gate with his hand out. By morning their purses are lighter."
+        },
+        "lodger": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"greed": [1, 3], "warmth": [-1, 1]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["quiet lodger", "dream-reader"],
+          "greeting": "I don't sleep much. Somebody has to keep watch."
+        }
+      },
+      "quest": {
+        "id": "sit_s_dream_toll_q",
+        "title": "The Toll in the Dream",
+        "summary": "{innkeeper} wants the dream-thief found.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["town", "innkeeper", "lodger"],
+        "steps": [
+          {
+            "id": "sit_s_dream_toll_dig",
+            "text": "Find out who takes the toll in the dream. Speak with the lodger above the stable.",
+            "objectives": [
+              {"learn": "sit_s_dream_toll_gate", "count": 2, "text": "Learn who keeps the dream-gate"},
+              {"talk": "lodger", "text": "Speak with {lodger}"}
+            ],
+            "next": "sit_s_dream_toll_choose"
+          },
+          {"id": "sit_s_dream_toll_choose", "text": "{lodger} keeps a gate in his neighbours' dreams. Shut it."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_dream_toll_gate",
+            "text": "{lodger} walks into his neighbours' dreams and takes a toll at a gate he built there; whatever they hand over, he finds in his room at dawn.",
+            "clues": [
+              {
+                "id": "sit_s_dream_toll_rings",
+                "text": "In {lodger}'s room: coins, buttons and wedding rings, and a key as cold as a winter night.",
+                "search": {"role": "lodger"}
+              },
+              {"id": "sit_s_dream_toll_never", "text": "Folk in {town} who never stay at the inn don't have the dream.", "rumor": "town"},
+              {
+                "id": "sit_s_dream_toll_year",
+                "text": "{innkeeper} says the dreams began the night a pale lodger took the room above the stable and paid a year ahead."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_dream_toll_refused",
+            "text": "You slept at the inn and broke the gate in your own dream. {lodger} woke screaming, and was gone by noon.",
+            "reward": {"coin": 25, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_dream_toll_returned",
+            "text": "You talked {lodger} into giving it all back, ring by ring. He sleeps in the stable now, and reads dreams for those who ask.",
+            "reward": {"coin": 20}
+          },
+          {
+            "id": "sit_s_dream_toll_seized",
+            "text": "You turned out {lodger}'s room before the whole town. They dragged him off, but the rings and the cold key went with him.",
+            "reward": {"coin": 15}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "innkeeper",
+        "clues": [{"clue": "sit_s_dream_toll_year", "role": "innkeeper", "ask": "When did the dreams start?"}],
+        "offer": "My guests leave poorer and swear I robbed them. Find out who's at that gate."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_dream_toll_refused",
+          "via": "sabotage",
+          "role": "innkeeper",
+          "step": "sit_s_dream_toll_choose",
+          "clues": 2,
+          "option": "Give us a room tonight. We'll meet him at his gate."
+        },
+        {
+          "outcome": "sit_s_dream_toll_returned",
+          "via": "social",
+          "role": "lodger",
+          "step": "sit_s_dream_toll_choose",
+          "option": "Give it back, all of it, and you can stay."
+        },
+        {
+          "outcome": "sit_s_dream_toll_seized",
+          "via": "expose",
+          "role": "innkeeper",
+          "step": "sit_s_dream_toll_choose",
+          "option": "Open his room in front of everyone."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_backward_choir",
+      "name": "The Backward Choir",
+      "uses": ["situation", "quest"],
+      "family": "cult",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [2, 3], "scale": "local"},
+      "themes": ["faith", "the unknown"],
+      "content": ["cult", "madness"],
+      "rewardHooks": {"rank": "formidable", "packTags": ["radiant"]},
+      "llmBrief": "Slow dread: the choirmaster is warm and welcoming; the singers smile too much and forget small things.",
+      "pitch": "the temple choir of {town} has doubled since spring, and {chorister}'s mother now talks backward at supper.",
+      "villain": "choirmaster",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "chorister": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["chorister's daughter", "seamstress"],
+          "greeting": "Mother sang in the choir three weeks. Now she says 'night good' at bedtime."
+        },
+        "choirmaster": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"warmth": [1, 3], "piety": [-3, -1]},
+          "zoneOf": "town",
+          "location": "temple",
+          "titles": ["choirmaster", "cantor"],
+          "fight": "cult_rite",
+          "greeting": "Raise your voice with us, friend. Everyone sounds better in a choir."
+        }
+      },
+      "quest": {
+        "id": "sit_s_backward_choir_q",
+        "title": "The Backward Choir",
+        "summary": "{chorister} wants her mother back from the choir.",
+        "kind": "side",
+        "rank": "formidable",
+        "roles": ["town", "chorister", "choirmaster"],
+        "steps": [
+          {
+            "id": "sit_s_backward_choir_dig",
+            "text": "Find out what the choir is singing.",
+            "objectives": [{"learn": "sit_s_backward_choir_hymn", "count": 2, "text": "Learn what the choir sings"}],
+            "next": "sit_s_backward_choir_choose"
+          },
+          {"id": "sit_s_backward_choir_choose", "text": "The choir sings a door open under the altar. Stop the song."},
+          {
+            "id": "sit_s_backward_choir_rite",
+            "text": "Break the choir's midnight rehearsal before the door opens.",
+            "objectives": [{"defeat": "choirmaster", "text": "Break the inner choir"}],
+            "next": "sit_s_backward_choir_silenced"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_backward_choir_hymn",
+            "text": "{choirmaster} teaches a hymn sung backward that opens a door under the altar, and each night the singers forget more of who they are.",
+            "clues": [
+              {
+                "id": "sit_s_backward_choir_music",
+                "text": "In {choirmaster}'s music: hymns written right to left, in a hand that grows stranger page by page.",
+                "search": {"role": "choirmaster"}
+              },
+              {"id": "sit_s_backward_choir_home", "text": "Folk in {town} say none of the new singers go home after rehearsal.", "rumor": "town"},
+              {
+                "id": "sit_s_backward_choir_hum",
+                "text": "{chorister} hums what her mother sings in her sleep. It is the old evening psalm, backward."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_backward_choir_silenced",
+            "text": "You broke the midnight rehearsal and {choirmaster}'s inner choir with it. The singers wake slowly, but they wake.",
+            "reward": {"coin": 40, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_backward_choir_flat",
+            "text": "You recopied the music with one note wrong. The door never opened; the choir sang flat for a month and went home, puzzled.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "chorister",
+        "clues": [{"clue": "sit_s_backward_choir_hum", "role": "chorister", "ask": "Hum the hymn for us."}],
+        "offer": "She's still my mother. Mostly. Please find out what they're singing."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_backward_choir_silenced",
+          "via": "fight",
+          "role": "chorister",
+          "step": "sit_s_backward_choir_choose",
+          "then": "step:sit_s_backward_choir_rite",
+          "option": "We'll be at the rehearsal tonight."
+        },
+        {
+          "outcome": "sit_s_backward_choir_flat",
+          "via": "sabotage",
+          "role": "chorister",
+          "step": "sit_s_backward_choir_choose",
+          "clues": 2,
+          "option": "Get us into the music room. One wrong note is enough."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_black_rye",
+      "name": "Visions in the Bread",
+      "uses": ["situation", "quest"],
+      "family": "blight",
+      "weight": 10,
+      "tone": {"grim": [1, 3], "weird": [1, 3], "scale": "local"},
+      "themes": ["faith", "hunger"],
+      "content": ["plague", "madness"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["cleansing"]},
+      "llmBrief": "Feverish: half the village sees angels; the midwife is practical; the prophet half-believes; the miller is scared of losing his crop.",
+      "pitch": "half of {village} saw angels last night and the other half saw worse, and {prophet} says it is a blessing.",
+      "villain": "prophet",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "midwife": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["midwife", "wise woman"],
+          "greeting": "Half the village saw angels last night. The other half saw worse. All of them ate the new bread."
+        },
+        "miller": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "personality": {"greed": [1, 2]},
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["miller"],
+          "fight": "blight_brood",
+          "greeting": "Good rye, that. A bit dark. Bread's bread."
+        },
+        "prophet": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"piety": [1, 3], "honesty": [-2, 0]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["hedge prophet", "visionary"],
+          "greeting": "You've not seen them yet? Eat, friend. Eat, and be shown."
+        }
+      },
+      "quest": {
+        "id": "sit_s_black_rye_q",
+        "title": "Visions in the Bread",
+        "summary": "{midwife} wants the visions stopped before someone dies of them.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["village", "midwife", "miller", "prophet"],
+        "steps": [
+          {
+            "id": "sit_s_black_rye_dig",
+            "text": "Find out what is giving {village} its visions.",
+            "objectives": [{"learn": "sit_s_black_rye_rye", "count": 2, "text": "Learn the source of the visions"}],
+            "next": "sit_s_black_rye_choose"
+          },
+          {"id": "sit_s_black_rye_choose", "text": "The rye in {miller}'s loft is black with blight, and {prophet} preaches it. End this."},
+          {
+            "id": "sit_s_black_rye_burn",
+            "text": "Burn out {miller}'s loft, and whatever is breeding in the black rye.",
+            "objectives": [{"defeat": "miller", "text": "Burn out the blight"}],
+            "next": "sit_s_black_rye_burned"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_black_rye_rye",
+            "text": "The rye in {miller}'s loft is black with blight; the bread brings visions, and {prophet} calls them holy so the village will keep eating.",
+            "clues": [
+              {
+                "id": "sit_s_black_rye_loft",
+                "text": "In {miller}'s loft: rye ears swollen black and purple, and something moving under the sacks.",
+                "search": {"role": "miller"}
+              },
+              {"id": "sit_s_black_rye_bread", "text": "Only the folk of {village} who bought the new bread see the visions.", "rumor": "village"},
+              {
+                "id": "sit_s_black_rye_hands",
+                "text": "{midwife} says the visions come with burning hands and feet; she saw the same in a bad rye year as a girl."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_black_rye_burned",
+            "text": "You burned the loft and what crawled in it. The visions fade; {prophet} preaches to an empty barn.",
+            "reward": {"coin": 35, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_black_rye_exposed",
+            "text": "You showed {village} the black rye. They threw out the bread, and {prophet} with it. It will be a hungry winter.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_black_rye_blessed",
+            "text": "You let {prophet} keep his flock for a share of the offerings. The visions go on. So do the funerals.",
+            "reward": {"coin": 45}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "midwife",
+        "clues": [{"clue": "sit_s_black_rye_hands", "role": "midwife", "ask": "What else ails the dreamers?"}],
+        "offer": "Old Mags walked into the millpond to meet an angel. Find out what's in that bread."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_black_rye_burned",
+          "via": "fight",
+          "role": "midwife",
+          "step": "sit_s_black_rye_choose",
+          "then": "step:sit_s_black_rye_burn",
+          "option": "We'll burn out the loft."
+        },
+        {
+          "outcome": "sit_s_black_rye_exposed",
+          "via": "expose",
+          "role": "midwife",
+          "step": "sit_s_black_rye_choose",
+          "clues": 2,
+          "option": "Show everyone the rye. Nobody eats that bread again."
+        },
+        {
+          "outcome": "sit_s_black_rye_blessed",
+          "via": "bargain",
+          "role": "prophet",
+          "step": "sit_s_black_rye_choose",
+          "option": "We'll keep quiet about the rye. What's your flock worth?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_grave_lottery",
+      "name": "The Lucky Draw",
+      "uses": ["situation", "quest"],
+      "family": "lottery",
+      "weight": 10,
+      "tone": {"grim": [2, 3], "weird": [1, 3], "scale": "local"},
+      "themes": ["greed", "the dead"],
+      "content": ["undead", "gambling"],
+      "rewardHooks": {"rank": "formidable", "packTags": ["anti-undead"]},
+      "llmBrief": "Grim fairground: the lottery master is jovial; the lamplighter notices what others won't.",
+      "pitch": "every month a lottery winner in {city} gets a purse of gold and is buried within the week, and the queue for tickets only gets longer.",
+      "villain": "lotterist",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city", "district"]},
+        "lamplighter": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["lamplighter"],
+          "greeting": "Every winner, buried inside a week. And still they queue."
+        },
+        "lotterist": {
+          "kind": "npc",
+          "archetypes": ["outlaw", "mystic"],
+          "personality": {"greed": [2, 3]},
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["lottery master"],
+          "fight": "skeleton_patrol",
+          "greeting": "Everyone wins something, friend. A ticket's only a copper."
+        }
+      },
+      "quest": {
+        "id": "sit_s_grave_lottery_q",
+        "title": "The Lucky Draw",
+        "summary": "{lamplighter} wants to know why the lottery winners die.",
+        "kind": "side",
+        "rank": "formidable",
+        "roles": ["city", "lamplighter", "lotterist"],
+        "steps": [
+          {
+            "id": "sit_s_grave_lottery_dig",
+            "text": "Find out what is wrong with the lottery prize.",
+            "objectives": [{"learn": "sit_s_grave_lottery_gold", "count": 2, "text": "Learn what the prize does"}],
+            "next": "sit_s_grave_lottery_choose"
+          },
+          {"id": "sit_s_grave_lottery_choose", "text": "The prize is grave-gold, and the dead winners guard {lotterist}'s vault. End the draw."},
+          {
+            "id": "sit_s_grave_lottery_vault",
+            "text": "Break into {lotterist}'s vault past the dead who guard it.",
+            "objectives": [{"defeat": "lotterist", "text": "Beat the dead guards"}],
+            "next": "sit_s_grave_lottery_broken"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_grave_lottery_gold",
+            "text": "{lotterist} pays the winners in grave-gold; whoever spends it is dead within a week, and rises to guard his vault.",
+            "clues": [
+              {
+                "id": "sit_s_grave_lottery_dirt",
+                "text": "In {lotterist}'s strongbox: gold crusted with grave-dirt, and a list of winners with a cross by each name.",
+                "search": {"role": "lotterist"}
+              },
+              {
+                "id": "sit_s_grave_lottery_graves",
+                "text": "Gravediggers in {city} say the winners' graves are always empty by the next new moon.",
+                "rumor": "city"
+              },
+              {
+                "id": "sit_s_grave_lottery_lantern",
+                "text": "{lamplighter} saw last month's winner walking at night, grey-faced, carrying a lantern for the lottery master."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_grave_lottery_broken",
+            "text": "You broke the dead guards and threw the grave-gold in the river. The lottery is over; the queue goes home disappointed.",
+            "reward": {"coin": 40, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_grave_lottery_rigged",
+            "text": "You fixed the draw so {lotterist} won his own lottery. He spent the prize before he understood. He guards nothing now.",
+            "reward": {"coin": 30}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "lamplighter",
+        "clues": [{"clue": "sit_s_grave_lottery_lantern", "role": "lamplighter", "ask": "Seen last month's winner about?"}],
+        "offer": "I light the lamps on the lottery street. I see who walks there after midnight. Help me."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_grave_lottery_broken",
+          "via": "fight",
+          "role": "lamplighter",
+          "step": "sit_s_grave_lottery_choose",
+          "then": "step:sit_s_grave_lottery_vault",
+          "option": "We'll break into his vault."
+        },
+        {
+          "outcome": "sit_s_grave_lottery_rigged",
+          "via": "sabotage",
+          "role": "lamplighter",
+          "step": "sit_s_grave_lottery_choose",
+          "clues": 2,
+          "option": "Let's fix the draw. His name comes out of the drum this time."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_kinder_husband",
+      "name": "The Kinder Husband",
+      "uses": ["situation", "quest"],
+      "family": "changeling",
+      "weight": 10,
+      "tone": {"grim": [-1, 2], "weird": [2, 3], "scale": "local"},
+      "themes": ["love", "family"],
+      "content": ["fey"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["nature"]},
+      "llmBrief": "Bittersweet: the changeling is kind and clumsy at being human; the wife is happy and suspicious; the mother wants her real son, whatever he is.",
+      "pitch": "{wife}'s husband came home from the fair in {village} kind, gentle and handy with horses, and {mother} says he is not her son.",
+      "villain": "husband",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "mother": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["mother-in-law"],
+          "greeting": "He said thank you. For his supper. My son never once said thank you."
+        },
+        "wife": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["carter's wife"],
+          "greeting": "He kissed me at the door. Wat hasn't kissed me in nine years."
+        },
+        "husband": {
+          "kind": "npc",
+          "archetypes": ["mystic"],
+          "personality": {"warmth": [2, 3]},
+          "zoneOf": "village",
+          "location": "inn",
+          "titles": ["carter", "husband"],
+          "greeting": "Lovely day. Lovely village. Lovely wife. Isn't she?"
+        }
+      },
+      "quest": {
+        "id": "sit_s_kinder_husband_q",
+        "title": "The Kinder Husband",
+        "summary": "{mother} wants to know who came home in her son's shoes.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["village", "mother", "wife", "husband"],
+        "steps": [
+          {
+            "id": "sit_s_kinder_husband_dig",
+            "text": "Find out what came home from the fair.",
+            "objectives": [{"learn": "sit_s_kinder_husband_swap", "count": 2, "text": "Learn what happened to Wat"}],
+            "next": "sit_s_kinder_husband_choose"
+          },
+          {
+            "id": "sit_s_kinder_husband_choose",
+            "text": "Wat sold his place to the fair folk. The thing in his shoes loves {wife} better than he did. Decide."
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_kinder_husband_swap",
+            "text": "The real Wat sold his place to the fair folk for a purse of gold and stayed under the hill; the changeling took his place for love of {wife}.",
+            "clues": [
+              {
+                "id": "sit_s_kinder_husband_acorn",
+                "text": "In the husband's pockets: an acorn cup, a lock of {wife}'s hair, and a contract signed 'Wat, his mark'.",
+                "search": {"role": "husband"}
+              },
+              {
+                "id": "sit_s_kinder_husband_drovers",
+                "text": "Drovers back from the fair say Wat drank with strangers in green and swore he'd give anything to be free of {village}.",
+                "rumor": "village"
+              },
+              {"id": "sit_s_kinder_husband_horses", "text": "{mother} says her son was afraid of horses, and this one rides like he was born on one."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_kinder_husband_stays",
+            "text": "You told {wife} the truth. She chose the changeling with open eyes. He brings her flowers. Nobody in {village} asks.",
+            "reward": {"coin": 20, "pick": 3, "band": "uncommon"}
+          },
+          {
+            "id": "sit_s_kinder_husband_returned",
+            "text": "You turned the changeling's coat inside out while he slept. He fled to the hill, and Wat was pushed back out, sullen and empty-handed.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_kinder_husband_driven",
+            "text": "You named the changeling before {village}. They drove him off with iron and bells. {wife} lives alone now, and does not thank you.",
+            "reward": {"coin": 15}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "mother",
+        "clues": [{"clue": "sit_s_kinder_husband_horses", "role": "mother", "ask": "Is he different from your son?"}],
+        "offer": "I know my own boy. That isn't him. Find out what it is, and where Wat's gone."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_kinder_husband_stays",
+          "via": "social",
+          "role": "wife",
+          "step": "sit_s_kinder_husband_choose",
+          "clues": 2,
+          "option": "He isn't Wat. Wat sold you. This one chose you. It's your choice now."
+        },
+        {
+          "outcome": "sit_s_kinder_husband_returned",
+          "via": "sabotage",
+          "role": "mother",
+          "step": "sit_s_kinder_husband_choose",
+          "option": "Turn his coat inside out while he sleeps. He'll have to go home."
+        },
+        {
+          "outcome": "sit_s_kinder_husband_driven",
+          "via": "expose",
+          "role": "mother",
+          "step": "sit_s_kinder_husband_choose",
+          "clues": 2,
+          "option": "Tell the village. Bring iron and bells."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_weavers_strike",
+      "name": "The Weavers' Strike",
+      "uses": ["situation", "quest"],
+      "family": "guild_dispute",
+      "weight": 10,
+      "tone": {"grim": [0, 2], "weird": [-3, 0], "scale": "local"},
+      "themes": ["justice", "greed"],
+      "content": ["violence"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["martial"]},
+      "llmBrief": "The weaver is calm and stubborn; the guildmaster is a gambler in a panic; the captain is a professional with no opinions.",
+      "pitch": "{guildmaster} cut the weavers' pay by a third, the looms of {city} have stopped, and {captain}'s men are coming to start them again.",
+      "villain": "guildmaster",
+      "roles": {
+        "city": {"kind": "zone", "zoneKinds": ["city"]},
+        "weaver": {
+          "kind": "npc",
+          "archetypes": ["commoner"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["weaver", "strike leader"],
+          "greeting": "He cut our pay by a third, so we put down our shuttles. Now he's hired swords."
+        },
+        "guildmaster": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"greed": [2, 3], "courage": [-2, 0]},
+          "zoneOf": "city",
+          "location": "guildhall",
+          "titles": ["master of the weavers' guild"],
+          "greeting": "A strike is theft. Of my time."
+        },
+        "captain": {
+          "kind": "npc",
+          "archetypes": ["mercenary"],
+          "zoneOf": "city",
+          "location": "square",
+          "titles": ["strikebreaker captain"],
+          "fight": "bandit_captain",
+          "greeting": "Nothing personal. I'm paid by the head, and I don't mean cloth."
+        }
+      },
+      "quest": {
+        "id": "sit_s_weavers_strike_q",
+        "title": "The Weavers' Strike",
+        "summary": "{weaver} wants fair pay and the strike unbroken.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["city", "weaver", "guildmaster", "captain"],
+        "steps": [
+          {
+            "id": "sit_s_weavers_strike_dig",
+            "text": "Find out why {guildmaster} cut the pay now.",
+            "objectives": [{"learn": "sit_s_weavers_strike_debts", "count": 2, "text": "Learn why the pay was cut"}],
+            "next": "sit_s_weavers_strike_choose"
+          },
+          {
+            "id": "sit_s_weavers_strike_choose",
+            "text": "{guildmaster} is covering gambling debts with the weavers' pay. End the strike, one way or another."
+          },
+          {
+            "id": "sit_s_weavers_strike_line",
+            "text": "Stand on the picket line when {captain}'s men come.",
+            "objectives": [{"defeat": "captain", "text": "Break {captain}'s strikebreakers"}],
+            "next": "sit_s_weavers_strike_held"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_weavers_strike_debts",
+            "text": "{guildmaster} cut the pay to cover his losses at dice, and hired {captain} to break the strike before the guild audits his books.",
+            "clues": [
+              {
+                "id": "sit_s_weavers_strike_ledger",
+                "text": "In {guildmaster}'s ledger: guild money paid to 'sundries' every week, with a gambling-house mark on the receipts.",
+                "search": {"role": "guildmaster"}
+              },
+              {
+                "id": "sit_s_weavers_strike_dice",
+                "text": "Dice players in {city} say {guildmaster} owes the house more than the guild earns in a season.",
+                "rumor": "city"
+              },
+              {
+                "id": "sit_s_weavers_strike_audit",
+                "text": "{weaver} says the guild's books are audited next month, and the master has been very nervous."
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_weavers_strike_audited",
+            "text": "You gave the guild the master's ledger. {guildmaster} was thrown out; the pay came back, and the swords went home unpaid.",
+            "reward": {"coin": 30, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_weavers_strike_held",
+            "text": "You stood on the picket line and broke {captain}'s men. The weavers won the street; the master won nothing.",
+            "reward": {"coin": 35}
+          },
+          {
+            "id": "sit_s_weavers_strike_bought",
+            "text": "You took {guildmaster}'s purse and talked the weavers back to their looms at the lower pay. They will not forget your names.",
+            "reward": {"coin": 50}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "weaver",
+        "clues": [{"clue": "sit_s_weavers_strike_audit", "role": "weaver", "ask": "Why cut your pay now?"}],
+        "offer": "We're not asking for more. Just what we had. Help us keep the line."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_weavers_strike_audited",
+          "via": "expose",
+          "role": "weaver",
+          "step": "sit_s_weavers_strike_choose",
+          "clues": 2,
+          "option": "His ledger shows where your pay went. The guild should see it."
+        },
+        {
+          "outcome": "sit_s_weavers_strike_held",
+          "via": "fight",
+          "role": "weaver",
+          "step": "sit_s_weavers_strike_choose",
+          "then": "step:sit_s_weavers_strike_line",
+          "option": "We'll stand on the line with you."
+        },
+        {
+          "outcome": "sit_s_weavers_strike_bought",
+          "via": "bargain",
+          "role": "guildmaster",
+          "step": "sit_s_weavers_strike_choose",
+          "option": "Pay us, and we'll talk them back to work."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_snoring_coffin",
+      "name": "The Snoring Coffin",
+      "uses": ["situation", "quest"],
+      "family": "smuggling",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [-3, 0], "scale": "local"},
+      "themes": ["greed", "law"],
+      "content": ["smuggling"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["roguish"]},
+      "llmBrief": "Farce: the undertaker is lugubrious; the cousin in the coffin snores; the gate official is very serious.",
+      "pitch": "four funerals a week leave {town} by the east gate, and {official} has noticed that the same mourners weep behind every coffin.",
+      "villain": "undertaker",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "official": {
+          "kind": "npc",
+          "archetypes": ["official"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["gate warden", "excise officer"],
+          "greeting": "Four funerals this week through my gate. This town is not that unhealthy."
+        },
+        "undertaker": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "personality": {"honesty": [-2, 0], "greed": [1, 2]},
+          "zoneOf": "town",
+          "location": "temple",
+          "titles": ["undertaker"],
+          "greeting": "Another poor soul for the far churchyard. Mind the box. Grief is heavy."
+        }
+      },
+      "quest": {
+        "id": "sit_s_snoring_coffin_q",
+        "title": "The Snoring Coffin",
+        "summary": "{official} wants to know what leaves {town} in the coffins.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "official", "undertaker"],
+        "steps": [
+          {
+            "id": "sit_s_snoring_coffin_dig",
+            "text": "Find out what is in the undertaker's coffins.",
+            "objectives": [{"learn": "sit_s_snoring_coffin_brandy", "count": 2, "text": "Learn what the coffins carry"}],
+            "next": "sit_s_snoring_coffin_choose"
+          },
+          {"id": "sit_s_snoring_coffin_choose", "text": "The coffins carry brandy past the gate tax. Deal with the undertaker."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_snoring_coffin_brandy",
+            "text": "{undertaker}'s coffins carry brandy past the gate tax, and the 'corpse' on top is his cousin, who sometimes snores.",
+            "clues": [
+              {
+                "id": "sit_s_snoring_coffin_linings",
+                "text": "In {undertaker}'s workshop: coffins with brandy-stained linings and breathing holes.",
+                "search": {"role": "undertaker"}
+              },
+              {"id": "sit_s_snoring_coffin_sneeze", "text": "The gate guards of {town} swear one coffin sneezed.", "rumor": "town"},
+              {"id": "sit_s_snoring_coffin_mourners", "text": "{official} says the same mourners walk behind every coffin, taking turns to weep."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_snoring_coffin_opened",
+            "text": "You opened a coffin at the gate. Out came brandy and a cousin. {undertaker} paid the back tax, and {town} laughed for a month.",
+            "reward": {"coin": 25}
+          },
+          {"id": "sit_s_snoring_coffin_cut", "text": "You took a cut. The funerals go on, and you are invited to every one.", "reward": {"coin": 35}},
+          {
+            "id": "sit_s_snoring_coffin_wakes",
+            "text": "You talked {undertaker} into paying the tax and selling the brandy openly at wakes. Business has never been better.",
+            "reward": {"coin": 20, "pick": 3, "band": "common"}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "official",
+        "clues": [{"clue": "sit_s_snoring_coffin_mourners", "role": "official", "ask": "Who mourns at these funerals?"}],
+        "offer": "I can't open a coffin without cause. Find me cause."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_snoring_coffin_opened",
+          "via": "expose",
+          "role": "official",
+          "step": "sit_s_snoring_coffin_choose",
+          "clues": 2,
+          "option": "Open the next coffin at the gate. We'll stand beside you."
+        },
+        {
+          "outcome": "sit_s_snoring_coffin_cut",
+          "via": "bargain",
+          "role": "undertaker",
+          "step": "sit_s_snoring_coffin_choose",
+          "option": "We know what's in the boxes. One in ten is ours."
+        },
+        {
+          "outcome": "sit_s_snoring_coffin_wakes",
+          "via": "social",
+          "role": "undertaker",
+          "step": "sit_s_snoring_coffin_choose",
+          "clues": 2,
+          "option": "Pay the tax and sell it at the wakes. Nobody has to lie in a box."
+        }
+      ]
+    },
+    {
+      "id": "sit_s_stable_lord",
+      "name": "Lord of the Stables",
+      "uses": ["situation", "quest"],
+      "family": "impostor",
+      "weight": 10,
+      "tone": {"grim": [-3, 0], "weird": [-3, 0], "scale": "local"},
+      "themes": ["love", "law"],
+      "content": ["fraud"],
+      "rewardHooks": {"rank": "troublesome", "packTags": ["noble"]},
+      "llmBrief": "Romantic comedy: the impostor is sweet and terrified; the herald is a stickler with a soft heart.",
+      "pitch": "'Lord Ashcombe' marries the magistrate's daughter in {town} on Sunday, and {herald} can find no Ashcombe in any roll.",
+      "villain": "suitor",
+      "roles": {
+        "town": {"kind": "zone", "zoneKinds": ["town", "city"]},
+        "herald": {
+          "kind": "npc",
+          "archetypes": ["scholar"],
+          "zoneOf": "town",
+          "location": "square",
+          "titles": ["herald", "keeper of the rolls"],
+          "greeting": "There is no Lord Ashcombe in the rolls. There never was. He marries on Sunday."
+        },
+        "suitor": {
+          "kind": "npc",
+          "archetypes": ["noble"],
+          "personality": {"honesty": [-3, -1], "warmth": [1, 3]},
+          "zoneOf": "town",
+          "location": "inn",
+          "titles": ["Lord Ashcombe", "visiting lord"],
+          "greeting": "Ashcombe. Of the Ashcombes. You'll have heard of us. Surely."
+        }
+      },
+      "quest": {
+        "id": "sit_s_stable_lord_q",
+        "title": "Lord of the Stables",
+        "summary": "{herald} wants the truth about 'Lord Ashcombe' before the wedding.",
+        "kind": "side",
+        "rank": "troublesome",
+        "roles": ["town", "herald", "suitor"],
+        "steps": [
+          {
+            "id": "sit_s_stable_lord_dig",
+            "text": "Find out who 'Lord Ashcombe' really is.",
+            "objectives": [{"learn": "sit_s_stable_lord_groom", "count": 2, "text": "Learn who the lord really is"}],
+            "next": "sit_s_stable_lord_choose"
+          },
+          {"id": "sit_s_stable_lord_choose", "text": "'Lord Ashcombe' is a stable boy in love. Decide what the wedding needs to know."}
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_stable_lord_groom",
+            "text": "'Lord Ashcombe' is a stable boy from two towns over who learned his manners from a book; he truly loves the magistrate's daughter, and she knows.",
+            "clues": [
+              {
+                "id": "sit_s_stable_lord_book",
+                "text": "In his trunk: a book called 'Manners for Gentlemen', much thumbed, and an old stable smock.",
+                "search": {"role": "suitor"}
+              },
+              {
+                "id": "sit_s_stable_lord_carter",
+                "text": "A carter in {town} swears he knew 'his lordship' when he mucked out the stables at the next town's inn.",
+                "rumor": "town"
+              },
+              {"id": "sit_s_stable_lord_crest", "text": "{herald} says the Ashcombe crest on his signet ring is upside down."}
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_stable_lord_unmasked",
+            "text": "You unmasked the stable boy before the magistrate. The wedding is off; the daughter has locked herself in her room.",
+            "reward": {"coin": 25}
+          },
+          {
+            "id": "sit_s_stable_lord_kept",
+            "text": "You kept his secret and helped him learn the rest of the book. He married the girl; the herald corrected the rolls, quietly.",
+            "reward": {"coin": 15, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_stable_lord_squeezed",
+            "text": "You let him know what you knew, and he paid. He'll pay every quarter-day, from his father-in-law's purse.",
+            "reward": {"coin": 40}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "herald",
+        "clues": [{"clue": "sit_s_stable_lord_crest", "role": "herald", "ask": "What's wrong with his papers?"}],
+        "offer": "The rolls are the rolls. If he is no lord, the magistrate must know. Find out who he is."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_stable_lord_unmasked",
+          "via": "expose",
+          "role": "herald",
+          "step": "sit_s_stable_lord_choose",
+          "clues": 2,
+          "option": "He's a stable boy. Here's the smock, and the book."
+        },
+        {
+          "outcome": "sit_s_stable_lord_kept",
+          "via": "social",
+          "role": "herald",
+          "step": "sit_s_stable_lord_choose",
+          "clues": 2,
+          "option": "He loves her and she knows. Can the rolls bend, just once?"
+        },
+        {
+          "outcome": "sit_s_stable_lord_squeezed",
+          "via": "bargain",
+          "role": "suitor",
+          "step": "sit_s_stable_lord_choose",
+          "option": "We know about the stables, my lord. Shall we talk terms?"
+        }
+      ]
+    },
+    {
+      "id": "sit_s_menagerie",
+      "name": "The Hungry Menagerie",
+      "uses": ["situation", "quest"],
+      "family": "menagerie",
+      "weight": 10,
+      "tone": {"grim": [-1, 2], "weird": [-1, 1], "scale": "local"},
+      "themes": ["greed", "hunger"],
+      "content": ["monster"],
+      "rewardHooks": {"rank": "dangerous", "packTags": ["nature"]},
+      "llmBrief": "The farmer is baffled ('stripes!'); the showman is broke and desperate, fond of his beasts and careless of everyone else's.",
+      "pitch": "something with stripes is taking sheep from {village}, and a travelling menagerie has camped at {camp}.",
+      "villain": "showman",
+      "roles": {
+        "village": {"kind": "zone", "zoneKinds": ["village"]},
+        "camp": {"kind": "zone", "zoneKinds": ["camp"]},
+        "farmer": {
+          "kind": "npc",
+          "archetypes": ["local"],
+          "zoneOf": "village",
+          "location": "homes",
+          "titles": ["shepherd", "farmer"],
+          "greeting": "Something with stripes took two ewes last night. Stripes!"
+        },
+        "showman": {
+          "kind": "npc",
+          "archetypes": ["merchant"],
+          "personality": {"greed": [1, 3], "honesty": [-2, 0]},
+          "zoneOf": "camp",
+          "location": "firepit",
+          "titles": ["showman", "menagerie master"],
+          "fight": "beast_pack",
+          "greeting": "Roll up! See the beasts of the far south! Mind the cages."
+        }
+      },
+      "quest": {
+        "id": "sit_s_menagerie_q",
+        "title": "The Hungry Menagerie",
+        "summary": "{farmer} wants the sheep-killer found.",
+        "kind": "side",
+        "rank": "dangerous",
+        "roles": ["village", "camp", "farmer", "showman"],
+        "steps": [
+          {
+            "id": "sit_s_menagerie_track",
+            "text": "Follow the tracks to {camp}, and find out what is killing the sheep.",
+            "mode": "any",
+            "objectives": [
+              {"reach": "camp", "text": "Follow the tracks to {camp}"},
+              {"learn": "sit_s_menagerie_loosed", "count": 2, "text": "Learn what kills the sheep"}
+            ],
+            "next": "sit_s_menagerie_choose"
+          },
+          {
+            "id": "sit_s_menagerie_choose",
+            "text": "{showman} lets his hungry beasts loose at night. Decide how it ends.",
+            "flags": ["sit_s_menagerie_tracked"]
+          },
+          {
+            "id": "sit_s_menagerie_cage",
+            "text": "Drive the hungry beasts of {camp} back into their cages.",
+            "objectives": [{"defeat": "showman", "text": "Face the menagerie's beasts"}],
+            "next": "sit_s_menagerie_caged"
+          }
+        ],
+        "conclusions": [
+          {
+            "id": "sit_s_menagerie_loosed",
+            "text": "{showman} lets his starving beasts loose at night to feed on {village}'s sheep, because he can't afford meat.",
+            "clues": [
+              {
+                "id": "sit_s_menagerie_ropes",
+                "text": "Behind {showman}'s wagons: open cages, cut ropes, and an empty meat larder.",
+                "search": {"role": "showman"}
+              },
+              {
+                "id": "sit_s_menagerie_roar",
+                "text": "Shepherds of {village} heard a lion roar and laughed, until the sheep stopped coming home.",
+                "rumor": "village"
+              },
+              {"id": "sit_s_menagerie_collar", "text": "{farmer} found a brass collar in the field, engraved 'Property of the Marvellous Menagerie'."},
+              {
+                "id": "sit_s_menagerie_tracks",
+                "text": "At {camp}: big cat tracks leading from the cages to the sheep-fields, and back again before dawn.",
+                "flag": "sit_s_menagerie_tracked"
+              }
+            ]
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "sit_s_menagerie_caged",
+            "text": "You fought the hungry beasts back into their cages. {showman} paid for the sheep with his best wagon.",
+            "reward": {"coin": 35, "pick": 3, "band": "common"}
+          },
+          {
+            "id": "sit_s_menagerie_fed",
+            "text": "You paid for a month's meat for the menagerie. The beasts are fat and sleepy, and the show moves on.",
+            "reward": {"coin": 15}
+          },
+          {
+            "id": "sit_s_menagerie_fined",
+            "text": "You showed the reeve the cut ropes. {showman} was fined everything he had, and the beasts were sold to a lord's park.",
+            "reward": {"coin": 25}
+          }
+        ]
+      },
+      "dialogue": {
+        "giver": "farmer",
+        "clues": [{"clue": "sit_s_menagerie_collar", "role": "farmer", "ask": "Find anything in the fields?"}],
+        "offer": "Wolves I know. Foxes I know. Stripes I do not know. Find out what it is."
+      },
+      "resolutions": [
+        {
+          "outcome": "sit_s_menagerie_caged",
+          "via": "fight",
+          "role": "farmer",
+          "step": "sit_s_menagerie_choose",
+          "then": "step:sit_s_menagerie_cage",
+          "option": "We'll go and pen them up ourselves."
+        },
+        {
+          "outcome": "sit_s_menagerie_fed",
+          "via": "bargain",
+          "role": "showman",
+          "step": "sit_s_menagerie_choose",
+          "cost": 25,
+          "option": "Here's meat money for a month. Keep them caged."
+        },
+        {
+          "outcome": "sit_s_menagerie_fined",
+          "via": "expose",
+          "role": "farmer",
+          "step": "sit_s_menagerie_choose",
+          "clues": 2,
+          "option": "Take these cut ropes to the reeve."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "_comment": "NPC specs (world content data specs doc, NPC section). Personality axes run -3 to +3; an archetype gives each axis a range (unlisted axes roll -1 to 1), a named NPC pins them. Attitude to the party runs -100 to 100; its band moves every check's DC. Archetypes fill the NPC slots areas.json names by role; named NPCs are placed when the campaign starts. Every number here is a first-pass placeholder.",
+  "axes": [
+    { "id": "warmth", "low": "cold", "high": "warm" },
+    { "id": "honesty", "low": "sly", "high": "honest" },
+    { "id": "courage", "low": "timid", "high": "brave" },
+    { "id": "greed", "low": "generous", "high": "greedy" },
+    { "id": "piety", "low": "irreverent", "high": "pious" },
+    { "id": "curiosity", "low": "incurious", "high": "nosy" },
+    { "id": "temper", "low": "patient", "high": "hot-tempered" }
+  ],
+  "attitudeBands": [
+    { "id": "hostile", "min": -100, "dc": 5 },
+    { "id": "unfriendly", "min": -59, "dc": 2 },
+    { "id": "neutral", "min": -19, "dc": 0 },
+    { "id": "friendly", "min": 20, "dc": -2 },
+    { "id": "helpful", "min": 60, "dc": -5 }
+  ],
+  "dispositionAttitude": { "friendly": 30, "neutral": 0, "wary": -30 },
+  "archetypes": [
+    {
+      "id": "guard", "roles": ["guard", "toll keeper", "off-duty soldier", "captain of the guard", "sergeant", "soldier"],
+      "personality": { "courage": [1, 3], "honesty": [0, 2], "temper": [0, 2] },
+      "rumours": 1, "coin": [5, 20], "fight": "bandit_ambush", "tags": ["law"]
+    },
+    {
+      "id": "innkeeper", "roles": ["innkeeper", "server", "camp cook"],
+      "personality": { "warmth": [0, 3], "greed": [0, 2], "curiosity": [0, 2] },
+      "rumours": 2, "coin": [10, 40], "services": ["room"], "roomPrice": 5, "tags": ["townsfolk"]
+    },
+    {
+      "id": "merchant", "roles": ["merchant", "peddler", "fishmonger", "spice trader", "tinker", "smith", "apprentice", "fence"],
+      "personality": { "greed": [1, 3], "honesty": [-2, 1], "curiosity": [0, 2] },
+      "rumours": 1, "coin": [20, 60], "tags": ["townsfolk", "trade"]
+    },
+    {
+      "id": "priest", "roles": ["priest", "acolyte", "pilgrim", "sexton", "shrine keeper", "bishop"],
+      "personality": { "piety": [1, 3], "warmth": [0, 2], "greed": [-2, 0] },
+      "rumours": 1, "coin": [0, 15], "services": ["healing"], "healPrice": 10, "tags": ["faith"]
+    },
+    {
+      "id": "official", "roles": ["town crier", "steward", "reeve", "guildmaster", "clerk", "elder", "noble", "courtier"],
+      "personality": { "curiosity": [0, 3], "honesty": [-1, 2], "greed": [0, 2] },
+      "rumours": 3, "coin": [10, 30], "tags": ["townsfolk"]
+    },
+    {
+      "id": "local", "roles": ["farmer", "farmhand", "miller", "smallholder", "goatherd", "gravedigger", "hunter", "woodcutter", "trapper", "hermit", "shepherd", "porter", "dockhand"],
+      "personality": { "warmth": [-1, 2], "curiosity": [-2, 1] },
+      "rumours": 1, "coin": [0, 10], "knowsSecrets": true, "tags": ["local"]
+    },
+    {
+      "id": "noble", "roles": ["baron", "lady of the manor", "landed knight", "dowager", "heir apparent"],
+      "personality": { "courage": [0, 2], "greed": [0, 3], "warmth": [-2, 1] },
+      "rumours": 2, "coin": [40, 120], "tags": ["gentry"]
+    },
+    {
+      "id": "mercenary", "roles": ["sellsword", "free captain", "hired blade", "company sergeant"],
+      "personality": { "courage": [1, 3], "greed": [1, 3], "temper": [0, 2] },
+      "rumours": 1, "coin": [10, 50], "fight": "bandit_captain", "tags": ["sword"]
+    },
+    {
+      "id": "scholar", "roles": ["scholar", "alchemist", "archivist", "astrologer", "physician"],
+      "personality": { "curiosity": [2, 3], "courage": [-2, 0], "honesty": [-1, 2] },
+      "rumours": 2, "coin": [10, 40], "knowsSecrets": true, "tags": ["learned"]
+    },
+    {
+      "id": "outlaw", "roles": ["smuggler", "poacher", "highwayman", "fence of stolen goods", "deserter"],
+      "personality": { "honesty": [-3, 0], "courage": [0, 2], "greed": [0, 3] },
+      "rumours": 2, "coin": [5, 40], "fight": "bandit_ambush", "tags": ["outlaw"]
+    },
+    {
+      "id": "mystic", "roles": ["hedge witch", "wise woman", "seer", "druid", "bone reader"],
+      "personality": { "piety": [-1, 3], "curiosity": [1, 3], "warmth": [-2, 2] },
+      "rumours": 2, "coin": [0, 20], "services": ["healing"], "healPrice": 8, "knowsSecrets": true, "tags": ["lore"]
+    },
+    {
+      "id": "commoner", "roles": [],
+      "personality": {},
+      "rumours": 1, "coin": [0, 10], "tags": []
+    }
+  ],
+  "fallbackArchetype": "commoner",
+  "npcs": [
+    {
+      "id": "brother_aldric", "name": "Brother Aldric", "role": "priest", "archetype": "priest",
+      "placement": { "kinds": ["town", "village"], "location": "chapel" },
+      "personality": { "warmth": 2, "honesty": -2, "courage": -1, "greed": 0, "piety": 1, "curiosity": 1, "temper": -1 },
+      "attitude": 10, "dialogue": "aldric", "knowsSecrets": false, "fight": "skeleton_patrol",
+      "guardsSecret": true, "exposedFlag": "found_cult", "tags": ["cult"]
+    },
+    {
+      "id": "captain_hollis", "name": "Captain Hollis", "role": "captain of the guard", "archetype": "guard",
+      "placement": { "kinds": ["city", "town"], "location": "keep" },
+      "personality": { "warmth": -1, "honesty": 3, "courage": 3, "greed": -2, "piety": 0, "curiosity": 1, "temper": 1 },
+      "attitude": 0, "dialogue": "hollis", "tags": ["law", "quest_giver"]
+    }
+  ],
+  "_backgroundsComment": "Hero backgrounds: one per hero, rolled when they join (classes listed roll it three times as often) and editable with AdvHeroBackground. Flavour only: they unlock dialogue options (conditions.backgrounds) and their tags are what the story generator's personal hooks bind to. Tags share the trope and archetype vocabulary (law, faith, trade, outlaw, court, cult, wilds, lore, war).",
+  "backgrounds": [
+    { "id": "soldier", "name": "Soldier", "text": "Marched under a banner once, and still stands like it.", "tags": ["law", "war"], "classes": ["warrior"] },
+    { "id": "acolyte", "name": "Acolyte", "text": "Raised in a temple; knows the litanies and the people who mumble them.", "tags": ["faith", "cult"], "classes": ["cleric"] },
+    { "id": "outlaw", "name": "Outlaw", "text": "Has a price on their head somewhere, and friends in low places.", "tags": ["outlaw", "law"], "classes": ["rogue"] },
+    { "id": "guild_child", "name": "Guild child", "text": "Grew up behind a counter, counting other people's coin.", "tags": ["trade"] },
+    { "id": "scholar", "name": "Scholar", "text": "Left a library with more questions than they came in with.", "tags": ["lore"], "classes": ["magus"] },
+    { "id": "hedge_witch", "name": "Hedge-born", "text": "Raised at the edge of the woods by someone the village feared.", "tags": ["wilds", "faith"], "classes": ["sorcerer"] },
+    { "id": "courtier", "name": "Courtier", "text": "Fell from a great house, but still knows which fork to use.", "tags": ["court", "law"] },
+    { "id": "hunter", "name": "Hunter", "text": "Knows the old roads, the tracks on them and what made the tracks.", "tags": ["wilds"] }
+  ]
+}

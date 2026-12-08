@@ -1,0 +1,53 @@
+{
+  "_comment": "Quests (story step 1). A quest has roles (who and where it is about: 'npc' for a named NPC, 'zoneOf' another role's zone, 'zoneKinds' a zone of those kinds), steps with objectives (one of flag, talk, reach, clear, win, defeat, learn, coin; 'mode': 'any' or all), conclusions with their clues, outcomes with rewards (and 'clocks' moved, 'reputation' changed: story step 2), and an optional deadline. A step's 'next' is a step or an outcome; a step without one waits for a quest effect in dialogue or a verb. Clues come from 'clue' effects in dialogue and verbs, a careful search ('search': { 'role', 'at' }), a rumour in a role's zone ('rumor': role), or a story flag ('flag'). Text can name roles as {role}. The Three Clue Rule: whatever a step needs the party to work out has 3 or more clues. The generator will write this same shape; the LLM will rewrite only the text.",
+  "quests": [
+    {
+      "id": "missing_folk",
+      "title": "The Missing Folk",
+      "summary": "{giver} wants to know who is taking folk on the roads near {place}.",
+      "kind": "side",
+      "rank": "dangerous",
+      "roles": {
+        "giver": { "npc": "captain_hollis" },
+        "culprit": { "npc": "brother_aldric" },
+        "place": { "zoneOf": "culprit" }
+      },
+      "steps": [
+        {
+          "id": "investigate",
+          "text": "Folk are going missing on the roads near {place}. Find out who is behind it: {giver} pays for proof, not stories.",
+          "mode": "any",
+          "objectives": [
+            { "learn": "priest_behind_it", "count": 2, "text": "Gather clues to who is behind it" },
+            { "flag": "found_cult", "text": "Find where the missing are taken" }
+          ],
+          "next": "report"
+        },
+        {
+          "id": "report",
+          "text": "You know enough: {culprit} is behind it. Take the proof to {giver}, or let {culprit} buy your silence."
+        }
+      ],
+      "conclusions": [
+        {
+          "id": "priest_behind_it",
+          "text": "{culprit}, the chapel's priest, is behind the disappearances.",
+          "clues": [
+            { "id": "aldric_nervous", "text": "{culprit}'s smile never reaches his eyes, and he hurries you off when you press him." },
+            { "id": "old_well", "text": "Folk in {place} say the old well behind the chapel is cursed, and the missing were last seen near it.", "rumor": "place" },
+            { "id": "chapel_ledger", "text": "Hidden in the chapel: a ledger of names. Every one of the missing is in it, marked with the sign of a well.", "search": { "role": "culprit" } },
+            { "id": "cult_below", "text": "Under the well: a hidden shrine, and fresh signs of the missing.", "flag": "found_cult" }
+          ]
+        }
+      ],
+      "outcomes": [
+        { "id": "exposed", "text": "You laid the proof before {giver}. The garrison moves on the chapel.", "reward": { "coin": 50, "pick": 3, "band": "uncommon" }, "flags": ["cult_exposed"],
+          "clocks": { "the_well_hungers": -6 }, "reputation": { "garrison": 20, "well_cult": -30 } },
+        { "id": "sided_with_cult", "text": "You took {culprit}'s silver and told {giver} nothing. The roads stay dangerous.", "reward": { "coin": 80 }, "flags": ["cult_protected"],
+          "clocks": { "the_well_hungers": 1 }, "reputation": { "well_cult": 30, "garrison": -20 } },
+        { "id": "too_late", "text": "You took too long. The disappearances stop, and so does any hope of finding the missing.", "failed": true }
+      ],
+      "deadline": { "days": 12, "outcome": "too_late" }
+    }
+  ]
+}
