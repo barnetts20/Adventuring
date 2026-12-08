@@ -550,4 +550,126 @@ bool FSimSaveProfileTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSimWorldDangerScaleTest, "Adventuring.Sim.World.DangerScale", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSimWorldDangerScaleTest::RunTest(const FString& Parameters)
+{
+	FSaveTestData Data;
+	if (!SaveTestLoad(*this, Data, false)) { return false; }
+	const FSimWorldRules& Rules = Data.WorldRules;
+
+	// Two tiers a level band, L1 to L20; the party's level adds danger everywhere.
+	const int32 Expected[] = { 1, 1, 5, 5, 11, 11, 16, 16, 20, 20 };
+	for (int32 Tier = 1; Tier <= 10; ++Tier)
+	{
+		TestEqual(FString::Printf(TEXT("tier %d's level"), Tier), Rules.LevelFor(Tier), Expected[Tier - 1]);
+	}
+	TestEqual(TEXT("L1 party adds nothing"), Rules.PartyDanger(1), 0);
+	TestEqual(TEXT("L4 party adds nothing"), Rules.PartyDanger(4), 0);
+	TestEqual(TEXT("L5 party: a band"), Rules.PartyDanger(5), 2);
+	TestEqual(TEXT("L10 party: a band"), Rules.PartyDanger(10), 2);
+	TestEqual(TEXT("L11 party: two bands"), Rules.PartyDanger(11), 4);
+	TestEqual(TEXT("L16 party: three bands"), Rules.PartyDanger(16), 6);
+	TestEqual(TEXT("L20 party: four bands"), Rules.PartyDanger(20), 8);
+	TestTrue(TEXT("the doom drawing near adds danger"), Rules.DangerFromDoom > 0);
+
+	// Every tier fields fights at its level, and every one is a real scenario.
+	FSimRng Rng(77, 1);
+	for (int32 Tier = 1; Tier <= Rules.MaxDanger; ++Tier)
+	{
+		for (int32 Draw = 0; Draw < 40; ++Draw)
+		{
+			const FName Scenario = SimWorld::PickHostile(Rules, Tier, Rng);
+			if (!TestTrue(FString::Printf(TEXT("tier %d: '%s' is a scenario"), Tier, *Scenario.ToString()), Data.Content.FindScenario(Scenario) != nullptr)
+				|| !TestEqual(FString::Printf(TEXT("tier %d: '%s' is at the tier's level"), Tier, *Scenario.ToString()),
+					SimArea::ScenarioAtLevel(Scenario, Rules.LevelFor(Tier)), Scenario))
+			{
+				return false;
+			}
+		}
+	}
+	TestEqual(TEXT("a suffix swaps"), SimArea::ScenarioAtLevel(FName(TEXT("beast_pack_l5")), 20), FName(TEXT("beast_pack_l20")));
+	TestEqual(TEXT("no suffix: as it was"), SimArea::ScenarioAtLevel(FName(TEXT("arena")), 20), FName(TEXT("arena")));
+
+	int32 Rescaled = 0;
+	for (uint64 Seed = 1; Seed <= 3; ++Seed)
+	{
+		FSimWorldCampaign Campaign;
+		TArray<FString> Errors;
+		Campaign.StoryRules = Data.StoryRules;
+		if (!TestTrue(TEXT("starts"), Campaign.Start(Data.WorldRules, Data.AreaRules, Data.NpcRules, Seed, Errors))) { return false; }
+		Campaign.SetSenses(SimArea::Senses(Data.Utility, Data.Sheets, Data.Party));
+		FSimPartyState Party = Data.Party;
+
+		// At the start: near zones L1, the far ones L5 at most (distance only).
+		TestEqual(TEXT("the start zone is level 1"), Campaign.ZoneLevel(Campaign.World.Start), 1);
+		int32 Highest = 0;
+		for (const FSimWorldZone& Zone : Campaign.World.Zones)
+		{
+			Highest = FMath::Max(Highest, Campaign.ZoneLevel(Zone.Index));
+		}
+		TestTrue(TEXT("a new campaign tops out at level 5"), Highest <= 5);
+
+		// Distance still counts as the party grows: at each band, near zones meet the party's band and far ones the next.
+		const int32 Bands[] = { 5, 11, 16, 20 };
+		for (const int32 Level : Bands)
+		{
+			Campaign.SetPartyLevel(Level);
+			TestEqual(FString::Printf(TEXT("L%d party: the start zone is at the party's band"), Level), Campaign.ZoneLevel(Campaign.World.Start), Level);
+			for (const FSimWorldZone& Zone : Campaign.World.Zones)
+			{
+				TestTrue(FString::Printf(TEXT("L%d party: %s is at or above it"), Level, *Zone.Name), Campaign.ZoneLevel(Zone.Index) >= Level);
+			}
+		}
+		Campaign.SetPartyLevel(1);
+		SaveTestPlay(Campaign, Party, Data, 1);
+		if (Campaign.Phase == ESimCampaignPhase::Over)
+		{
+			continue;
+		}
+
+		// Level 11: areas the party comes back into or reaches are rescaled; their fights are real scenarios at the level.
+		Campaign.SetPartyLevel(11);
+		SaveTestPlay(Campaign, Party, Data, 2);
+		for (const TPair<int32, FSimArea>& Pair : Campaign.Areas)
+		{
+			Rescaled += Pair.Value.Level >= 11 ? 1 : 0;
+			for (const FSimAreaLocation& Location : Pair.Value.Locations)
+			{
+				for (const FName Scenario : { Location.WanderScenario, Location.FailScenario })
+				{
+					TestTrue(FString::Printf(TEXT("'%s' is a scenario"), *Scenario.ToString()), Scenario.IsNone() || Data.Content.FindScenario(Scenario) != nullptr);
+					TestTrue(FString::Printf(TEXT("'%s' is at its area's level"), *Scenario.ToString()), Scenario.IsNone()
+						|| SimArea::ScenarioAtLevel(Scenario, Pair.Value.Level) == Scenario);
+				}
+			}
+		}
+		const FSimArea* Here = Campaign.CurrentArea();
+		TestTrue(TEXT("the area the party stands in is at its zone's level"), !Here || Campaign.Phase != ESimCampaignPhase::InArea
+			|| Here->Level == Campaign.ZoneLevel(Campaign.Zone));
+
+		// The danger level and each area's level come back from a save, and play goes on alike.
+		FSimWorldCampaign Loaded;
+		FSimPartyState LoadedParty;
+		FString Json;
+		if (!SaveTestRoundTrip(*this, Data, Campaign, Party, Loaded, LoadedParty, Json)) { return false; }
+		TestEqual(TEXT("the danger level came back"), Loaded.DangerPartyLevel, 11);
+		TestEqual(TEXT("progress danger came back"), Loaded.ProgressDanger(), Campaign.ProgressDanger());
+		for (const TPair<int32, FSimArea>& Pair : Campaign.Areas)
+		{
+			const FSimArea* Other = Loaded.Areas.Find(Pair.Key);
+			TestTrue(FString::Printf(TEXT("%s came back at level %d"), *Pair.Value.Name, Pair.Value.Level), Other && Other->Level == Pair.Value.Level);
+		}
+		SaveTestPlay(Campaign, Party, Data, 1);
+		SaveTestPlay(Loaded, LoadedParty, Data, 1);
+		FString A;
+		FString B;
+		FString Error;
+		SimSave::WriteCampaign(Campaign, &Party, 3, A, Error);
+		SimSave::WriteCampaign(Loaded, &LoadedParty, 3, B, Error);
+		TestTrue(FString::Printf(TEXT("seed %llu: a loaded run plays on like the saved one"), Seed), A == B);
+	}
+	TestTrue(TEXT("some area was rescaled to level 11 or more"), Rescaled > 0);
+	return true;
+}
+
 #endif

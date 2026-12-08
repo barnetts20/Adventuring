@@ -217,7 +217,7 @@ where you have been show as "?" until you go there.
 | `AdvWorldLog` | Print the world journal |
 
 The rules data is `SimData/world.json` (map, routes, travel encounters), `SimData/areas.json` (locations, people,
-events), the NPC specs (`npcs.json`, `interactions.json`, `dialogue.json`) and the zone blueprints (`buildings.json`). Zones far from the start are danger 3 and generate level 5 areas, which a level 1 party will find deadly.
+events), the NPC specs (`npcs.json`, `interactions.json`, `dialogue.json`) and the zone blueprints (`buildings.json`). Zone danger (1-10) is distance from the start, plus warning signs from the story clocks, plus campaign progress (the party's level band, and +1 once the main clock is half full); two tiers per level band put a zone's fights at L1, L5, L11, L16 or L20 (`world.json`). At the start, far zones are level 5 and deadly to a level 1 party; as the party levels, near zones match its band and far ones sit a band above. An area takes its zone's level of the moment each time the party enters it, and a dungeon keeps the level it was built at. Debug: `AdvPartyLevel 11` sets the party's level, and `AdvDanger` lists each zone's danger and level.
 
 ### Deck manager (K)
 

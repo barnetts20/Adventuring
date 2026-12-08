@@ -441,6 +441,26 @@ bool FSimAreaRules::Validate(const FSimWorldRules& World, const FSimContent& Con
 			}
 		}
 	}
+	// Hostile pools: a tier's fights are at that tier's level, and each family has every level (areas are rescaled as danger moves).
+	for (const TPair<int32, TArray<FName>>& Pool : World.Hostile)
+	{
+		const int32 TierLevel = World.LevelFor(Pool.Key);
+		for (const FName Scenario : Pool.Value)
+		{
+			if (SimArea::ScenarioAtLevel(Scenario, TierLevel) != Scenario)
+			{
+				OutErrors.Add(FString::Printf(TEXT("world.json: hostile tier %d is level %d, but '%s' is another level"), Pool.Key, TierLevel, *Scenario.ToString()));
+			}
+			for (const int32 Level : Levels)
+			{
+				const FName AtLevel = SimArea::ScenarioAtLevel(Scenario, Level);
+				if (!Content.FindScenario(AtLevel))
+				{
+					OutErrors.Add(FString::Printf(TEXT("world.json: hostile '%s' has no level %d scenario ('%s')"), *Scenario.ToString(), Level, *AtLevel.ToString()));
+				}
+			}
+		}
+	}
 	return OutErrors.Num() == StartErrors;
 }
 
@@ -489,8 +509,44 @@ FSimSense FSimPartySenses::BestFor(const TArray<FName>& CheckSkills, FName& OutS
 
 namespace SimArea
 {
+	FName ScenarioAtLevel(FName Scenario, int32 Level)
+	{
+		const FString Id = Scenario.ToString();
+		int32 Cut = Id.Len();
+		while (Cut > 0 && FChar::IsDigit(Id[Cut - 1]))
+		{
+			--Cut;
+		}
+		if (Scenario.IsNone() || Cut == Id.Len() || Cut < 3 || Id.Mid(Cut - 2, 2) != TEXT("_l"))
+		{
+			return Scenario;
+		}
+		return FName(*FString::Printf(TEXT("%s%d"), *Id.Left(Cut), Level));
+	}
+
+	bool Rescale(const FSimAreaRules& Rules, FSimArea& Area, int32 Level)
+	{
+		Level = FMath::Max(1, Level);
+		if (Area.Level == Level)
+		{
+			return false;
+		}
+		const int32 DCShift = (Level - 1) / 2 - (Area.Level - 1) / 2;
+		for (FSimAreaLocation& Location : Area.Locations)
+		{
+			Location.WanderScenario = ScenarioAtLevel(Location.WanderScenario, Level);
+			Location.FailScenario = ScenarioAtLevel(Location.FailScenario, Level);
+			if (!Location.Event.IsNone())
+			{
+				Location.EventCheck.DC += DCShift;
+			}
+		}
+		Area.Level = Level;
+		return true;
+	}
+
 	bool Generate(const FSimAreaRules& Rules, const FSimWorldRules& WorldRules, const FSimWorld& World, int32 ZoneIndex,
-		FSimArea& OutArea, TArray<FString>& OutErrors)
+		FSimArea& OutArea, TArray<FString>& OutErrors, int32 DangerBonus)
 	{
 		OutArea = FSimArea();
 		if (!World.Zones.IsValidIndex(ZoneIndex))
@@ -509,7 +565,8 @@ namespace SimArea
 		OutArea.Zone = ZoneIndex;
 		OutArea.Kind = Zone.Kind;
 		OutArea.Name = Zone.Name;
-		OutArea.Level = WorldRules.LevelFor(Zone.Danger);
+		const int32 Danger = FMath::Clamp(Zone.Danger + DangerBonus, 1, FMath::Max(1, WorldRules.MaxDanger));
+		OutArea.Level = WorldRules.LevelFor(Danger);
 		OutArea.Seed = Zone.Seed;
 
 		// Which locations: the exit, the required ones, some optional ones, and any a hidden entrance needs.
@@ -630,7 +687,7 @@ namespace SimArea
 			}
 			if (Location.Role == ESimLocationRole::Wild && Rng.RangeInclusive(1, 100) <= Def->WanderPercent)
 			{
-				Location.WanderScenario = SimWorld::PickHostile(WorldRules, Zone.Danger, Rng);
+				Location.WanderScenario = SimWorld::PickHostile(WorldRules, Danger, Rng);
 			}
 			if (Rng.RangeInclusive(1, 100) <= Def->EventPercent)
 			{
@@ -655,7 +712,7 @@ namespace SimArea
 					Location.Fail = Event.Fail;
 					if (Event.Fail == ESimAreaOutcome::Fight)
 					{
-						Location.FailScenario = Event.FightFamily.IsNone() ? SimWorld::PickHostile(WorldRules, Zone.Danger, Rng)
+						Location.FailScenario = Event.FightFamily.IsNone() ? SimWorld::PickHostile(WorldRules, Danger, Rng)
 							: AreaFamilyScenario(Event.FightFamily, OutArea.Level);
 					}
 				}

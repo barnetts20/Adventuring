@@ -204,6 +204,8 @@ struct ADVENTURINGSIM_API FSimWorldCampaign
 	double BakeSeconds = 0.0;
 	/** The zone the party travelled in from: it arrives on that road. */
 	int32 CameFrom = INDEX_NONE;
+	/** The party's level (the game's; saved with the campaign as partyLevel): campaign progress for zone danger. */
+	int32 DangerPartyLevel = 1;
 
 	/** Starts a campaign in a new world: the party in the start zone's area, at its exit. Named NPCs are placed first. */
 	bool Start(const FSimWorldRules& InRules, const FSimAreaRules& InAreaRules, const FSimNpcRules& InNpcRules, uint64 Seed, TArray<FString>& OutErrors);
@@ -219,8 +221,21 @@ struct ADVENTURINGSIM_API FSimWorldCampaign
 	/** The current zone's area (built on first entry). */
 	const FSimArea* CurrentArea() const { return Areas.Find(Zone); }
 	const FSimZoneState* CurrentZoneState() const { return ZoneStates.Find(Zone); }
-	/** The area of a zone, built from the zone's seed the first time it's asked for. */
+	/** The area of a zone, built from the zone's seed the first time it's asked for (at the zone's level of the moment). */
 	const FSimArea* AreaOf(int32 ZoneIndex, TArray<FString>& OutErrors);
+
+	// ---- Danger (world.json: distance, warning signs and campaign progress) ----
+
+	/** Sets the party's level; zones' danger follows it the next time the party comes into them. */
+	void SetPartyLevel(int32 Level) { DangerPartyLevel = FMath::Max(1, Level); }
+	/** Danger campaign progress adds to every zone: the party's level and the primary clock's doom drawing near. */
+	int32 ProgressDanger() const;
+	/** A zone's danger now: its distance and warning signs (World.Zones' Danger) plus ProgressDanger, capped. */
+	int32 ZoneDanger(int32 ZoneIndex) const;
+	/** The level a zone's fights are at now (Rules.LevelFor(ZoneDanger)). */
+	int32 ZoneLevel(int32 ZoneIndex) const;
+	/** Rescales a built area to a level (SimArea::Rescale); for loading a save. False if there's no such area. */
+	bool SetAreaLevel(int32 ZoneIndex, int32 Level);
 
 	// ---- Walkable areas ----
 

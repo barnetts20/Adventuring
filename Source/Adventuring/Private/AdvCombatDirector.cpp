@@ -16,6 +16,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/Paths.h"
 #include "SimArea.h"
+#include "SimFormulas.h"
 #include "SimChecks.h"
 #include "SimContentLoader.h"
 #include "SimDebugText.h"
@@ -2077,12 +2078,82 @@ void AAdvCombatDirector::RecordCampaignInProfile(ESimCampaignOutcome Outcome)
 	ProfileSave->Save();
 }
 
+bool AAdvCombatDirector::SetWorldPartyLevel(int32 Level, FString& OutMessage)
+{
+	Level = FMath::Clamp(Level, SimFormulas::MinLevel, SimFormulas::MaxLevel);
+	if (!bHasWorld)
+	{
+		OutMessage = TEXT("No world campaign (AdvSaga or AdvWorld first)");
+		return false;
+	}
+	if (!EnsureWorldParty(OutMessage))
+	{
+		return false;
+	}
+	TArray<FName> Heroes;
+	for (const FSimHeroState& Hero : Party.Heroes)
+	{
+		Heroes.Add(Hero.TemplateId);
+	}
+	FSimPartyState Fresh;
+	TArray<FString> LevelErrors;
+	if (!SimCampaign::CreateParty(Content, Heroes, Level, static_cast<uint64>(Seed), 0, WorldPartyRules(), Fresh, LevelErrors) || Fresh.Heroes.Num() != Party.Heroes.Num())
+	{
+		OutMessage = LevelErrors.Num() > 0 ? LevelErrors[0] : FString(TEXT("The party could not be built at that level"));
+		return false;
+	}
+	for (int32 Index = 0; Index < Party.Heroes.Num(); ++Index)
+	{
+		FSimHeroState& Hero = Party.Heroes[Index];
+		Hero.BaseMaxHP = Fresh.Heroes[Index].BaseMaxHP;
+		Hero.ResourceMax = Fresh.Heroes[Index].ResourceMax;
+		if (!Hero.bDead)
+		{
+			Hero.HP = Hero.MaxHP(WorldPartyRules());
+		}
+	}
+	PartyLevel = Level;
+	WorldCampaign.SetPartyLevel(PartyLevel);
+	if (WorldCampaign.Phase == ESimCampaignPhase::InArea)
+	{
+		// The zone the party stands in moves now, not on the next visit.
+		WorldCampaign.SetAreaLevel(WorldCampaign.Zone, WorldCampaign.ZoneLevel(WorldCampaign.Zone));
+	}
+	OutMessage = FString::Printf(TEXT("The party is level %d: campaign progress adds %d danger to every zone (areas rescale as you enter them)"),
+		PartyLevel, WorldCampaign.ProgressDanger());
+	return true;
+}
+
+TArray<FString> AAdvCombatDirector::DangerSummary() const
+{
+	TArray<FString> Lines;
+	if (!bHasWorld)
+	{
+		Lines.Add(TEXT("No world campaign"));
+		return Lines;
+	}
+	Lines.Add(FString::Printf(TEXT("Party level %d, campaign progress +%d danger"), PartyLevel, WorldCampaign.ProgressDanger()));
+	for (const FSimWorldZone& Zone : WorldCampaign.World.Zones)
+	{
+		if (!WorldCampaign.Knowledge.IsKnown(Zone.Index))
+		{
+			continue;
+		}
+		const FSimArea* Area = WorldCampaign.Areas.Find(Zone.Index);
+		Lines.Add(FString::Printf(TEXT("  %s: danger %d -> %d, level %d%s"), *Zone.Name, Zone.Danger, WorldCampaign.ZoneDanger(Zone.Index),
+			WorldCampaign.ZoneLevel(Zone.Index), Area && Area->Level != WorldCampaign.ZoneLevel(Zone.Index)
+			? *FString::Printf(TEXT(" (area still at %d until you enter)"), Area->Level) : TEXT("")));
+	}
+	return Lines;
+}
+
 void AAdvCombatDirector::SyncPartyToStory()
 {
 	if (!bHasWorld || !bHasParty)
 	{
 		return;
 	}
+	WorldCampaign.SetPartyLevel(PartyLevel);
 	WorldCampaign.SetPartyBackgrounds(SimNpc::PartyBackgrounds(Party));
 	TArray<FString> Lines;
 	WorldCampaign.UpdateHookHeroes(SimNpc::HookHeroes(WorldCampaign.NpcRules, Party), Lines);

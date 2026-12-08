@@ -71,24 +71,47 @@
         "11": {
           "fights": [
             "bandit_ambush_l11",
+            "orc_warband_l11",
             "beast_pack_l11"
           ],
           "elites": [
             "watchtower_l11",
-            "crypt_l11"
+            "crypt_l11",
+            "sharpshooter_nest_l11",
+            "ogre_den_l11",
+            "barrow_l11"
           ],
           "boss": "bandit_captain_l11"
         },
         "16": {
           "fights": [
             "bandit_ambush_l16",
+            "orc_warband_l16",
             "beast_pack_l16"
           ],
           "elites": [
             "watchtower_l16",
-            "crypt_l16"
+            "crypt_l16",
+            "sharpshooter_nest_l16",
+            "ogre_den_l16",
+            "barrow_l16"
           ],
           "boss": "bandit_captain_l16"
+        },
+        "20": {
+          "fights": [
+            "bandit_ambush_l20",
+            "orc_warband_l20",
+            "beast_pack_l20"
+          ],
+          "elites": [
+            "watchtower_l20",
+            "crypt_l20",
+            "sharpshooter_nest_l20",
+            "ogre_den_l20",
+            "barrow_l20"
+          ],
+          "boss": "bandit_captain_l20"
         }
       }
     },
@@ -160,27 +183,45 @@
         },
         "11": {
           "fights": [
+            "skeleton_patrol_l11",
             "bandit_ambush_l11",
             "cult_rite_l11",
             "blight_brood_l11"
           ],
           "elites": [
             "watchtower_l11",
-            "crypt_l11"
+            "crypt_l11",
+            "barrow_l11"
           ],
           "boss": "bandit_captain_l11"
         },
         "16": {
           "fights": [
+            "skeleton_patrol_l16",
             "bandit_ambush_l16",
             "cult_rite_l16",
             "blight_brood_l16"
           ],
           "elites": [
             "watchtower_l16",
-            "crypt_l16"
+            "crypt_l16",
+            "barrow_l16"
           ],
           "boss": "bandit_captain_l16"
+        },
+        "20": {
+          "fights": [
+            "skeleton_patrol_l20",
+            "bandit_ambush_l20",
+            "cult_rite_l20",
+            "blight_brood_l20"
+          ],
+          "elites": [
+            "watchtower_l20",
+            "crypt_l20",
+            "barrow_l20"
+          ],
+          "boss": "bandit_captain_l20"
         }
       }
     },
@@ -254,27 +295,51 @@
         },
         "11": {
           "fights": [
+            "goblin_raid_l11",
+            "orc_warband_l11",
             "bandit_ambush_l11",
             "beast_pack_l11",
             "blight_brood_l11"
           ],
           "elites": [
             "watchtower_l11",
-            "crypt_l11"
+            "crypt_l11",
+            "ogre_den_l11",
+            "barrow_l11"
           ],
           "boss": "bandit_captain_l11"
         },
         "16": {
           "fights": [
+            "goblin_raid_l16",
+            "orc_warband_l16",
             "bandit_ambush_l16",
             "beast_pack_l16",
             "blight_brood_l16"
           ],
           "elites": [
             "watchtower_l16",
-            "crypt_l16"
+            "crypt_l16",
+            "ogre_den_l16",
+            "barrow_l16"
           ],
           "boss": "bandit_captain_l16"
+        },
+        "20": {
+          "fights": [
+            "goblin_raid_l20",
+            "orc_warband_l20",
+            "bandit_ambush_l20",
+            "beast_pack_l20",
+            "blight_brood_l20"
+          ],
+          "elites": [
+            "watchtower_l20",
+            "crypt_l20",
+            "ogre_den_l20",
+            "barrow_l20"
+          ],
+          "boss": "bandit_captain_l20"
         }
       }
     }
@@ -300,6 +365,27 @@
     "barrow_l1": {
       "hp": 58,
       "accuracy": -5,
+      "parley": false
+    },
+    "barrow_l11": {
+      "parley": false
+    },
+    "barrow_l16": {
+      "parley": false
+    },
+    "barrow_l20": {
+      "parley": false
+    },
+    "barrow_l5": {
+      "parley": false
+    },
+    "crypt_l11": {
+      "parley": false
+    },
+    "crypt_l16": {
+      "parley": false
+    },
+    "crypt_l20": {
       "parley": false
     },
     "crypt_l5": {
@@ -340,6 +426,15 @@
     "skeleton_patrol_l1": {
       "hp": 50,
       "accuracy": -5,
+      "parley": false
+    },
+    "skeleton_patrol_l11": {
+      "parley": false
+    },
+    "skeleton_patrol_l16": {
+      "parley": false
+    },
+    "skeleton_patrol_l20": {
       "parley": false
     },
     "skeleton_patrol_l5": {

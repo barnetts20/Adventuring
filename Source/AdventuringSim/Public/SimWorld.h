@@ -137,8 +137,14 @@ struct ADVENTURINGSIM_API FSimWorldRules
 	FSimRouteKindDef Routes[static_cast<int32>(ESimRouteKind::Count)];
 	/** Danger tier by hops from the start zone (the last entry holds beyond). */
 	TArray<int32> DangerByHops = { 1, 1, 2, 2, 3 };
-	/** Level a zone's area is generated at, by danger (index 0 = danger 1; the last entry holds beyond). */
+	/** Level of a zone's fights by danger (index 0 = danger 1; the last entry holds beyond). */
 	TArray<int32> LevelByDanger = { 1, 1, 5 };
+	/** Campaign progress: danger added everywhere once the party reaches a level (the highest key at or below it). */
+	TMap<int32, int32> DangerByPartyLevel;
+	/** Danger added everywhere once the primary clock is half full or more (the doom draws near). */
+	int32 DangerFromDoom = 0;
+	/** The most danger a zone can have, all of it counted. */
+	int32 MaxDanger = 10;
 	/** Hostile encounter scenarios by danger tier. */
 	TMap<int32, TArray<FName>> Hostile;
 	TArray<FString> Friendly;
@@ -148,6 +154,21 @@ struct ADVENTURINGSIM_API FSimWorldRules
 	int32 LevelFor(int32 Danger) const
 	{
 		return LevelByDanger.Num() > 0 ? LevelByDanger[FMath::Clamp(Danger - 1, 0, LevelByDanger.Num() - 1)] : 1;
+	}
+	/** Danger the party's level adds to every zone (DangerByPartyLevel). */
+	int32 PartyDanger(int32 PartyLevel) const
+	{
+		int32 Best = -1;
+		int32 Bonus = 0;
+		for (const TPair<int32, int32>& Pair : DangerByPartyLevel)
+		{
+			if (Pair.Key <= PartyLevel && Pair.Key > Best)
+			{
+				Best = Pair.Key;
+				Bonus = Pair.Value;
+			}
+		}
+		return Bonus;
 	}
 
 	static bool LoadFromString(const FString& JsonText, FSimWorldRules& Out, TArray<FString>& OutErrors);
@@ -315,11 +336,11 @@ namespace SimWorld
 	 * the route, so the caller can play the fight and call it again; otherwise fights are only listed.
 	 */
 	ADVENTURINGSIM_API FSimTravelResult ContinueTravel(const FSimWorldRules& Rules, const FSimWorld& World, FSimWorldKnowledge& Knowledge,
-		FSimWorldClock& Clock, FSimTravelPlan& Plan, FSimRng& Rng, bool bStopAtHostile = false);
+		FSimWorldClock& Clock, FSimTravelPlan& Plan, FSimRng& Rng, bool bStopAtHostile = false, int32 DangerBonus = 0);
 
 	/** PlanTravel then ContinueTravel to the end, fights listed but not stopped for. */
 	ADVENTURINGSIM_API FSimTravelResult Travel(const FSimWorldRules& Rules, const FSimWorld& World, FSimWorldKnowledge& Knowledge,
-		FSimWorldClock& Clock, int32 From, int32 To, FSimRng& Rng);
+		FSimWorldClock& Clock, int32 From, int32 To, FSimRng& Rng, int32 DangerBonus = 0);
 
 	/** A text listing of the world and what the party knows. */
 	ADVENTURINGSIM_API FString Describe(const FSimWorld& World, const FSimWorldKnowledge* Knowledge = nullptr);

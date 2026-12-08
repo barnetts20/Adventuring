@@ -294,6 +294,23 @@ bool FSimWorldRules::LoadFromString(const FString& JsonText, FSimWorldRules& Out
 			Out.LevelByDanger.Add(Value.IsValid() ? FMath::Max(1, FMath::RoundToInt(Value->AsNumber())) : 1);
 		}
 	}
+	const TSharedPtr<FJsonObject>* PartyDanger = nullptr;
+	if (Root->TryGetObjectField(TEXT("dangerByPartyLevel"), PartyDanger))
+	{
+		Out.DangerByPartyLevel.Reset();
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*PartyDanger)->Values)
+		{
+			const int32 Level = WorldDigits(Pair.Key);
+			if (Level < 1 || !Pair.Value.IsValid())
+			{
+				OutErrors.Add(FString::Printf(TEXT("world.json: dangerByPartyLevel key '%s' is not a level from 1"), *Pair.Key));
+				continue;
+			}
+			Out.DangerByPartyLevel.Add(Level, FMath::Max(0, FMath::RoundToInt(Pair.Value->AsNumber())));
+		}
+	}
+	Root->TryGetNumberField(TEXT("dangerFromDoom"), Out.DangerFromDoom);
+	Root->TryGetNumberField(TEXT("maxDanger"), Out.MaxDanger);
 	const TSharedPtr<FJsonObject>* Hostile = nullptr;
 	if (Root->TryGetObjectField(TEXT("hostile"), Hostile))
 	{
@@ -1103,7 +1120,7 @@ namespace SimWorld
 	}
 
 	FSimTravelResult ContinueTravel(const FSimWorldRules& Rules, const FSimWorld& World, FSimWorldKnowledge& Knowledge,
-		FSimWorldClock& Clock, FSimTravelPlan& Plan, FSimRng& Rng, bool bStopAtHostile)
+		FSimWorldClock& Clock, FSimTravelPlan& Plan, FSimRng& Rng, bool bStopAtHostile, int32 DangerBonus)
 	{
 		FSimTravelResult Result;
 		if (Plan.Path.Num() == 0)
@@ -1139,7 +1156,8 @@ namespace SimWorld
 			}
 			const FSimWorldRoute& Route = World.Routes[RouteIndex];
 			const FSimRouteKindDef& Def = Rules.Routes[static_cast<int32>(Route.Kind)];
-			const int32 Danger = FMath::Max(World.Zones[From].Danger, World.Zones[To].Danger);
+			// The more dangerous end of the leg, with the campaign's progress on top.
+			const int32 Danger = FMath::Clamp(FMath::Max(World.Zones[From].Danger, World.Zones[To].Danger) + DangerBonus, 1, FMath::Max(1, Rules.MaxDanger));
 			while (Plan.LegHoursDone < Route.Hours - 1e-9)
 			{
 				const double Along = Route.Hours > 0.0 ? Plan.LegHoursDone / Route.Hours : 1.0;
@@ -1205,10 +1223,10 @@ namespace SimWorld
 	}
 
 	FSimTravelResult Travel(const FSimWorldRules& Rules, const FSimWorld& World, FSimWorldKnowledge& Knowledge,
-		FSimWorldClock& Clock, int32 From, int32 To, FSimRng& Rng)
+		FSimWorldClock& Clock, int32 From, int32 To, FSimRng& Rng, int32 DangerBonus)
 	{
 		FSimTravelPlan Plan = PlanTravel(World, Knowledge, From, To);
-		return ContinueTravel(Rules, World, Knowledge, Clock, Plan, Rng, false);
+		return ContinueTravel(Rules, World, Knowledge, Clock, Plan, Rng, false, DangerBonus);
 	}
 
 	// ---- Output ----

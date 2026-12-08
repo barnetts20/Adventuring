@@ -1981,6 +1981,29 @@ void AAdvCombatPlayerController::AdvSagaInfo()
 	}
 }
 
+void AAdvCombatPlayerController::AdvPartyLevel(int32 Level)
+{
+	if (AAdvCombatDirector* Director = GetDirector())
+	{
+		FString Message;
+		Director->SetWorldPartyLevel(Level, Message);
+		ClientMessage(Message);
+		UE_LOG(LogTemp, Display, TEXT("%s"), *Message);
+	}
+}
+
+void AAdvCombatPlayerController::AdvDanger()
+{
+	if (const AAdvCombatDirector* Director = GetDirector())
+	{
+		for (const FString& Line : Director->DangerSummary())
+		{
+			ClientMessage(Line);
+			UE_LOG(LogTemp, Display, TEXT("%s"), *Line);
+		}
+	}
+}
+
 void AAdvCombatPlayerController::AdvMissingFolk(int32 NewSeed)
 {
 	if (AAdvCombatDirector* Director = GetDirector())

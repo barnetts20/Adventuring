@@ -1,5 +1,5 @@
 {
-  "_comment": "World map generation (overworld design, Sam 2026-11-29): a graph of zones of interest joined by roads, trails and wild crossings, generated per campaign seed. SimWorld reads this. Speeds are map units per hour; the map is width x height units. encounterPerHour and hostilePercent are percents. Danger tiers grow with distance (in hops) from the start zone and pick the hostile pool; levelByDanger gives the level a zone's area is generated at (index 0 = danger 1). A secret entrance feature names the location in its host's area where it hides (areas.json). A city kind's districts are zones round it (of the district kind, never rolled on its own: weight 0), each through a gate route walked straight through. A kind's sizes weight the size class its zones are laid out at (small, medium, large, huge, vast: about 32, 64, 128, 256 and 512 cells across; buildings.json).",
+  "_comment": "World map generation (overworld design, Sam 2026-11-29): a graph of zones of interest joined by roads, trails and wild crossings, generated per campaign seed. SimWorld reads this. Speeds are map units per hour; the map is width x height units. encounterPerHour and hostilePercent are percents. Danger tiers (1-10) pick the hostile pool and, through levelByDanger (index 0 = danger 1; two tiers a level band: 1-2 L1, 3-4 L5, 5-6 L11, 7-8 L16, 9+ L20), the level of a zone's fights. A zone's danger is its distance (dangerByHops, from the start zone) plus warning signs (portents' danger changes) plus campaign progress: dangerByPartyLevel (the highest key at or below the party's level) and dangerFromDoom once the primary clock is half full; capped at maxDanger. Pools are keyed by the lowest tier of each band (a tier without a pool uses the next one down). Areas are built at their distance-and-warnings danger and rescaled to the level of the moment each time the party comes in (a dungeon keeps the level it was built at). A secret entrance feature names the location in its host's area where it hides (areas.json). A city kind's districts are zones round it (of the district kind, never rolled on its own: weight 0), each through a gate route walked straight through. A kind's sizes weight the size class its zones are laid out at (small, medium, large, huge, vast: about 32, 64, 128, 256 and 512 cells across; buildings.json).",
   "zones": 20,
   "secrets": 3,
   "width": 1000,
@@ -18,11 +18,17 @@
     "gate": { "speed": 40, "encounterPerHour": 0, "hostilePercent": 0 }
   },
   "dangerByHops": [1, 1, 2, 2, 3],
-  "levelByDanger": [1, 1, 5],
+  "levelByDanger": [1, 1, 5, 5, 11, 11, 16, 16, 20],
+  "dangerByPartyLevel": { "1": 0, "5": 2, "11": 4, "16": 6, "20": 8 },
+  "dangerFromDoom": 1,
+  "maxDanger": 10,
   "hostile": {
     "1": ["bandit_ambush_l1", "goblin_raid_l1", "orc_warband_l1", "skeleton_patrol_l1", "beast_pack_l1"],
     "2": ["bandit_ambush_l1", "orc_warband_l1", "skeleton_patrol_l1", "sharpshooter_nest_l1", "barrow_l1", "beast_pack_l1", "cult_rite_l1", "blight_brood_l1"],
-    "3": ["bandit_ambush_l5", "goblin_raid_l5", "orc_warband_l5", "skeleton_patrol_l5", "beast_pack_l5", "cult_rite_l5", "blight_brood_l5"]
+    "3": ["bandit_ambush_l5", "goblin_raid_l5", "orc_warband_l5", "skeleton_patrol_l5", "beast_pack_l5", "cult_rite_l5", "blight_brood_l5"],
+    "5": ["bandit_ambush_l11", "goblin_raid_l11", "orc_warband_l11", "skeleton_patrol_l11", "sharpshooter_nest_l11", "beast_pack_l11", "cult_rite_l11", "blight_brood_l11"],
+    "7": ["bandit_ambush_l16", "goblin_raid_l16", "orc_warband_l16", "skeleton_patrol_l16", "sharpshooter_nest_l16", "beast_pack_l16", "cult_rite_l16", "blight_brood_l16"],
+    "9": ["bandit_ambush_l20", "goblin_raid_l20", "orc_warband_l20", "skeleton_patrol_l20", "sharpshooter_nest_l20", "beast_pack_l20", "cult_rite_l20", "blight_brood_l20"]
   },
   "friendly": [
     "a merchant caravan heading the other way",

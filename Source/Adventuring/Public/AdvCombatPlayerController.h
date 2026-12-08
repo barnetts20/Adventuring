@@ -89,6 +89,12 @@ public:
 	/** Console: print the generated story's summary (shape, tone, threats, side situations, personal hooks). */
 	UFUNCTION(Exec)
 	void AdvSagaInfo();
+	/** Console (debug): set the world party's level (1-20); zones' danger and fight levels follow it. */
+	UFUNCTION(Exec)
+	void AdvPartyLevel(int32 Level);
+	/** Console: each known zone's danger and fight level now. */
+	UFUNCTION(Exec)
+	void AdvDanger();
 	/** Console: a new world campaign with the hand-written Missing Folk story (seed optional). */
 	UFUNCTION(Exec)
 	void AdvMissingFolk(int32 NewSeed);

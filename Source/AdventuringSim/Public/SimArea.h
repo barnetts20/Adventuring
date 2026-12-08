@@ -278,9 +278,22 @@ struct ADVENTURINGSIM_API FSimPartySenses
 
 namespace SimArea
 {
-	/** Builds the area of a world zone: its kind's locations, NPCs, events, wandering fights, dungeon and secret entrances. */
+	/**
+	 * Builds the area of a world zone: its kind's locations, NPCs, events, wandering fights, dungeon and secret entrances.
+	 * DangerBonus is added to the zone's danger (the campaign builds at the zone's own danger, then Rescale()s).
+	 */
 	ADVENTURINGSIM_API bool Generate(const FSimAreaRules& Rules, const FSimWorldRules& WorldRules, const FSimWorld& World, int32 Zone,
-		FSimArea& OutArea, TArray<FString>& OutErrors);
+		FSimArea& OutArea, TArray<FString>& OutErrors, int32 DangerBonus = 0);
+
+	/**
+	 * Moves a built area to another level: its fights become the same families' scenarios at that level (every family
+	 * an area can field has all of LevelByDanger's levels: the content checks say so) and its event DCs move with it.
+	 * Nothing random: the same area rescaled to the same level is always the same. False if it was already there.
+	 */
+	ADVENTURINGSIM_API bool Rescale(const FSimAreaRules& Rules, FSimArea& Area, int32 Level);
+
+	/** A level-suffixed scenario id ("bandit_ambush_l5") at another level ("bandit_ambush_l11"); others come back as they are. */
+	ADVENTURINGSIM_API FName ScenarioAtLevel(FName Scenario, int32 Level);
 
 	/** Text listing of an area. */
 	ADVENTURINGSIM_API FString Describe(const FSimArea& Area, const FSimWorld& World);

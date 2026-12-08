@@ -281,15 +281,58 @@ const FSimArea* FSimWorldCampaign::AreaOf(int32 ZoneIndex, TArray<FString>& OutE
 	{
 		return Found;
 	}
+	// Built at the zone's own danger (its distance, without warning signs: the same area whenever it's built), then
+	// rescaled to the level of the moment, so a save rebuilds the same area and rescales it to the level it was at.
 	FSimArea Area;
-	if (!SimArea::Generate(AreaRules, Rules, World, ZoneIndex, Area, OutErrors))
+	if (!SimArea::Generate(AreaRules, Rules, World, ZoneIndex, Area, OutErrors, -Story.DangerShift(ZoneIndex)))
 	{
 		return nullptr;
 	}
+	SimArea::Rescale(AreaRules, Area, ZoneLevel(ZoneIndex));
 	FSimZoneState& State = ZoneStates.FindOrAdd(ZoneIndex);
 	State.Locations.SetNum(Area.Locations.Num());
 	PopulateArea(ZoneIndex, Area);
 	return &Areas.Add(ZoneIndex, Area);
+}
+
+int32 FSimWorldCampaign::ProgressDanger() const
+{
+	int32 Danger = Rules.PartyDanger(DangerPartyLevel);
+	if (Rules.DangerFromDoom != 0)
+	{
+		for (const FSimClockState& State : Story.Clocks)
+		{
+			const FSimClockDef* Def = StoryRules.FindClock(State.Clock);
+			if (Def && Def->bPrimary && !State.bStopped && Def->Segments > 0 && State.Filled * 2 >= Def->Segments)
+			{
+				Danger += Rules.DangerFromDoom;
+				break;
+			}
+		}
+	}
+	return Danger;
+}
+
+int32 FSimWorldCampaign::ZoneDanger(int32 ZoneIndex) const
+{
+	const int32 Base = World.Zones.IsValidIndex(ZoneIndex) ? World.Zones[ZoneIndex].Danger : 1;
+	return FMath::Clamp(Base + ProgressDanger(), 1, FMath::Max(1, Rules.MaxDanger));
+}
+
+int32 FSimWorldCampaign::ZoneLevel(int32 ZoneIndex) const
+{
+	return Rules.LevelFor(ZoneDanger(ZoneIndex));
+}
+
+bool FSimWorldCampaign::SetAreaLevel(int32 ZoneIndex, int32 Level)
+{
+	FSimArea* Area = Areas.Find(ZoneIndex);
+	if (!Area)
+	{
+		return false;
+	}
+	SimArea::Rescale(AreaRules, *Area, Level);
+	return true;
 }
 
 const FSimZoneLayout* FSimWorldCampaign::LayoutOf(int32 ZoneIndex, TArray<FString>& OutErrors)
@@ -738,11 +781,19 @@ void FSimWorldCampaign::EnterZone(int32 ZoneIndex)
 	SetPhase(ESimCampaignPhase::InArea);
 	FSimZoneState& State = ZoneStates.FindOrAdd(ZoneIndex);
 	const bool bFirst = !State.bEntered;
+	// Danger moves with the campaign: back in a zone, its fights are at its level now (a dungeon keeps the level it was built at).
+	FSimArea& Here = Areas[ZoneIndex];
+	const int32 WasLevel = Here.Level;
+	if (SimArea::Rescale(AreaRules, Here, ZoneLevel(ZoneIndex)) && !bFirst)
+	{
+		AddLog(FString::Printf(TEXT("%s is %s than when you left it: level %d now (was %d)"), *Here.Name,
+			Here.Level > WasLevel ? TEXT("more dangerous") : TEXT("quieter"), Here.Level, WasLevel));
+	}
 	State.bEntered = true;
 	State.Locations[0].bVisited = true;
 	const FSimArea& Area = Areas[ZoneIndex];
-	AddLog(FString::Printf(TEXT("%s %s (%s, danger %d) by %s"), bFirst ? TEXT("Entered") : TEXT("Back in"), *Area.Name, *Area.Kind.ToString(),
-		World.Zones[ZoneIndex].Danger, *Area.Locations[0].Name));
+	AddLog(FString::Printf(TEXT("%s %s (%s, danger %d, level %d) by %s"), bFirst ? TEXT("Entered") : TEXT("Back in"), *Area.Name, *Area.Kind.ToString(),
+		ZoneDanger(ZoneIndex), Area.Level, *Area.Locations[0].Name));
 	if (bFirst)
 	{
 		AddStoryEvent(ESimStoryEventType::ZoneEntered, Area.Name, NAME_None, INDEX_NONE, ZoneIndex);
@@ -1073,7 +1124,7 @@ void FSimWorldCampaign::RestTheNight(FSimPartyState& Party, const FSimCampaignRu
 	UpdateQuests();
 	if (!bSafe && RestRng.RangeInclusive(1, 100) <= Rules.CampAmbushPercent)
 	{
-		const FName Scenario = SimWorld::PickHostile(Rules, World.Zones[Zone].Danger, RestRng);
+		const FName Scenario = SimWorld::PickHostile(Rules, ZoneDanger(Zone), RestRng);
 		if (!Scenario.IsNone())
 		{
 			SetPending(Scenario, ESimFightSource::CampAmbush, TEXT("Attacked in the night"));
@@ -1124,7 +1175,7 @@ void FSimWorldCampaign::PlayChunk()
 	Chunk.StartPlan = Plan;
 	Chunk.KnowledgeBefore = Knowledge;
 	Chunk.ClockBefore = Clock;
-	Chunk.Result = SimWorld::ContinueTravel(Rules, World, Knowledge, Clock, Plan, TravelRng, true);
+	Chunk.Result = SimWorld::ContinueTravel(Rules, World, Knowledge, Clock, Plan, TravelRng, true, ProgressDanger());
 
 	// Where each event sits in the chunk's hours: the legs before its route, plus how far along its route it is.
 	const TArray<int32>& Path = Chunk.StartPlan.Path;

@@ -1117,6 +1117,8 @@ namespace SimSave
 			W.EndObject();
 		}
 		W.Key(TEXT("partyLevel")).Int(PartyLevel);
+		// The level the world's danger follows (FSimWorldCampaign::DangerPartyLevel; the game keeps it with the party's).
+		W.Key(TEXT("dangerLevel")).Int(Campaign.DangerPartyLevel);
 		W.Key(TEXT("zoneName")).Str(ZoneNameOf(Campaign, Campaign.Zone));
 
 		W.Key(TEXT("phase")).Int(static_cast<int32>(Campaign.Phase));
@@ -1187,6 +1189,13 @@ namespace SimSave
 		Campaign.Areas.GetKeys(Built);
 		Built.Sort();
 		W.Key(TEXT("areas")).Ints(Built);
+		// The level each built area is at (zones' danger moves with the campaign; an area is rescaled when the party comes in).
+		TArray<int32> BuiltLevels;
+		for (const int32 ZoneIndex : Built)
+		{
+			BuiltLevels.Add(Campaign.Areas[ZoneIndex].Level);
+		}
+		W.Key(TEXT("areaLevels")).Ints(BuiltLevels);
 
 		TArray<int32> StateZones;
 		Campaign.ZoneStates.GetKeys(StateZones);
@@ -1311,12 +1320,14 @@ namespace SimSave
 		// The world, its areas and layouts, and the named NPCs come back from the seed.
 		TArray<FString> StartErrors;
 		const FSimBuildingRules NoBuildings;
+		OutCampaign.SetPartyLevel(FSaveReader::Int(Obj, TEXT("dangerLevel"), OutInfo.PartyLevel));
 		if (!OutCampaign.Start(Rules, AreaRules, NpcRules, OutInfo.bWalkable ? Buildings : NoBuildings, OutInfo.Seed, StartErrors))
 		{
 			OutErrors.Append(StartErrors);
 			OutErrors.Add(TEXT("The saved world could not be built again"));
 			return false;
 		}
+		OutCampaign.SetPartyLevel(FSaveReader::Int(Obj, TEXT("dangerLevel"), OutInfo.PartyLevel));
 		uint64 Fingerprint = 0;
 		R.U64(Obj, TEXT("world"), Fingerprint);
 		if (OutCampaign.World.Zones.Num() != FSaveReader::Int(Obj, TEXT("zoneCount")) || static_cast<uint32>(Fingerprint) != WorldFingerprint(OutCampaign))
@@ -1356,6 +1367,15 @@ namespace SimSave
 			if (!OutCampaign.World.Zones.IsValidIndex(ZoneIndex) || !OutCampaign.AreaOf(ZoneIndex, AreaErrors))
 			{
 				R.Error(FString::Printf(TEXT("area of zone %d could not be built"), ZoneIndex));
+			}
+		}
+		// Each at the level it was at (older saves: the level it builds at now).
+		{
+			const TArray<int32> Areas = FSaveReader::Ints(Obj, TEXT("areas"));
+			const TArray<int32> Levels = FSaveReader::Ints(Obj, TEXT("areaLevels"));
+			for (int32 Index = 0; Index < Areas.Num() && Index < Levels.Num(); ++Index)
+			{
+				OutCampaign.SetAreaLevel(Areas[Index], Levels[Index]);
 			}
 		}
 

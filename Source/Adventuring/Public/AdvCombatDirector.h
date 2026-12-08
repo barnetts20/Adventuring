@@ -229,6 +229,13 @@ public:
 	bool StartStoryCampaign(bool bGenerated, int64 InSeed);
 	/** The generated story's summary: shape, tone, threats, side situations, personal hooks (one line each). Empty for a hand-written story. */
 	TArray<FString> SagaSummary() const;
+	/**
+	 * Debug (AdvPartyLevel): the world party at another level (max HP and resources rebuilt for it; personalities,
+	 * backgrounds, injuries and cards kept); zones' danger follows it (world.json dangerByPartyLevel).
+	 */
+	bool SetWorldPartyLevel(int32 Level, FString& OutMessage);
+	/** Each zone on the party's map: its danger (distance and warning signs, then with campaign progress) and fight level. */
+	TArray<FString> DangerSummary() const;
 	bool HasGeneratedStory() const { return bHasWorld && bHasSaga; }
 	bool HasWorldCampaign() const { return bHasWorld; }
 	/** Plays the campaign's pending fight on the board (the map closes first). */
